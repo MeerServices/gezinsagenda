@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GA Gezinsagenda</title>
+  <meta name="theme-color" content="#2f5d8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Gezinsagenda">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Inlogscherm -->
+<section id="login" class="login hidden">
+  <div class="login-card">
+    <img src="icons/icon-192.png" alt="" class="login-logo">
+    <h1>GA Gezinsagenda</h1>
+    <form id="loginForm">
+      <label>E-mail<input type="email" id="loginEmail" autocomplete="username" required></label>
+      <label>Wachtwoord<input type="password" id="loginPass" autocomplete="current-password" required></label>
+      <button type="submit" class="btn primary">Inloggen</button>
+      <button type="button" id="forgotBtn" class="btn link">Wachtwoord vergeten?</button>
+      <p id="loginMsg" class="msg"></p>
+    </form>
+  </div>
+</section>
+
+<!-- App -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="titlebar">
+      <h1>Gezinsagenda</h1>
+      <span id="demoBadge" class="badge hidden">Demo</span>
+      <span id="syncDot" class="sync" title="Verbinding"></span>
+      <button id="settingsBtn" class="icon-btn" aria-label="Instellingen">⚙︎</button>
+    </div>
+    <nav id="memberTabs" class="tabs" role="tablist"></nav>
+  </header>
+
+  <div class="navbar">
+    <button id="prevBtn" class="icon-btn" aria-label="Vorige">‹</button>
+    <button id="periodTitle" class="period"></button>
+    <button id="nextBtn" class="icon-btn" aria-label="Volgende">›</button>
+    <button id="todayBtn" class="btn small">Vandaag</button>
+  </div>
+
+  <main id="view" class="view"></main>
+
+  <button id="addBtn" class="fab" aria-label="Nieuwe afspraak">+</button>
+
+  <footer class="viewbar" role="tablist">
+    <button data-view="dag">Dag</button>
+    <button data-view="week">Week</button>
+    <button data-view="maand">Maand</button>
+    <button data-view="jaar">Jaar</button>
+  </footer>
+</div>
+
+<!-- Afspraak / verjaardag -->
+<dialog id="eventDlg" class="sheet">
+  <form id="eventForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="eventDlgTitle">Nieuwe afspraak</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Sluiten">✕</button>
+    </div>
+    <div class="seg" id="typeSeg">
+      <button type="button" data-type="afspraak" class="on">📅 Afspraak</button>
+      <button type="button" data-type="verjaardag">🎂 Verjaardag</button>
+    </div>
+    <label><span id="titelLabel">Titel</span><input id="fTitel" required maxlength="80"></label>
+
+    <div class="row">
+      <label><span id="datumLabel">Datum</span><input type="date" id="fDatum" required></label>
+      <label class="only-afspraak">t/m<input type="date" id="fEinde"></label>
+    </div>
+    <label class="check only-verjaardag"><input type="checkbox" id="fJaarOnbekend"> Geboortejaar onbekend</label>
+
+    <div class="only-afspraak">
+      <label class="check"><input type="checkbox" id="fHeleDag"> Hele dag</label>
+      <div class="row" id="timeRow">
+        <label>Van<input type="time" id="fStart" value="09:00"></label>
+        <label>Tot<input type="time" id="fEind" value="10:00"></label>
+      </div>
+      <div class="row">
+        <label>Herhalen
+          <select id="fHerhaling">
+            <option value="geen">Niet</option>
+            <option value="dagelijks">Elke dag</option>
+            <option value="wekelijks">Elke week</option>
+            <option value="tweewekelijks">Om de week</option>
+            <option value="maandelijks">Elke maand</option>
+            <option value="jaarlijks">Elk jaar</option>
+          </select>
+        </label>
+        <label id="totLabel" class="hidden">Tot en met<input type="date" id="fTot"></label>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Voor wie?</legend>
+      <div id="fLeden" class="chips"></div>
+      <small class="hint">Niemand gekozen = hele gezin</small>
+    </fieldset>
+
+    <label>Notitie<textarea id="fNotitie" rows="2" maxlength="500"></textarea></label>
+
+    <div class="sheet-actions">
+      <button type="button" id="deleteEventBtn" class="btn danger hidden">Verwijderen</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Gezinslid -->
+<dialog id="memberDlg" class="sheet">
+  <form id="memberForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="memberDlgTitle">Gezinslid</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Sluiten">✕</button>
+    </div>
+    <label>Naam<input id="mNaam" required maxlength="30"></label>
+    <label>Verjaardag (optioneel)<input type="date" id="mGeboorte"></label>
+    <fieldset>
+      <legend>Kleur</legend>
+      <div id="mKleuren" class="colors"></div>
+    </fieldset>
+    <div class="sheet-actions">
+      <button type="button" id="deleteMemberBtn" class="btn danger hidden">Verwijderen</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Instellingen -->
+<dialog id="settingsDlg" class="sheet">
+  <div class="sheet-head">
+    <h2>Instellingen</h2>
+    <button type="button" class="icon-btn" data-close aria-label="Sluiten">✕</button>
+  </div>
+  <h3>Gezinsleden</h3>
+  <ul id="memberList" class="list"></ul>
+  <button id="addMemberBtn" class="btn">+ Gezinslid toevoegen</button>
+  <h3>Account</h3>
+  <p id="accountInfo" class="muted"></p>
+  <div class="sheet-actions">
+    <button id="logoutBtn" class="btn">Uitloggen</button>
+    <span class="spacer"></span>
+    <button class="btn primary" data-close>Klaar</button>
+  </div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
