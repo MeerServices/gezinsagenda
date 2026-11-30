@@ -11,12 +11,12 @@
 // ===================================================================
 
 export const firebaseConfig = {
-  apiKey: "VUL-IN",
-  authDomain: "VUL-IN.firebaseapp.com",
-  projectId: "VUL-IN",
-  storageBucket: "VUL-IN.appspot.com",
-  messagingSenderId: "VUL-IN",
-  appId: "VUL-IN"
+  apiKey: "AIzaSyBrecuk9sM54WcmF6cNlCzymtREpl8BoHk",
+  authDomain: "ga-gezins-agenda.firebaseapp.com",
+  projectId: "ga-gezins-agenda",
+  storageBucket: "ga-gezins-agenda.firebasestorage.app",
+  messagingSenderId: "392633500792",
+  appId: "1:392633500792:web:0b27627d255425a37f598d"
 };
 
 // Naam van jullie gezin in de database. Mag je zo laten.
