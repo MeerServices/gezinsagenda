@@ -6,8 +6,8 @@ service cloud.firestore {
     match /gezinnen/{gezin}/{document=**} {
       allow read, write: if request.auth != null
         && request.auth.token.email in [
-          'papa@voorbeeld.nl',
-          'mama@voorbeeld.nl'
+          'info@martinvandermeer.nl',
+          'martin@meerservices.nl'
         ];
     }
   }
