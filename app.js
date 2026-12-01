@@ -64,7 +64,8 @@ function visibleEvents() {
   return all.filter(e => !e.leden?.length || e.leden.includes(state.tab));
 }
 
-const colorOf = ev => ev.type === "verjaardag" ? BDAY_KLEUR : (lid(ev.leden?.[0])?.kleur || GEZIN_KLEUR);
+const VAC_KLEUR = "#e07b00";
+const colorOf = ev => ev.type === "verjaardag" ? BDAY_KLEUR : ev.type === "vakantie" ? VAC_KLEUR : (lid(ev.leden?.[0])?.kleur || GEZIN_KLEUR);
 const whoOf = ev => {
   const n = (ev.leden || []).map(id => lid(id)?.naam).filter(Boolean);
   return n.length ? n.join(", ") : "Hele gezin";
@@ -86,9 +87,9 @@ const timeOf = o => {
 
 function itemHtml(o) {
   const { ev } = o;
-  return `<button class="item ${ev.type === "verjaardag" ? "bday" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
+  return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
-    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ""}${esc(labelOf(o))}</span>
+    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : ""}${esc(labelOf(o))}</span>
     <span class="who">${esc(whoOf(ev))}${ev.notitie ? " · " + esc(ev.notitie) : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? " · " + ic("repeat", "mini-ic") : ""}</span></span>
   </button>`;
 }
@@ -218,7 +219,7 @@ function renderMonth() {
     const d = addDays(gridStart, i), list = map.get(key(d)) || [];
     html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${sameDay(d, today) ? "today" : ""}" data-day="${key(d)}">
       <span class="n">${d.getDate()}</span>
-      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + o.ev.titel)}</span>`).join("")}
+      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + o.ev.titel)}</span>`).join("")}
       ${list.length > max ? `<span class="more">+${list.length - max} meer</span>` : ""}
     </button>`;
   }
@@ -240,7 +241,8 @@ function renderYear() {
     for (let d = 1; d <= dim(y, m); d++) {
       const dt = new Date(y, m, d), list = map.get(key(dt)) || [];
       const bd = list.some(o => o.ev.type === "verjaardag");
-      const cls = [bd ? "bd" : list.length ? "has" : "", sameDay(dt, today) ? "td" : ""].join(" ");
+      const vc = list.some(o => o.ev.type === "vakantie");
+      const cls = [bd ? "bd" : vc ? "vc" : list.length ? "has" : "", sameDay(dt, today) ? "td" : ""].join(" ");
       cells += `<span class="${cls}">${d}</span>`;
     }
     html += `<button class="mini" data-month="${m}"><h4>${fmt(first, { month: "long" })}</h4><div class="g">${cells}</div></button>`;
@@ -314,10 +316,13 @@ let editing = null, evType = "afspraak", chosen = new Set();
 const setType = t => {
   evType = t;
   document.body.classList.toggle("type-verjaardag", t === "verjaardag");
+  document.body.classList.toggle("type-vakantie", t === "vakantie");
+  const V = t === "vakantie";
   document.querySelectorAll("#typeSeg button").forEach(b => b.classList.toggle("on", b.dataset.type === t));
-  $("#titelLabel").textContent = t === "verjaardag" ? "Naam" : "Titel";
-  $("#datumLabel").textContent = t === "verjaardag" ? "Geboortedatum" : "Datum";
-  $("#ledenLegend").textContent = t === "verjaardag" ? "Familie van (optioneel)" : "Voor wie?";
+  $("#titelLabel").textContent = t === "verjaardag" ? "Naam" : V ? "Bestemming / omschrijving" : "Titel";
+  $("#datumLabel").textContent = t === "verjaardag" ? "Geboortedatum" : V ? "Van" : "Datum";
+  $("#eindeLabel").textContent = V ? "Tot en met" : "t/m";
+  $("#ledenLegend").textContent = t === "verjaardag" ? "Familie van (optioneel)" : V ? "Wie gaat er op vakantie?" : "Voor wie?";
   $("#ledenHint").textContent = t === "verjaardag" ? "Bijv. opa van Sanne: kies Sanne. Leeg laten mag." : "Niemand gekozen = hele gezin";
 };
 document.querySelectorAll("#typeSeg button").forEach(b => b.onclick = () => setType(b.dataset.type));
@@ -338,7 +343,7 @@ $("#fLeden").onclick = e => {
 function openEvent(ev, dateKey, type) {
   editing = ev || null;
   const d = dateKey || key(state.view === "dag" || state.view === "week" ? state.cursor : new Date());
-  $("#eventDlgTitle").textContent = ev ? (ev.type === "verjaardag" ? "Verjaardag" : "Afspraak") : type === "verjaardag" ? "Nieuwe verjaardag" : "Nieuwe afspraak";
+  $("#eventDlgTitle").textContent = ev ? ({ verjaardag: "Verjaardag", vakantie: "Vakantie" }[ev.type] || "Afspraak") : ({ verjaardag: "Nieuwe verjaardag", vakantie: "Nieuwe vakantie" }[type] || "Nieuwe afspraak");
   setType(ev?.type || type || "afspraak");
   $("#fTitel").value = ev?.titel || "";
   $("#fDatum").value = ev?.datum || (type === "verjaardag" ? "" : d);
@@ -380,6 +385,11 @@ $("#eventForm").onsubmit = async e => {
   };
   if (bday) {
     Object.assign(ev, { herhaling: "jaarlijks", heleDag: true, jaarOnbekend: $("#fJaarOnbekend").checked });
+  } else if (evType === "vakantie") {
+    Object.assign(ev, { herhaling: "geen", heleDag: true });
+    const einde = $("#fEinde").value;
+    if (einde && einde < ev.datum) return alert("De einddatum ligt vóór de begindatum.");
+    if (einde && einde > ev.datum) ev.einde = einde;
   } else {
     Object.assign(ev, {
       heleDag: $("#fHeleDag").checked,
@@ -521,6 +531,7 @@ $("#deleteMemberBtn").onclick = async () => {
 
 // --- instellingen
 function renderSettings() {
+  renderVacs();
   $("#memberList").innerHTML = sortedLeden().map(m => {
     const a = ageNow(m.geboortedatum);
     return `<li><button data-id="${esc(m.id)}"><span class="av" style="background:${m.kleur}">${esc(m.naam.charAt(0).toUpperCase())}</span>
@@ -543,6 +554,38 @@ $("#bdayList").onclick = e => {
   $("#settingsDlg").close(); openEvent(state.afspraken.find(x => x.id === b.dataset.bd));
 };
 $("#addBdayBtn").onclick = () => { $("#settingsDlg").close(); openEvent(null, null, "verjaardag"); };
+$("#addVacBtn").onclick = () => { $("#settingsDlg").close(); openEvent(null, null, "vakantie"); };
+$("#vacPast").onchange = renderVacs;
+$("#vacTable").onclick = e => {
+  const r = e.target.closest("[data-vac]"); if (!r) return;
+  $("#settingsDlg").close(); openEvent(state.afspraken.find(x => x.id === r.dataset.vac));
+};
+/** Vakantietabel: wie, van, t/m, dagen, bestemming. */
+function renderVacs() {
+  const t = key(new Date()), showPast = $("#vacPast").checked;
+  const all = state.afspraken.filter(e => e.type === "vakantie" && e.datum)
+    .map(e => ({ e, van: e.datum, tot: e.einde || e.datum }))
+    .sort((a, b) => a.van.localeCompare(b.van));
+  const rows = all.filter(v => showPast || v.tot >= t);
+  const days = v => Math.round((parse(v.tot) - parse(v.van)) / 86400000) + 1;
+  const who = e => (e.leden?.length ? e.leden.map(lid).filter(Boolean) : []);
+  const per = v => {
+    const A = parse(v.van), B = parse(v.tot), y = new Date().getFullYear();
+    const yr = B.getFullYear() !== y ? " " + B.getFullYear() : "";
+    if (v.van === v.tot) return fmt(A, { day: "numeric", month: "short" }) + yr;
+    if (A.getMonth() === B.getMonth() && A.getFullYear() === B.getFullYear()) return `${A.getDate()} – ${fmt(B, { day: "numeric", month: "short" })}${yr}`;
+    return `${fmt(A, { day: "numeric", month: "short" })}${A.getFullYear() !== B.getFullYear() ? " " + A.getFullYear() : ""} – ${fmt(B, { day: "numeric", month: "short" })}${yr}`;
+  };
+  $("#vacTable").innerHTML = `<thead><tr><th>Wie</th><th>Periode</th><th>Dgn</th><th>Bestemming</th></tr></thead><tbody>` +
+    (rows.map(v => {
+      const w = who(v.e);
+      const st = v.tot < t ? "past" : v.van <= t ? "now" : "";
+      return `<tr data-vac="${esc(v.e.id)}" class="${st}">
+        <td><span class="who-cell">${w.length ? w.map(m => `<span class="av" style="background:${m.kleur}" title="${esc(m.naam)}">${esc(m.naam.charAt(0).toUpperCase())}</span>`).join("") : `<span class="muted">Gezin</span>`}</span></td>
+        <td class="nr">${per(v)}</td><td class="nr">${days(v)}</td>
+        <td>${esc(v.e.titel)}${st === "now" ? ` <span class="age">nu</span>` : ""}</td></tr>`;
+    }).join("") || `<tr class="empty-row"><td colspan="4">${all.length ? "Geen komende vakanties" : "Nog geen vakanties"}</td></tr>`) + `</tbody>`;
+}
 $("#memberList").onclick = e => { const b = e.target.closest("[data-id]"); if (b) openMember(lid(b.dataset.id)); };
 $("#addMemberBtn").onclick = () => openMember(null);
 $("#logoutBtn").onclick = async () => { await store.logout(); $("#settingsDlg").close(); };

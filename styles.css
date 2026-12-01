@@ -215,7 +215,7 @@ legend { font-size: .85rem; font-weight: 600; color: var(--muted); margin-bottom
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border: 1.5px solid var(--c); background: transparent; border-radius: 99px; padding: .35em .85em; font-weight: 600; }
 .chip.on { background: var(--c); color: #fff; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 3px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg); border-radius: 10px; padding: 3px; }
 .seg button { border: 0; background: none; padding: .5em; border-radius: 8px; font-weight: 600; }
 .seg button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .colors { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -228,7 +228,7 @@ legend { font-size: .85rem; font-weight: 600; color: var(--muted); margin-bottom
   border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 12px;
 }
 .list .dot { width: 14px; height: 14px; border-radius: 50%; }
-body.type-verjaardag .only-afspraak { display: none !important; }
+body.type-verjaardag .only-afspraak, body.type-vakantie .only-afspraak, body.type-verjaardag .no-bday { display: none !important; }
 body:not(.type-verjaardag) .only-verjaardag { display: none !important; }
 
 /* ---------- Iconen & v2-opmaak ---------- */
@@ -301,3 +301,24 @@ body:not(.type-verjaardag) .only-verjaardag { display: none !important; }
 .login-alt .ic { width: 18px; height: 18px; }
 #loginIntro { margin: 8px 0 0; }
 .msg.ok { color: #2e9e5b; }
+
+/* ---------- Vakanties ---------- */
+.vac-ic { width: 17px; height: 17px; color: #e07b00; margin-right: 5px; vertical-align: -3px; }
+.item.vac { background: linear-gradient(90deg, #fff3e0, var(--card)); }
+@media (prefers-color-scheme: dark) { .item.vac { background: linear-gradient(90deg, #3a2a14, var(--card)); } }
+.sheet h3 .ic.sunh, .fab-menu button[data-new=vakantie] .ic { color: #e07b00; }
+.mini .g .vc { background: #ffe6c7; color: #7a3d00; font-weight: 700; }
+@media (prefers-color-scheme: dark) { .mini .g .vc { background: #4a3417; color: #ffd29a; } }
+.vac-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.vac-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.vac-table th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 8px 10px; background: var(--bg); }
+.vac-table td { padding: 9px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.vac-table tr[data-vac] { cursor: pointer; }
+.vac-table tr[data-vac]:active { background: var(--accent-soft); }
+.vac-table tr.past { opacity: .5; }
+.vac-table tr.now td:first-child { box-shadow: inset 3px 0 0 #e07b00; }
+.vac-table .who-cell { display: flex; gap: 3px; flex-wrap: wrap; }
+.vac-table .av { width: 22px; height: 22px; font-size: .7rem; }
+.vac-table .nr { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vac-table .empty-row td { color: var(--muted); text-align: center; padding: 16px; }
+.small-check { font-size: .85rem !important; }
