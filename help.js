@@ -17,7 +17,7 @@ export const CHAPTERS = [
     "Je eigen wachtwoord wijzig je via Instellingen, Account, Wachtwoord instellen. Firebase vraagt dan je huidige wachtwoord ter bevestiging."
   ]],
   ["De overzichten", [
-    "Onderaan kies je Dag, Week, Maand of Jaar. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de datum tussen de pijltjes om terug te gaan naar vandaag.",
+    "Onderaan kies je Dag, Week, Maand of Jaar, elk met een eigen icoontje, en daarnaast Taken en Winkel. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de datum tussen de pijltjes om terug te gaan naar vandaag.",
     "Met de icoontjes links naast de pijltjes kies je hoe het overzicht eruitziet: het tijdlijn-icoon, het icoon met twee grote blokken voor Uitgebreid, en het icoon met dunne streepjes voor Compact. Bij Dag kies je Tijdlijn, Uitgebreid of Compact. Bij Week, Maand en Jaar kies je Uitgebreid of Compact.",
     "Dag tijdlijn: de afspraken staan als blokken op de uren van de dag. Een rode lijn geeft het huidige tijdstip aan, en afspraken die tegelijk vallen staan naast elkaar. Je kunt een afspraak verslepen: houd hem even vast en schuif hem omhoog naar eerder of omlaag naar later.",
     "Dag uitgebreid toont elke afspraak als kaart met personen, locatie, notitie en foto's. Dag compact toont één regel per afspraak. In alle drie zie je de locatie en kleine plaatjes van foto's en krabbels. Tik op de locatie om Google Maps te openen, of op een plaatje om het schermvullend te bekijken.",

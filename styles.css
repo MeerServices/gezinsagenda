@@ -567,7 +567,7 @@ details.set-acc > summary.fd-head { display: flex !important; }
 .viewbar { grid-template-columns: repeat(6, 1fr) !important; }
 .viewbar button { font-size: .78rem; padding: 10px 0 9px !important; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .viewbar button .ic { width: 18px; height: 18px; }
-.viewbar button[data-view="boodschappen"] { font-size: .66rem; }
+
 body.lijst-view .navbar { display: none; }
 .quick-add { display: flex; gap: 8px; padding: 10px 0; position: sticky; top: 0; background: var(--bg); z-index: 3; }
 .quick-add input { flex: 1; min-width: 0; }
