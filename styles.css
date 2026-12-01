@@ -677,3 +677,5 @@ body.alleen-lezen #addBtn, body.alleen-lezen .quick-add, body.alleen-lezen #fabM
 .navbar #todayBtn { padding: .35em .6em; }
 .navbar .period { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
 .navbar .period small { display: block; font-size: .72rem; font-weight: 600; color: var(--muted); }
+.task .atts { display: flex; gap: 4px; margin-top: 5px; }
+.task .atts .att-thumb { width: 40px; height: 40px; border-radius: 7px; }

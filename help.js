@@ -65,6 +65,7 @@ export const CHAPTERS = [
   ["Taken", [
     "Tik onderaan op Taken. Typ bovenin een taak en tik op het plusje. Tik op het rondje als een taak klaar is.",
     "Tik op een taak om hem voor iemand te maken, een datum te geven of te laten herhalen, bijvoorbeeld elke week. Vink je een herhalende taak af, dan schuift hij door naar de volgende keer.",
+    "Net als bij afspraken kun je bij een taak met Camera een foto maken, met Galerij een foto kiezen of met Krabbel iets tekenen. Tik op een plaatje om het schermvullend te bekijken.",
     "Taken waarvan de datum voorbij is, worden rood. Kies je bovenin een gezinslid, dan zie je alleen diens taken en de taken voor iedereen. Afgeronde taken staan onderaan onder Afgerond; daar kun je ze ook in één keer wissen."
   ]],
   ["Boodschappen", [

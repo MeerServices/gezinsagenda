@@ -374,6 +374,14 @@
       <small class="hint">Niemand gekozen = iedereen</small>
     </fieldset>
     <label>Notitie<textarea id="tNotitie" rows="2" maxlength="500"></textarea></label>
+    <div class="att-row">
+      <div id="tBijlagen" class="att-list"></div>
+      <div class="att-btns">
+        <label class="btn small"><i data-ic="camera"></i>Camera<input type="file" id="tFotoCam" accept="image/*" capture="environment" hidden></label>
+        <label class="btn small"><i data-ic="image"></i>Galerij<input type="file" id="tFotoIn" accept="image/*" hidden></label>
+        <button type="button" id="tKrabbelBtn" class="btn small"><i data-ic="pen"></i>Krabbel</button>
+      </div>
+    </div>
     <div class="sheet-actions">
       <button type="button" id="deleteTaskBtn" class="btn danger hidden">Verwijderen</button>
       <span class="spacer"></span>

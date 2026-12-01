@@ -1203,7 +1203,8 @@ function taskHtml(t) {
       <span class="who">${(t.leden || []).map(lid).filter(Boolean).map(m => `<span class="pchip" style="--c:${m.kleur}">${avHtml(m, "xs")}${esc(m.naam)}</span>`).join("")}
       ${wanneer ? `<span class="when ${laat ? "soon" : ""}">${ic("clock", "mini-ic")} ${wanneer}</span>` : ""}
       ${t.herhaling && t.herhaling !== "geen" ? ic("repeat", "mini-ic") : ""}
-      ${t.notitie ? `<span class="note">${esc(t.notitie)}</span>` : ""}</span></span>
+      ${t.notitie ? `<span class="note">${esc(t.notitie)}</span>` : ""}</span>
+      ${t.bijlagen?.length ? `<span class="atts">${t.bijlagen.slice(0, 4).map((b, i) => `<span class="att-thumb" data-tatt="${esc(t.id)}" data-i="${i}" style="background-image:url('${b.data}')"></span>`).join("")}</span>` : ""}</span>
   </div>`;
 }
 function renderTaken() {
@@ -1244,6 +1245,7 @@ function openTask(t) {
   $("#taskDlgTitle").textContent = t ? "Taak" : "Nieuwe taak";
   $("#tTitel").value = t?.titel || ""; $("#tDatum").value = t?.datum || "";
   $("#tHerhaling").value = t?.herhaling || "geen"; $("#tNotitie").value = t?.notitie || "";
+  taakBijlagen = (t?.bijlagen || []).map(b => ({ ...b })); renderTaakBijlagen();
   taskChosen = new Set(t ? t.leden || [] : state.tab !== "alle" ? [state.tab] : []); renderTaskChips();
   $("#deleteTaskBtn").classList.toggle("hidden", !t);
   $("#taskDlg").showModal();
@@ -1256,10 +1258,35 @@ $("#taskForm").onsubmit = async e => {
   let datum = $("#tDatum").value;
   if (herhaling !== "geen" && !datum) datum = key(new Date());
   try {
-    await store.saveTask({ ...(editingTask || { klaar: false, gemaakt: Date.now(), door: state.me }), titel, datum, herhaling, leden: [...taskChosen], notitie: $("#tNotitie").value.trim() });
+    await store.saveTask({ ...(editingTask || { klaar: false, gemaakt: Date.now(), door: state.me }), titel, datum, herhaling, leden: [...taskChosen], notitie: $("#tNotitie").value.trim(), bijlagen: taakBijlagen.slice() });
     $("#taskDlg").close();
   } catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); }
 };
+// foto's en krabbels bij een taak (zelfde werking als bij afspraken)
+let taakBijlagen = [];
+function renderTaakBijlagen() {
+  $("#tBijlagen").innerHTML = taakBijlagen.map((b, i) =>
+    `<button type="button" class="att-thumb" data-ti="${i}" style="background-image:url('${b.data}')" aria-label="${b.type === "krabbel" ? "Krabbel" : "Foto"} bekijken"></button>`).join("");
+}
+async function addTaakBijlage(type, dataUrl) {
+  if (taakBijlagen.length >= MAX_BIJLAGEN) return notify(`Maximaal ${MAX_BIJLAGEN} foto's of krabbels per taak.`);
+  let data = dataUrl;
+  if (sizeOf(taakBijlagen) + data.length > MAX_BYTES) data = await shrinkImage(dataUrl, 1000, 0.6);
+  if (sizeOf(taakBijlagen) + data.length > MAX_BYTES) return notify("De bijlagen worden te groot. Verwijder eerst een andere foto of krabbel.");
+  taakBijlagen.push({ type, data }); renderTaakBijlagen();
+}
+$("#tBijlagen").onclick = e => {
+  const t = e.target.closest("[data-ti]"); if (!t) return;
+  openViewer(taakBijlagen, +t.dataset.ti, i => { taakBijlagen.splice(i, 1); renderTaakBijlagen(); });
+};
+$("#tFotoIn").onchange = async e => {
+  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+  const url = URL.createObjectURL(f);
+  try { await addTaakBijlage("foto", await shrinkImage(url)); } catch (err) { notify(err.message); }
+  finally { URL.revokeObjectURL(url); }
+};
+$("#tFotoCam").onchange = e => $("#tFotoIn").onchange(e);
+$("#tKrabbelBtn").onclick = async () => { const d = await openSketch(); if (d) addTaakBijlage("krabbel", d); };
 $("#deleteTaskBtn").onclick = async () => {
   if (!editingTask || !await ask(`Taak "${editingTask.titel}" verwijderen?`)) return;
   await store.deleteTask(editingTask.id); $("#taskDlg").close();
@@ -1347,6 +1374,8 @@ $("#view").addEventListener("click", async e => {
     if (n < 1) { if (await ask(`${b.naam} van de lijst halen?`)) await store.deleteItem(b.id); return; }
     return store.saveItem({ ...b, aantal: Math.min(99, n) });
   }
+  const ta = e.target.closest("[data-tatt]");
+  if (ta) { const tk = state.taken.find(x => x.id === ta.dataset.tatt); if (tk) return openViewer(tk.bijlagen, +ta.dataset.i); }
   const t = e.target.closest("[data-task]"); if (t) return openTask(state.taken.find(x => x.id === t.dataset.task));
   const it = e.target.closest("[data-item]"); if (it) return openItem(state.boodschappen.find(x => x.id === it.dataset.item));
 }, true);
