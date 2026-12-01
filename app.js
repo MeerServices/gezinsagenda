@@ -89,6 +89,7 @@ const ADMIN_MSG = "Alleen de beheerder kan dit wijzigen.";
 const saved = (() => { try { return JSON.parse(localStorage.getItem("ga-ui")) || {}; } catch { return {}; } })();
 const state = {
   view: saved.view || "maand",
+  dagModus: saved.dagModus || "tijdlijn",
   tab: saved.tab || "alle",
   cursor: new Date(),
   leden: [],
@@ -97,7 +98,7 @@ const state = {
   feestdagen: null,
   me: ""
 };
-const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab })); } catch { } };
+const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus })); } catch { } };
 
 const lid = id => state.leden.find(m => m.id === id);
 const sortedLeden = () => [...state.leden].sort((a, b) => (a.volgorde ?? 99) - (b.volgorde ?? 99) || a.naam.localeCompare(b.naam));
@@ -122,8 +123,13 @@ const VAC_KLEUR = "#e07b00";
 const FD_KLEUR = "#a8326e";
 const fdCfg = () => state.feestdagen || FD_DEFAULT;
 /** Privé-afspraak van iemand anders: alleen het tijdvak is zichtbaar. */
-const isBusy = ev => ev.zichtbaarheid === "bezet" && !ev._eigen && store.normEmail(ev.eigenaar) !== state.me;
-const isPrivate = ev => ev.zichtbaarheid === "bezet";
+const isBusy = ev => (ev.zichtbaarheid === "bezet" || ev.zichtbaarheid === "betrokkenen")
+  && !ev._eigen && !ev._lezer && store.normEmail(ev.eigenaar) !== state.me;
+const isPrivate = ev => !!ev.zichtbaarheid && ev.zichtbaarheid !== "alles";
+const VIS_IC = { betrokkenen: "users", bezet: "lock", prive: "eyeOff" };
+const visIc = (ev, cls) => ic(VIS_IC[ev.zichtbaarheid] || "lock", cls);
+/** Mag ik deze afspraak wijzigen? Afgeschermde afspraken alleen door de maker. */
+const canEdit = ev => !ev || !isPrivate(ev) || ev._eigen || !ev.eigenaar || store.normEmail(ev.eigenaar) === state.me;
 const ownerName = email => state.leden.find(m => m.email && m.email === store.normEmail(email))?.naam || (email ? String(email).split("@")[0] : "iemand");
 const colorOf = ev => ev.type === "verjaardag" ? BDAY_KLEUR : ev.type === "vakantie" ? VAC_KLEUR : ev.type === "feestdag" ? FD_KLEUR : (lid(ev.leden?.[0])?.kleur || GEZIN_KLEUR);
 /** Rondje met pasfoto of beginletter in de eigen kleur. */
@@ -168,7 +174,7 @@ function itemHtml(o) {
   const { ev } = o;
   return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ev.type === "feestdag" ? "hol" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)};${stripeOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
-    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? ic("lock", "lock-ic") : ""}${esc(labelOf(o))}</span>
+    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? visIc(ev, "lock-ic") : ""}${esc(labelOf(o))}</span>
     <span class="who">${whoHtml(ev)}${ev.notitie ? `<span class="note">${esc(ev.notitie)}</span>` : ""}${ev.locatie && !isBusy(ev) ? `<span class="loc" data-maps="${esc(ev.locatie)}">${ic("pin")}${esc(ev.locatie)}</span>` : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? ic("repeat", "mini-ic") : ""}</span>${ev.bijlagen?.length && !isBusy(ev) ? `<span class="atts">${ev.bijlagen.slice(0, 4).map((b, i) => `<span class="att-thumb" data-att="${esc(ev.id)}" data-i="${i}" style="background-image:url('${b.data}')"></span>`).join("")}</span>` : ""}</span>
   </button>`;
 }
@@ -204,10 +210,47 @@ function render(keep = false) {
   if (keep) $("#view").scrollTop = y;
 }
 
+const DAG_MODI = [["tijdlijn", "Tijdlijn"], ["uitgebreid", "Uitgebreid"], ["compact", "Compact"]];
+const dagSeg = () => `<div class="seg dayseg" id="dagSeg">${DAG_MODI.map(([k, t]) => `<button type="button" data-dagmodus="${k}" class="${state.dagModus === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+const startMin = o => (o.ev.type === "verjaardag" || o.ev.heleDag || (o.multi && !o.first)) ? -1 : toMin(o.ev.start);
+
+/** Dagoverzicht als lijst: uitgebreid (alle details) of compact (één regel per afspraak). */
+function renderDayList(d, list) {
+  const items = [...list].sort((a, b) => startMin(a) - startMin(b));
+  const now = new Date(), nowM = sameDay(now, d) ? now.getHours() * 60 + now.getMinutes() : -2;
+  const personen = new Set(items.flatMap(o => o.ev.leden || []));
+  let html = dagSeg();
+  if (!items.length) return html + `<p class="empty">Niets gepland 🎉</p>`;
+  const n = items.filter(o => o.ev.type !== "feestdag").length;
+  html += `<p class="daysum">${n} ${n === 1 ? "item" : "items"}${personen.size ? ` · ${personen.size} ${personen.size === 1 ? "persoon" : "personen"}` : ""}</p>`;
+  let nuGezet = nowM < 0;
+  const nuLijn = () => { nuGezet = true; return `<div class="nowrow"><span>nu ${pad(now.getHours())}:${pad(now.getMinutes())}</span></div>`; };
+  html += `<div class="daylist ${state.dagModus}">`;
+  for (const o of items) {
+    if (!nuGezet && startMin(o) >= 0 && startMin(o) > nowM) html += nuLijn();
+    html += state.dagModus === "compact" ? compactHtml(o) : itemHtml(o);
+  }
+  if (!nuGezet) html += nuLijn();
+  return html + `</div>`;
+}
+function compactHtml(o) {
+  const { ev } = o, l = ledenOf(ev);
+  const t = timeOf(o) === "hele dag" ? "hele dag" : `${esc(timeOf(o))}${!ev.heleDag && ev.eind && !(o.multi && !o.first) ? `–${esc(ev.eind)}` : ""}`;
+  const icn = ev.type === "verjaardag" ? ic("cake", "mini-ic") : ev.type === "vakantie" ? ic("sun", "mini-ic") : ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(ev) ? visIc(ev, "mini-ic") : "";
+  return `<button class="crow ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
+    <span class="ct">${t}</span><span class="cdot"></span><span class="cti">${icn}${esc(labelOf(o))}</span>
+    <span class="cav">${l.map(m => avHtml(m, "xs")).join("")}</span></button>`;
+}
+
 function renderDay() {
   const c0 = state.cursor, d = new Date(c0.getFullYear(), c0.getMonth(), c0.getDate());
   $("#periodTitle").textContent = fmt(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const list = expand(visibleEvents(), d, d).get(key(d)) || [];
+  if (state.dagModus !== "tijdlijn") {
+    $("#view").innerHTML = renderDayList(d, list);
+    if (!keepScroll) $("#view").scrollTop = 0;
+    return;
+  }
   const allDay = list.filter(o => o.ev.type === "verjaardag" || o.ev.heleDag || o.multi);
   const timed = list.filter(o => !allDay.includes(o));
 
@@ -240,16 +283,16 @@ function renderDay() {
   }
   if (cluster.length) flush();
 
-  let html = allDay.length ? `<div class="allday">${allDay.map(itemHtml).join("")}</div>` : "";
+  let html = dagSeg() + (allDay.length ? `<div class="allday">${allDay.map(itemHtml).join("")}</div>` : "");
   html += `<div class="timeline" style="height:${(h1 - h0) * HOUR}px">`;
   for (let h = h0; h < h1; h++) html += `<div class="hour"><span>${pad(h)}:00</span></div>`;
   for (const b of blocks) {
     const top = (b.s - h0 * 60) / 60 * HOUR;
     const height = Math.max(26, (b.e - b.s) / 60 * HOUR - 2);
     const w = 100 / b.cols;
-    html += `<button class="block ${isBusy(b.o.ev) ? "busy" : ""} ${ledenOf(b.o.ev).length > 1 ? "multi" : ""}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
+    html += `<button class="block ${isBusy(b.o.ev) ? "busy" : ""} ${canDrag(b.o.ev) ? "drag" : ""} ${ledenOf(b.o.ev).length > 1 ? "multi" : ""}" data-h0="${h0}" data-dur="${b.e - b.s}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
       style="--c:${colorOf(b.o.ev)};${stripeOf(b.o.ev)}top:${top}px;height:${height}px;left:calc(${b.col * w}% + 3px);width:calc(${w}% - 6px)">
-      <b>${isPrivate(b.o.ev) ? ic("lock", "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b>${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}<span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span></button>`;
+      <b>${isPrivate(b.o.ev) ? visIc(b.o.ev, "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b><span class="btime">${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}</span><span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span></button>`;
   }
   const now = new Date();
   if (sameDay(now, d)) {
@@ -257,7 +300,7 @@ function renderDay() {
     if (m >= h0 * 60 && m <= h1 * 60) html += `<div class="nowline" style="top:${(m - h0 * 60) / 60 * HOUR}px"></div>`;
   }
   html += `</div>`;
-  if (!list.length) html = `<p class="empty">Niets gepland 🎉</p>` + html;
+  if (!list.length) html = html.replace("</div>", `</div><p class="empty">Niets gepland 🎉</p>`);
   $("#view").innerHTML = html;
   // scroll naar 'nu' of eerste afspraak
   if (keepScroll) return;
@@ -361,14 +404,73 @@ document.querySelectorAll(".viewbar button").forEach(b => b.onclick = () => { st
 
 // vegen
 let tx = 0, ty = 0;
+// ------------------------------------------------------------ slepen in de tijdlijn
+/** Een afspraak verslepen: even vasthouden, dan omhoog (eerder) of omlaag (later). Stappen van 5 minuten. */
+const canDrag = ev => ev && !ev.virtual && ev.type === "afspraak" && !ev.heleDag && !ev.einde && !isBusy(ev) && canEdit(ev);
+const STAP = 5, HOLD_MS = 350;
+const hhmm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+let drag = null, dragJustEnded = false;
+$("#view").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".block.drag");
+  if (!el || e.button > 0) return;
+  const d = { el, id: el.dataset.ev, y0: e.clientY, x0: e.clientX, top0: el.offsetTop, h0: +el.dataset.h0, dur: +el.dataset.dur, on: false, pid: e.pointerId };
+  d.timer = setTimeout(() => {
+    d.on = true;
+    el.classList.add("dragging");
+    try { el.setPointerCapture(d.pid); } catch { }
+    navigator.vibrate?.(15);
+  }, e.pointerType === "mouse" ? 150 : HOLD_MS);
+  drag = d;
+});
+$("#view").addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dy = e.clientY - drag.y0;
+  if (!drag.on) {
+    if (Math.abs(dy) > 8 || Math.abs(e.clientX - drag.x0) > 8) { clearTimeout(drag.timer); drag = null; }
+    return;
+  }
+  const h = $("#view .timeline").offsetHeight;
+  let top = Math.max(0, Math.min(h - 10, drag.top0 + dy));
+  let m = Math.round((drag.h0 * 60 + top / HOUR * 60) / STAP) * STAP;
+  m = Math.max(0, Math.min(24 * 60 - drag.dur, m));
+  drag.min = m;
+  drag.el.style.top = ((m - drag.h0 * 60) / 60 * HOUR) + "px";
+  drag.el.querySelector(".btime").textContent = `${hhmm(m)}–${hhmm(Math.min(m + drag.dur, 24 * 60 - 1))}`;
+});
+// tijdens slepen niet scrollen of vegen
+$("#view").addEventListener("touchmove", e => { if (drag?.on) e.preventDefault(); }, { passive: false });
+const endDrag = async e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  clearTimeout(d.timer);
+  if (!d.on) return;
+  dragJustEnded = true; setTimeout(() => dragJustEnded = false, 400);
+  d.el.classList.remove("dragging");
+  const ev = state.afspraken.find(x => x.id === d.id);
+  if (e.type === "pointercancel" || d.min == null || !ev || hhmm(d.min) === ev.start) return render(true);
+  const start = hhmm(d.min), eind = hhmm(Math.min(d.min + d.dur, 24 * 60 - 1));
+  if (ev.herhaling && ev.herhaling !== "geen"
+    && !await ask(`"${ev.titel}" en alle herhalingen verplaatsen naar ${start}?`, { ok: "Verplaatsen", danger: false })) return render(true);
+  try {
+    await store.saveEvent({ ...ev, start, eind, _vorig: ev.zichtbaarheid, lezers: ev.lezers });
+  } catch (err) { notify("Verplaatsen mislukt: " + err.message); render(true); }
+};
+$("#view").addEventListener("pointerup", endDrag);
+$("#view").addEventListener("pointercancel", endDrag);
+$("#view").addEventListener("contextmenu", e => { if (e.target.closest(".block.drag")) e.preventDefault(); });
+
 $("#view").addEventListener("touchstart", e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
 $("#view").addEventListener("touchend", e => {
   const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (dragJustEnded || drag?.on) return;
   if (Math.abs(dx) > 70 && Math.abs(dy) < 50) move(dx < 0 ? 1 : -1);
 }, { passive: true });
 
 // klikken in de weergave
 $("#view").addEventListener("click", e => {
+  if (dragJustEnded) return;
+  const dm = e.target.closest("[data-dagmodus]");
+  if (dm) { state.dagModus = dm.dataset.dagmodus; rememberUi(); return render(); }
   const mp = e.target.closest("[data-maps]");
   if (mp) return window.open(mapsUrl(mp.dataset.maps), "_blank", "noopener");
   const att = e.target.closest("[data-att]");
@@ -379,7 +481,7 @@ $("#view").addEventListener("click", e => {
     if (id.startsWith("lid-")) return openMember(lid(id.slice(4)));
     if (id.startsWith("fd-")) return;
     const found = state.afspraken.find(x => x.id === id);
-    if (found && isBusy(found)) return notify(`Privé-afspraak van ${ownerName(found.eigenaar)}.\nJe ziet alleen dat ${whoOf(found) === "Hele gezin" ? "het gezin" : whoOf(found)} dan bezet is.`);
+    if (found && isBusy(found)) return notify(`${found.zichtbaarheid === "betrokkenen" ? "Afspraak alleen voor de betrokkenen" : "Privé-afspraak"} van ${ownerName(found.eigenaar)}.\nJe ziet alleen dat ${whoOf(found) === "Hele gezin" ? "het gezin" : whoOf(found)} dan bezet is.`);
     return openEvent(found);
   }
   const day = e.target.closest("[data-day]");
@@ -414,10 +516,16 @@ const setType = t => {
 };
 document.querySelectorAll("#typeSeg button").forEach(b => b.onclick = () => setType(b.dataset.type));
 let vis = "alles";
+const VIS_HINT = {
+  alles: "Het hele gezin ziet alles.",
+  betrokkenen: "De gekozen personen (met e-mailadres) zien alles. De rest ziet alleen \"Bezet\".",
+  bezet: "De anderen zien alleen het tijdvak als \"Bezet\". Titel, notitie en locatie zie alleen jij.",
+  prive: "Alleen jij ziet deze afspraak. Voor de anderen staat er niets."
+};
 const setVis = v => {
   vis = v;
   document.querySelectorAll("#visSeg button").forEach(b => b.classList.toggle("on", b.dataset.vis === v));
-  $("#visHint").textContent = v === "bezet" ? "De anderen zien alleen het tijdvak als \"Bezet\". Titel en notitie zie alleen jij." : "Iedereen ziet de titel en notitie.";
+  $("#visHint").textContent = VIS_HINT[v];
 };
 document.querySelectorAll("#visSeg button").forEach(b => b.onclick = () => setVis(b.dataset.vis));
 $("#fHeleDag").onchange = () => $("#timeRow").classList.toggle("hidden", $("#fHeleDag").checked);
@@ -449,13 +557,15 @@ function openEvent(ev, dateKey, type) {
   $("#fHerhaling").value = ev?.herhaling && ev.type !== "verjaardag" ? ev.herhaling : "geen";
   $("#fTot").value = ev?.tot || "";
   $("#fNotitie").value = ev?.notitie || "";
-  setVis(ev?.zichtbaarheid === "bezet" ? "bezet" : "alles");
+  setVis(VIS_HINT[ev?.zichtbaarheid] ? ev.zichtbaarheid : "alles");
   bijlagen = (ev?.bijlagen || []).map(b => ({ ...b })); renderBijlagen();
   $("#fLocatie").value = ev?.locatie || ""; updateMaps();
   chosen = new Set(ev ? ev.leden || [] : state.tab !== "alle" ? [state.tab] : []);
   renderChips();
   $("#fHeleDag").onchange(); $("#fHerhaling").onchange();
-  $("#deleteEventBtn").classList.toggle("hidden", !ev);
+  $("#deleteEventBtn").classList.toggle("hidden", !ev || !canEdit(ev));
+  $("#eventForm").classList.toggle("readonly", !canEdit(ev));
+  $("#roNote").textContent = canEdit(ev) ? "" : `Alleen ${ownerName(ev.eigenaar)} kan deze afspraak wijzigen.`;
   $("#eventDlg").showModal();
   if (!ev) setTimeout(() => $("#fTitel").focus(), 50);
 }
@@ -481,7 +591,9 @@ $("#eventForm").onsubmit = async e => {
     notitie: $("#fNotitie").value.trim(),
     eigenaar: editing?.eigenaar || state.me,
     _eigen: editing?._eigen,
+    _vorig: editing?.zichtbaarheid,
     zichtbaarheid: evType === "afspraak" ? vis : "alles",
+    lezers: [...chosen].map(id => lid(id)?.email).filter(Boolean),
     bijlagen: bijlagen.slice(),
     locatie: evType === "verjaardag" ? "" : $("#fLocatie").value.trim()
   };
@@ -506,11 +618,13 @@ $("#eventForm").onsubmit = async e => {
     }
   }
   if (!ev.titel || !ev.datum) return;
+  if (!canEdit(editing)) return notify(`Alleen ${ownerName(editing.eigenaar)} kan deze afspraak wijzigen.`);
+  if (ev.zichtbaarheid === "betrokkenen" && !chosen.size) return notify("Kies bij \"Voor wie?\" wie er betrokken zijn.");
   try { await store.saveEvent(ev); $("#eventDlg").close(); }
   catch (err) { notify("Opslaan mislukt: " + err.message); }
 };
 $("#deleteEventBtn").onclick = async () => {
-  if (!editing) return;
+  if (!editing || !canEdit(editing)) return;
   const msg = editing.herhaling && editing.herhaling !== "geen" && editing.type !== "verjaardag"
     ? `"${editing.titel}" en alle herhalingen verwijderen?` : `"${editing.titel}" verwijderen?`;
   if (!await ask(msg)) return;

@@ -59,18 +59,21 @@ service cloud.firestore {
       allow write: if toegang(gezin) && admin();
     }
 
-    // Afspraken: iedereen ziet het tijdvak. Een privé-afspraak ("bezet")
-    // kan alleen door de eigenaar worden gewijzigd of verwijderd.
+    // Afspraken: iedereen ziet het tijdvak. Een afgeschermde afspraak
+    // ("betrokkenen" of "bezet") kan alleen door de maker worden gewijzigd of verwijderd.
     match /gezinnen/{gezin}/afspraken/{id} {
       allow read, create: if toegang(gezin);
       allow update, delete: if toegang(gezin)
-        && (resource.data.get('zichtbaarheid', 'alles') != 'bezet'
+        && (!(resource.data.get('zichtbaarheid', 'alles') in ['bezet', 'betrokkenen'])
             || ikBen(resource.data.get('eigenaar', '')));
     }
 
-    // Titel, notitie en bijlagen van privé-afspraken: alleen voor de eigenaar.
+    // Afgeschermde details en helemaal privé-afspraken: lezen door de maker en
+    // de 'lezers' (betrokkenen); wijzigen en verwijderen alleen door de maker.
     match /gezinnen/{gezin}/prive/{id} {
-      allow read, delete: if toegang(gezin) && ikBen(resource.data.eigenaar);
+      allow read: if toegang(gezin)
+        && (ikBen(resource.data.eigenaar) || request.auth.token.email in resource.data.lezers);
+      allow delete: if toegang(gezin) && ikBen(resource.data.eigenaar);
       allow update: if toegang(gezin) && ikBen(resource.data.eigenaar) && ikBen(request.resource.data.eigenaar);
       allow create: if toegang(gezin) && ikBen(request.resource.data.eigenaar);
     }

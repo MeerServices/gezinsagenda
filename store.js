@@ -7,15 +7,32 @@ const APP_URL = () => location.origin + location.pathname;
 const LINK_MAIL = "ga-link-email";
 
 let data = { leden: [], afspraken: [], toegang: [] };
-let raw = { afspraken: [], prive: [] };   // Firestore-ruwe data; afspraken worden samengevoegd met eigen privé-details
+let raw = { afspraken: [], prive: [], gedeeld: [] };   // Firestore-ruwe data; afspraken worden samengevoegd met afgeschermde details
 let me = "";
 const PRIV_FIELDS = ["titel", "notitie"];
+/**
+ * Zichtbaarheid van een afspraak:
+ *  "alles"       – hele gezin ziet alles
+ *  "betrokkenen" – de gekozen gezinsleden zien alles, de rest ziet "Bezet"
+ *  "bezet"       – alleen de maker ziet alles, de rest ziet "Bezet"
+ *  "prive"       – alleen de maker ziet de afspraak; voor de rest bestaat hij niet
+ * Afgeschermde details staan in /prive/<id> met een lijst 'lezers'.
+ */
 function mergePrivate() {
-  const p = new Map(raw.prive.map(x => [x.id, x]));
-  data = { ...data, afspraken: raw.afspraken.map(e => {
-    const d = p.get(e.id);
-    return d ? { ...e, titel: d.titel ?? e.titel, notitie: d.notitie ?? "", bijlagen: d.bijlagen || [], locatie: d.locatie || "", _eigen: true } : e;
-  }) };
+  const eigen = new Map(raw.prive.map(x => [x.id, x]));
+  const gedeeld = new Map(raw.gedeeld.map(x => [x.id, x]));
+  const details = (e, d, extra) => ({ ...e, titel: d.titel ?? e.titel, notitie: d.notitie ?? "", bijlagen: d.bijlagen || [], locatie: d.locatie || "", ...extra });
+  const lijst = raw.afspraken.map(e => {
+    if (eigen.has(e.id)) return details(e, eigen.get(e.id), { _eigen: true, lezers: eigen.get(e.id).lezers || [] });
+    if (gedeeld.has(e.id)) return details(e, gedeeld.get(e.id), { _lezer: true });
+    return e;
+  });
+  // helemaal privé: staat alleen in /prive
+  for (const d of raw.prive) if (d.alleen) {
+    const { alleen, lezers, ...ev } = d;
+    lijst.push({ ...ev, zichtbaarheid: "prive", _eigen: true });
+  }
+  data = { ...data, afspraken: lijst };
 }
 let listeners = [];
 const emit = () => listeners.forEach(fn => fn(data));
@@ -70,7 +87,8 @@ function fbSubscribe(onStatus) {
   me = normEmail(fb.auth.currentUser?.email);
   const sources = [
     ["leden", col("leden")], ["afspraken", col("afspraken")], ["toegang", col("toegang")],
-    ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))]
+    ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))],
+    ["gedeeld", fb.fs.query(col("prive"), fb.fs.where("lezers", "array-contains", me))]
   ];
   unsubs.push(fb.fs.onSnapshot(fb.fs.doc(col("instellingen"), "feestdagen"), snap => {
     data = { ...data, feestdagen: snap.exists() ? snap.data() : null }; emit();
@@ -78,7 +96,7 @@ function fbSubscribe(onStatus) {
   for (const [name, ref] of sources) {
     unsubs.push(fb.fs.onSnapshot(ref, opts, snap => {
       const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (name === "afspraken" || name === "prive") { raw[name] = docs; mergePrivate(); }
+      if (name in raw) { raw[name] = docs; mergePrivate(); }
       else data = { ...data, [name]: docs };
       onStatus?.(snap.metadata.fromCache ? "off" : "on");
       emit();
@@ -108,7 +126,7 @@ export async function start(onAuth, onStatus) {
   }
   fb.au.onAuthStateChanged(fb.auth, user => {
     if (user) fbSubscribe(onStatus);
-    else { unsubs.forEach(u => u()); unsubs = []; raw = { afspraken: [], prive: [] }; data = { leden: [], afspraken: [], toegang: [] }; emit(); }
+    else { unsubs.forEach(u => u()); unsubs = []; raw = { afspraken: [], prive: [], gedeeld: [] }; data = { leden: [], afspraken: [], toegang: [] }; emit(); }
     onAuth(user, { viaLink });
     viaLink = false;
   });
@@ -210,26 +228,44 @@ async function remove(name, id) {
 }
 
 /**
- * Afspraak opslaan. Bij zichtbaarheid "bezet" gaan titel en notitie naar een
- * afgeschermd document (alleen de eigenaar kan dat lezen); de rest ziet "Bezet".
+ * Afspraak opslaan. Bij "betrokkenen" en "bezet" gaan titel, notitie, locatie en
+ * bijlagen naar /prive (alleen leesbaar voor de lezers); de rest ziet "Bezet".
+ * Bij "prive" staat de hele afspraak alleen in /prive.
+ * ev.lezers: e-mailadressen van de betrokkenen (alleen bij "betrokkenen").
  */
 export async function saveEvent(ev) {
-  const { _eigen, ...e } = ev;
+  const { _eigen, _lezer, _vorig, lezers: lz, ...e } = ev;
   e.eigenaar ||= me;
-  if (isDemo || e.zichtbaarheid !== "bezet") {
-    const id = await save("afspraken", e);
-    if (!isDemo && _eigen) await fb.fs.deleteDoc(fb.fs.doc(col("prive"), id)).catch(() => { });
+  const vis = e.zichtbaarheid || "alles";
+  if (isDemo) return save("afspraken", e);
+  const lezers = [...new Set([normEmail(e.eigenaar), ...(vis === "betrokkenen" ? (lz || []).map(normEmail) : [])].filter(Boolean))];
+  const priveDoc = id => fb.fs.doc(col("prive"), id);
+  const wasPrive = _vorig === "prive";
+
+  if (vis === "prive") {
+    const id = e.id || fb.fs.doc(col("prive")).id;
+    const { id: _, ...rest } = e;
+    await fb.fs.setDoc(priveDoc(id), { ...rest, alleen: true, lezers, gewijzigd: fb.fs.serverTimestamp() });
+    if (e.id && !wasPrive) await fb.fs.deleteDoc(fb.fs.doc(col("afspraken"), id)).catch(() => { });
     return id;
   }
+  if (vis === "alles") {
+    const id = await save("afspraken", e);
+    if (_eigen) await fb.fs.deleteDoc(priveDoc(id)).catch(() => { });
+    return id;
+  }
+  // "betrokkenen" of "bezet"
   const pub = { ...e, titel: "Bezet", notitie: "", bijlagen: [], locatie: "" };
   const id = await save("afspraken", pub);
-  await fb.fs.setDoc(fb.fs.doc(col("prive"), id), {
-    titel: e.titel, notitie: e.notitie || "", bijlagen: e.bijlagen || [], locatie: e.locatie || "", eigenaar: e.eigenaar
+  await fb.fs.setDoc(priveDoc(id), {
+    titel: e.titel, notitie: e.notitie || "", bijlagen: e.bijlagen || [], locatie: e.locatie || "",
+    eigenaar: e.eigenaar, lezers
   });
   return id;
 }
 export async function deleteEvent(id) {
   const ev = data.afspraken.find(x => x.id === id);
+  if (!isDemo && ev?.zichtbaarheid === "prive") return fb.fs.deleteDoc(fb.fs.doc(col("prive"), id));
   await remove("afspraken", id);
   if (!isDemo && ev?._eigen) await fb.fs.deleteDoc(fb.fs.doc(col("prive"), id)).catch(() => { });
 }

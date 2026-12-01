@@ -17,7 +17,7 @@ export const CHAPTERS = [
     "Een wachtwoord instellen of wijzigen doe je via Instellingen, Wachtwoord instellen. Firebase vraagt dan soms je huidige wachtwoord ter bevestiging. Heb je nog geen wachtwoord, laat je dan een bevestigingslink sturen."
   ]],
   ["De overzichten", [
-    "Onderaan kies je Dag, Week, Maand of Jaar. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de titel om terug te gaan naar vandaag.",
+    "Onderaan kies je Dag, Week, Maand of Jaar. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de titel om terug te gaan naar vandaag. In de dagweergave kies je bovenaan Tijdlijn, Uitgebreid of Compact. Uitgebreid toont elke afspraak met personen, locatie, notitie en foto's. Compact toont één regel per afspraak. In de tijdlijn kun je een afspraak verslepen: houd hem even vast en schuif hem omhoog naar eerder of omlaag naar later.",
     "In het dagoverzicht staan afspraken op een tijdlijn; een rode lijn geeft het huidige tijdstip aan. Afspraken die tegelijk vallen, staan naast elkaar.",
     "In het maand- en weekoverzicht tik je op een dag om die dag te openen. In het jaaroverzicht tik je op een maand. Gekleurde dagen in het jaaroverzicht hebben iets op de planning: roze is een verjaardag, oranje een vakantie, en een roze onderstreping een feestdag."
   ]],
@@ -29,7 +29,7 @@ export const CHAPTERS = [
     "Tik op de blauwe plusknop en kies Afspraak. Vul een titel en datum in, en een begin- en eindtijd, of vink Hele dag aan. Met t/m maak je een afspraak van meerdere dagen.",
     "Bij Herhalen kies je elke dag, elke week, om de week, elke maand of elk jaar, eventueel tot een bepaalde datum.",
     "Bij Voor wie kies je de gezinsleden. Kies je niemand, dan is de afspraak voor het hele gezin.",
-    "Bij Zichtbaar voor de anderen kies je Alles of Alleen Bezet. Bij Alleen Bezet zien de anderen alleen een gestreept blok met het tijdvak; de titel en notitie zie alleen jij, en alleen jij kunt de afspraak wijzigen. Privé-afspraken hebben een slotje.",
+    "Bij Wie mag dit zien kies je uit vier mogelijkheden. Hele gezin: iedereen ziet alles. Betrokkenen: alleen de personen die je bij Voor wie hebt gekozen zien alles, de rest ziet Bezet. Alleen bezet: de anderen zien alleen een gestreept blok met het tijdvak. Privé: alleen jij ziet de afspraak, voor de anderen staat er niets. Bij de laatste drie kun alleen jij de afspraak wijzigen.",
     "Bij Locatie vul je een adres of plaats in. Met de knop Maps, of door op de locatie bij de afspraak te tikken, open je Google Maps met de route.",
     "Bij de notitie kun je met Camera direct een foto maken, met Galerij een bestaande foto kiezen, of een krabbel maken. Met Krabbel opent een schermvullend tekenvel: kies een kleur en pendikte, maak een fout ongedaan met de terugpijl, en tik op Klaar. Op de afspraak zie je een klein plaatje; tik erop om het schermvullend te bekijken. Bij meerdere plaatjes veeg je naar links of rechts.",
     "Tik op een afspraak om hem te wijzigen of te verwijderen. Bij verwijderen vraagt de app altijd eerst: weet je het zeker?"
