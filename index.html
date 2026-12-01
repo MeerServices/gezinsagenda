@@ -232,6 +232,9 @@
   <div class="vac-wrap"><table class="vac-table" id="vacTable"></table></div>
   <label class="check small-check"><input type="checkbox" id="vacPast"> Ook afgelopen vakanties tonen</label>
   <button id="addVacBtn" class="btn"><i data-ic="plus"></i>Vakantie toevoegen</button>
+  <h3><i data-ic="calendar"></i>Agenda importeren</h3>
+  <p class="muted small">Haal afspraken over uit Google Agenda (Gmail), Outlook, Apple Agenda of een ander agendaprogramma.</p>
+  <button id="importBtn" class="btn"><i data-ic="calendar"></i>Importeren…</button>
   <h3><i data-ic="user"></i>Account</h3>
   <p id="accountInfo" class="muted"></p>
   <p id="adminInfo" class="muted small"></p>
@@ -241,6 +244,51 @@
     <button id="logoutBtn" class="btn"><i data-ic="logout"></i>Uitloggen</button>
     <span class="spacer"></span>
     <button class="btn primary" data-close>Klaar</button>
+  </div>
+</dialog>
+
+<!-- Agenda importeren -->
+<dialog id="importDlg" class="sheet">
+  <div class="sheet-head">
+    <h2>Agenda importeren</h2>
+    <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
+  </div>
+  <p class="muted small">Kies een agendabestand (.ics, of de .zip van Google). Bijna elk agendaprogramma kan zo'n bestand maken.</p>
+  <details class="imp-how">
+    <summary>Hoe krijg ik zo'n bestand?</summary>
+    <p><b>Google Agenda (Gmail):</b> open calendar.google.com in de browser (op de telefoon: kies "Desktopsite"). Ga naar Instellingen → Importeren en exporteren → Exporteren. Je krijgt een .zip; die kun je hier direct kiezen.</p>
+    <p><b>Eén agenda uit Google:</b> Instellingen → klik op de agenda → "Geheim adres in iCal-indeling" openen; het bestand dat dan downloadt kun je hier kiezen.</p>
+    <p><b>Outlook (Windows):</b> ga naar de agenda, Bestand → Opslaan als agenda → kies de periode en "Volledige details". Outlook.com: Instellingen → Agenda → Gedeelde agenda's → Agenda publiceren → ICS-koppeling openen.</p>
+    <p><b>Apple Agenda (Mac):</b> Archief → Exporteer → Exporteer. Op de iPhone kan dit niet direct; gebruik dan een Mac of de agenda waar je iPhone mee synchroniseert (Google of Outlook).</p>
+    <p><b>Uitnodiging uit een e-mail:</b> sla de bijlage "invite.ics" op en kies die hier.</p>
+  </details>
+  <input type="file" id="impFile" accept=".ics,.ical,.ics.txt,.zip,text/calendar,application/zip" class="hidden">
+  <button type="button" id="impPick" class="btn primary wide"><i data-ic="clip"></i>Bestand kiezen</button>
+  <div id="impPreview" class="hidden">
+    <p id="impSummary" class="imp-sum"></p>
+    <label class="check"><input type="checkbox" id="impFuture" checked> Alleen afspraken vanaf vandaag</label>
+    <fieldset>
+      <legend>Voor wie?</legend>
+      <div id="impLeden" class="chips"></div>
+      <small class="hint">Niemand gekozen = hele gezin</small>
+    </fieldset>
+    <fieldset>
+      <legend>Wie mag dit zien?</legend>
+      <div class="seg seg4" id="impVis">
+        <button type="button" data-vis="alles" class="on"><i data-ic="eye"></i>Hele gezin</button>
+        <button type="button" data-vis="betrokkenen"><i data-ic="users"></i>Betrokkenen</button>
+        <button type="button" data-vis="bezet"><i data-ic="lock"></i>Alleen bezet</button>
+        <button type="button" data-vis="prive"><i data-ic="eyeOff"></i>Privé</button>
+      </div>
+    </fieldset>
+    <ul id="impList" class="imp-list"></ul>
+    <p id="impNote" class="muted small"></p>
+    <button type="button" id="impGo" class="btn primary wide"><i data-ic="check"></i>Importeren</button>
+    <div id="impProgress" class="imp-progress hidden"><span></span></div>
+  </div>
+  <div id="impHistWrap" class="hidden">
+    <h3>Eerdere imports</h3>
+    <ul id="impHist" class="imp-hist"></ul>
   </div>
 </dialog>
 

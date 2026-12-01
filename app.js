@@ -6,6 +6,7 @@ import { VERSION_TEXT, BUILD } from "./version.js";
 import { openHelp, stopReading } from "./help.js";
 import { canListen, listen, stopListening, speak, stopSpeaking, parseWhen } from "./voice.js";
 import { key, parse, addDays, dim, sameDay, startOfWeek, toMin, pad, expand, ageOn } from "./dates.js";
+import { readCalendarFile, parseIcs } from "./import.js";
 
 // ------------------------------------------------------------ hulpjes
 const $ = s => document.querySelector(s);
@@ -1370,3 +1371,105 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 window.gaCommand = handleCommand; // voor testen
+
+
+// ------------------------------------------------------------ agenda importeren
+let imp = { events: [], niet: {}, naam: "", chosen: new Set(), vis: "alles", busy: false };
+const impKey = e => `${e.titel}|${e.datum}|${e.start || ""}`;
+const impFmt = e => `${fmt(parse(e.datum), { day: "numeric", month: "short", year: "numeric" })}${e.heleDag ? "" : " " + e.start}`;
+function impRelevant() {
+  const vandaag = key(new Date());
+  return imp.events.filter(e => !$("#impFuture").checked || (e.einde || e.datum) >= vandaag || (e.herhaling !== "geen" && (!e.tot || e.tot >= vandaag)));
+}
+function impExisting() {
+  const uids = new Set(state.afspraken.map(e => e.importUid).filter(Boolean));
+  const keys = new Set(state.afspraken.map(impKey));
+  return e => uids.has(e.importUid) || keys.has(impKey(e));
+}
+function renderImport() {
+  $("#impPreview").classList.toggle("hidden", !imp.events.length);
+  // eerdere imports van mij (om ongedaan te maken)
+  const groups = new Map();
+  for (const e of state.afspraken) if (e.importId && canEdit(e)) {
+    const g = groups.get(e.importId) || { naam: e.importNaam || "Import", datum: e.importDatum || "", ids: [] };
+    g.ids.push(e.id); groups.set(e.importId, g);
+  }
+  $("#impHistWrap").classList.toggle("hidden", !groups.size);
+  $("#impHist").innerHTML = [...groups].map(([id, g]) => `<li><span class="li-main"><b>${esc(g.naam)}</b><small class="muted"> · ${g.ids.length} afspraken${g.datum ? " · " + fmt(parse(g.datum), { day: "numeric", month: "short" }) : ""}</small></span>
+    <button type="button" class="btn small danger" data-undo="${esc(id)}">Verwijderen</button></li>`).join("");
+  if (!imp.events.length) return;
+  const rel = impRelevant(), dup = impExisting();
+  const nieuw = rel.filter(e => !dup(e));
+  const n = imp.niet;
+  $("#impSummary").textContent = `${imp.naam}: ${imp.events.length} afspraken gevonden` + (rel.length !== imp.events.length ? `, ${rel.length} vanaf vandaag` : "") + `. ${nieuw.length} worden toegevoegd.`;
+  const notes = [];
+  if (rel.length - nieuw.length) notes.push(`${rel.length - nieuw.length} staan er al in en worden overgeslagen.`);
+  if (n.herhalingVereenvoudigd) notes.push(`${n.herhalingVereenvoudigd} met een ingewikkelde herhaling (bijv. "elke 2e dinsdag") komen er één keer in.`);
+  if (n.uitzondering) notes.push(`${n.uitzondering} losse wijzigingen of overgeslagen keren in herhalingen worden niet overgenomen.`);
+  if (n.geannuleerd) notes.push(`${n.geannuleerd} geannuleerde afspraken overgeslagen.`);
+  if (n.fout) notes.push(`${n.fout} konden niet gelezen worden.`);
+  $("#impNote").textContent = notes.join(" ");
+  const sorted = [...rel].sort((a, b) => (a.datum + (a.start || "")).localeCompare(b.datum + (b.start || "")));
+  $("#impList").innerHTML = sorted.slice(0, 12).map(e => `<li class="${dup(e) ? "dup" : ""}"><span class="d">${esc(impFmt(e))}</span><span class="t">${esc(e.titel)}${e.herhaling !== "geen" ? " " + ic("repeat", "mini-ic") : ""}</span></li>`).join("")
+    + (sorted.length > 12 ? `<li><span class="muted">… en nog ${sorted.length - 12}</span></li>` : "");
+  $("#impLeden").innerHTML = sortedLeden().map(m => `<button type="button" class="chip ${imp.chosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
+  document.querySelectorAll("#impVis button").forEach(b => b.classList.toggle("on", b.dataset.vis === imp.vis));
+  $("#impGo").disabled = !nieuw.length || imp.busy;
+  $("#impGo").lastChild.textContent = nieuw.length ? `${nieuw.length} afspraken importeren` : "Niets nieuws om te importeren";
+}
+$("#importBtn").onclick = () => { imp = { events: [], niet: {}, naam: "", chosen: new Set(), vis: "alles", busy: false }; $("#impProgress").classList.add("hidden"); renderImport(); $("#importDlg").showModal(); };
+$("#impPick").onclick = () => $("#impFile").click();
+$("#impFile").onchange = async () => {
+  const f = $("#impFile").files[0]; $("#impFile").value = "";
+  if (!f) return;
+  try {
+    const files = await readCalendarFile(f);
+    const all = [], niet = { geannuleerd: 0, uitzondering: 0, herhalingVereenvoudigd: 0, fout: 0 };
+    for (const x of files) {
+      const r = parseIcs(x.tekst, x.naam);
+      all.push(...r.events);
+      for (const k in niet) niet[k] += r.niet[k];
+    }
+    if (!all.length) return notify("Ik heb in dit bestand geen afspraken gevonden. Kies een .ics-bestand of de .zip-export van Google Agenda.");
+    imp.events = all; imp.niet = niet;
+    imp.naam = files.length > 1 ? `${f.name} (${files.length} agenda's)` : files[0].naam.replace(/\.(ics|ical)$/i, "");
+    renderImport();
+  } catch (err) { notify("Dit bestand kan ik niet lezen: " + err.message); }
+};
+$("#impFuture").onchange = renderImport;
+$("#impLeden").onclick = e => {
+  const b = e.target.closest("[data-id]"); if (!b) return;
+  imp.chosen.has(b.dataset.id) ? imp.chosen.delete(b.dataset.id) : imp.chosen.add(b.dataset.id);
+  renderImport();
+};
+$("#impVis").onclick = e => { const b = e.target.closest("[data-vis]"); if (b) { imp.vis = b.dataset.vis; renderImport(); } };
+$("#impGo").onclick = async () => {
+  if (imp.vis === "betrokkenen" && !imp.chosen.size) return notify("Kies bij \"Voor wie?\" wie er betrokken zijn.");
+  const dup = impExisting();
+  const todo = impRelevant().filter(e => !dup(e));
+  if (!todo.length) return;
+  if (todo.length > 300 && !await ask(`Je gaat ${todo.length} afspraken importeren. Doorgaan?`, { ok: "Importeren", danger: false })) return;
+  imp.busy = true; renderImport();
+  const importId = Date.now().toString(36), importDatum = key(new Date());
+  const leden = [...imp.chosen], lezers = leden.map(id => lid(id)?.email).filter(Boolean);
+  const bar = $("#impProgress span"); $("#impProgress").classList.remove("hidden");
+  let ok = 0, mis = 0;
+  for (let i = 0; i < todo.length; i += 10) {
+    await Promise.all(todo.slice(i, i + 10).map(e => store.saveEvent({
+      ...e, leden, zichtbaarheid: imp.vis, lezers, eigenaar: state.me,
+      importId, importNaam: imp.naam, importDatum
+    }).then(() => ok++, () => mis++)));
+    bar.style.width = Math.round((i + 10) / todo.length * 100) + "%";
+  }
+  imp.busy = false; imp.events = [];
+  renderImport();
+  notify(`${ok} afspraken geïmporteerd.` + (mis ? ` ${mis} lukten niet.` : "") + ` Je kunt deze import later weer verwijderen via Instellingen → Agenda importeren.`);
+};
+$("#impHist").onclick = async e => {
+  const b = e.target.closest("[data-undo]"); if (!b) return;
+  const ids = state.afspraken.filter(x => x.importId === b.dataset.undo && canEdit(x)).map(x => x.id);
+  if (!await ask(`Alle ${ids.length} afspraken van deze import verwijderen?`)) return;
+  b.disabled = true;
+  for (let i = 0; i < ids.length; i += 10) await Promise.all(ids.slice(i, i + 10).map(id => store.deleteEvent(id).catch(() => { })));
+};
+store.onData(() => { if ($("#importDlg").open && !imp.busy) renderImport(); });
