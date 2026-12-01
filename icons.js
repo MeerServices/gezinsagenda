@@ -42,6 +42,7 @@ const P = {
   timeline: '<path d="M6 3v18"/><circle cx="6" cy="8" r="2"/><circle cx="6" cy="16" r="2"/><path d="M11 8h9M11 16h6"/>',
   listBig: '<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/>',
   listSmall: '<path d="M4 5.5h16M4 9.8h16M4 14.2h16M4 18.5h16"/>',
+  wand: '<path d="m4 20 11-11"/><path d="m13 7 2-2 4 4-2 2"/><path d="M6 3v3M4.5 4.5h3M18 14v3M16.5 15.5h3M11 2.5v2M10 3.5h2"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
 };
 export const ic = (name, cls = "") =>

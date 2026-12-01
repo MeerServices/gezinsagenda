@@ -712,3 +712,11 @@ dialog.crop .viewer-bar .btn:not(.primary) { background: #2b313a; color: #fff; b
 .crop-zoom .zic { font-size: 1.3rem; width: 18px; text-align: center; }
 .av.bd .ic { width: 55%; height: 55%; }
 .bdav { display: inline-block; vertical-align: -4px; margin-right: 6px; width: 20px !important; height: 20px !important; }
+
+.crop-tools { display: flex; align-items: center; gap: 10px; padding: 10px 14px 0; background: #1b1f25; flex-wrap: wrap; }
+.crop-tools .btn { display: inline-flex; align-items: center; gap: 6px; background: #2b313a; color: #fff; border-color: #3d4450; }
+.crop-tools .btn.on { background: #fff; color: #1b1f25; }
+.crop-tools .btn .ic { width: 18px; height: 18px; }
+.bg-kleuren { display: flex; gap: 8px; }
+.bg-kleuren button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #3d4450; background: var(--c); padding: 0; }
+.bg-kleuren button.on { border-color: #fff; box-shadow: 0 0 0 2px #1b1f25 inset; }

@@ -1626,12 +1626,13 @@ new MutationObserver(ms => {
 
 
 // ------------------------------------------------------------ foto uitsnijden (zoom & verschuif)
-const crop = { img: null, s: 1, min: 1, ox: 0, oy: 0, L: 0, resolve: null, ptrs: new Map(), start: null };
+const IW = i => i.naturalWidth || i.width, IH = i => i.naturalHeight || i.height;
+const crop = { orig: null, masker: null, bg: null, img: null, s: 1, min: 1, ox: 0, oy: 0, L: 0, resolve: null, ptrs: new Map(), start: null };
 function cropDraw() {
   const c = $("#cropCanvas"), g = c.getContext("2d"), W = c.width, H = c.height;
   g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
   if (!crop.img) return;
-  g.drawImage(crop.img, crop.ox, crop.oy, crop.img.naturalWidth * crop.s, crop.img.naturalHeight * crop.s);
+  g.drawImage(crop.img, crop.ox, crop.oy, IW(crop.img) * crop.s, IH(crop.img) * crop.s);
   // donker buiten de cirkel
   g.save(); g.fillStyle = "rgba(0,0,0,.6)"; g.beginPath(); g.rect(0, 0, W, H);
   g.arc(W / 2, H / 2, crop.L / 2, 0, Math.PI * 2, true); g.fill("evenodd"); g.restore();
@@ -1639,7 +1640,7 @@ function cropDraw() {
   g.beginPath(); g.arc(W / 2, H / 2, crop.L / 2, 0, Math.PI * 2); g.stroke();
 }
 function cropClamp() {
-  const c = $("#cropCanvas"), W = c.width, H = c.height, iw = crop.img.naturalWidth * crop.s, ih = crop.img.naturalHeight * crop.s;
+  const c = $("#cropCanvas"), W = c.width, H = c.height, iw = IW(crop.img) * crop.s, ih = IH(crop.img) * crop.s;
   const left = W / 2 - crop.L / 2, top = H / 2 - crop.L / 2;
   crop.ox = Math.min(left, Math.max(left + crop.L - iw, crop.ox));
   crop.oy = Math.min(top, Math.max(top + crop.L - ih, crop.oy));
@@ -1655,15 +1656,15 @@ function openCrop(file, size = 256) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
-      crop.img = img; crop.resolve = v => { URL.revokeObjectURL(url); resolve(v); }; crop.size = size;
+      crop.img = img; crop.orig = img; crop.masker = null; crop.bg = null; renderBgBar(); crop.resolve = v => { URL.revokeObjectURL(url); resolve(v); }; crop.size = size;
       $("#cropDlg").showModal();
       requestAnimationFrame(() => {
         const c = $("#cropCanvas"), dpr = Math.min(2, window.devicePixelRatio || 1);
         c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
         crop.L = Math.min(c.width, c.height) * 0.82;
-        crop.min = crop.L / Math.min(img.naturalWidth, img.naturalHeight); crop.s = crop.min;
-        crop.ox = (c.width - img.naturalWidth * crop.s) / 2;
-        crop.oy = (c.height - img.naturalHeight * crop.s) / 2 - (img.naturalHeight > img.naturalWidth ? img.naturalHeight * crop.s * 0.08 : 0);
+        crop.min = crop.L / Math.min(IW(img), IH(img)); crop.s = crop.min;
+        crop.ox = (c.width - IW(img) * crop.s) / 2;
+        crop.oy = (c.height - IH(img) * crop.s) / 2 - (IH(img) > IW(img) ? IH(img) * crop.s * 0.08 : 0);
         cropClamp(); cropDraw(); $("#cropZoom").value = "1";
       });
     };
@@ -1680,7 +1681,7 @@ function cropFinish(ok) {
     g.drawImage(crop.img, sx, sy, sw, sw, 0, 0, crop.size, crop.size);
     out = o.toDataURL("image/jpeg", 0.85);
   }
-  $("#cropDlg").close(); crop.img = null;
+  $("#cropDlg").close(); crop.img = null; crop.orig = null; crop.masker = null;
   const r = crop.resolve; crop.resolve = null; r?.(out);
 }
 $("#cropOk").onclick = () => cropFinish(true);
@@ -1705,6 +1706,42 @@ $("#cropZoom").addEventListener("input", e => { const c = $("#cropCanvas"); crop
   c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
   c.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = pos(e); cropZoomTo(crop.s * (e.deltaY < 0 ? 1.1 : 1 / 1.1), x, y); }, { passive: false });
 }
+
+// --- achtergrond weghalen (MediaPipe, op het toestel)
+const BG_KLEUREN = [["#ffffff", "Wit"], ["#eef1f5", "Lichtgrijs"], ["#dbe8ff", "Lichtblauw"], ["#e3f4e8", "Lichtgroen"], ["#fde7ef", "Lichtroze"]];
+function renderBgBar() {
+  $("#cropBgBtn").classList.toggle("on", !!crop.bg);
+  $("#cropBgBtn").querySelector("span").textContent = crop.bg ? "Achtergrond terug" : "Achtergrond weg";
+  $("#cropBgKleuren").classList.toggle("hidden", !crop.bg);
+  $("#cropBgKleuren").innerHTML = BG_KLEUREN.map(([k, n]) => `<button type="button" data-bgk="${k}" style="--c:${k}" class="${crop.bg === k ? "on" : ""}" aria-label="${n}" title="${n}"></button>`).join("");
+}
+/** Vervangt de getoonde afbeelding, met behoud van wat er in de cirkel staat. */
+function cropSwap(nieuw) {
+  const f = IW(crop.img) / IW(nieuw);
+  crop.img = nieuw; crop.s *= f; crop.min *= f;
+  cropClamp(); cropDraw();
+}
+async function cropBg(kleur) {
+  const btn = $("#cropBgBtn");
+  try {
+    if (!crop.masker) {
+      btn.disabled = true; btn.querySelector("span").textContent = "Bezig…";
+      const { personMask } = await import("./bgremove.js");
+      crop.masker = await personMask(crop.orig);
+    }
+    const { composite } = await import("./bgremove.js");
+    crop.bg = kleur;
+    cropSwap(composite(crop.masker, kleur));
+  } catch (err) {
+    console.error(err);
+    notify("Achtergrond weghalen lukte niet. Controleer je internetverbinding (de eerste keer wordt een klein model gedownload) en probeer het opnieuw.");
+  } finally { btn.disabled = false; renderBgBar(); }
+}
+$("#cropBgBtn").onclick = () => {
+  if (crop.bg) { crop.bg = null; cropSwap(crop.orig); renderBgBar(); }
+  else cropBg(BG_KLEUREN[0][0]);
+};
+$("#cropBgKleuren").onclick = e => { const b = e.target.closest("[data-bgk]"); if (b) cropBg(b.dataset.bgk); };
 // ------------------------------------------------------------ uitklapbare instellingen
 /** Maakt van elke <h3> in de instellingen een uitklapbaar blok (stand wordt onthouden). */
 function accordion(root) {
