@@ -51,7 +51,7 @@
       <button id="settingsBtn" class="icon-btn" aria-label="Instellingen"><i data-ic="settings"></i></button>
     </div>
     <nav id="memberTabs" class="tabs" role="tablist"></nav>
-    <button id="zoekBalk" class="zoekbalk" type="button" aria-label="Zoeken in alles"><i data-ic="search"></i><span>Zoeken in afspraken, verjaardagen, taken…</span></button>
+    <button id="zoekBalk" class="zoekbalk" type="button" aria-label="Zoeken in alles"><i data-ic="search"></i><span>Zoeken in afspraken, verjaardagen, taken…</span><span class="zb-mic" data-mic role="button" aria-label="Zoeken met je stem" title="Zoeken met je stem"><i data-ic="mic"></i></span></button>
   </header>
 
   <div class="navbar">
@@ -262,7 +262,7 @@
   </details>
   <h3><i data-ic="cake"></i>Verjaardagen</h3>
   <p class="muted small">Familie, vrienden en anderen die geen tabblad hebben.</p>
-  <input id="bdayZoek" type="search" class="lijst-zoek" placeholder="Zoek een verjaardag (naam of maand)" aria-label="Zoek een verjaardag" autocomplete="off" data-geen-dicteer>
+  <input id="bdayZoek" type="search" class="lijst-zoek" placeholder="Zoek een verjaardag (naam of maand)" aria-label="Zoek een verjaardag" autocomplete="off">
   <p id="bdayTel" class="muted small"></p>
   <ul id="bdayList" class="list"></ul>
   <button id="addBdayBtn" class="btn"><i data-ic="plus"></i>Verjaardag toevoegen</button>
@@ -320,7 +320,7 @@
 <dialog id="zoekDlg" class="sheet full">
   <div class="help-bar zoek-bar">
     <button type="button" class="icon-btn" data-close aria-label="Terug"><i data-ic="prev"></i></button>
-    <input id="zoekIn" type="search" placeholder="Zoek naar letters of woorden…" aria-label="Zoeken" autocomplete="off" enterkeyhint="search" data-geen-dicteer>
+    <input id="zoekIn" type="search" placeholder="Zoek naar letters of woorden…" aria-label="Zoeken" autocomplete="off" enterkeyhint="search">
   </div>
   <div id="zoekBody" class="zoek-body"></div>
 </dialog>
@@ -581,7 +581,7 @@
     <button type="button" id="logCsv" class="btn small"><i data-ic="share"></i>Exporteren</button>
   </div>
   <div class="log-filters">
-    <input id="logZoek" type="search" placeholder="Zoeken (naam, titel, wijziging…)" aria-label="Zoeken" data-geen-dicteer>
+    <input id="logZoek" type="search" placeholder="Zoeken (naam, titel, wijziging…)" aria-label="Zoeken">
     <div class="row">
       <select id="logWie" aria-label="Wie"><option value="">Iedereen</option></select>
       <select id="logSoort" aria-label="Soort">

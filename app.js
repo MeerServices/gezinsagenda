@@ -1742,7 +1742,7 @@ $("#userForm").onsubmit = async e => {
   } finally { btn.disabled = false; }
 };
 // ------------------------------------------------------------ inspreken in tekstvelden
-const DICT_SEL = 'textarea, input[type="text"]:not([data-geen-dicteer]), input:not([type]):not([data-geen-dicteer])';
+const DICT_SEL = 'textarea, input[type="text"]:not([data-geen-dicteer]), input[type="search"]:not([data-geen-dicteer]), input:not([type]):not([data-geen-dicteer])';
 let dictActief = null;
 function dicteerKnop(el) {
   if (el.dataset.dict || el.closest(".dict-wrap") || el.closest("#loginForm") || el.readOnly) return;
@@ -2700,7 +2700,12 @@ function openZoek() {
   $("#zoekDlg").showModal(); renderZoek();
   setTimeout(() => { $("#zoekIn").focus(); $("#zoekIn").select(); }, 50);
 }
-$("#zoekBalk").onclick = openZoek;
+$("#zoekBalk").onclick = e => {
+  const mic = e.target.closest("[data-mic]");
+  openZoek();
+  // microfoontje: meteen inspreken (in dezelfde tik, anders weigert de iPhone de microfoon)
+  if (mic) { $("#zoekIn").value = ""; $("#zoekDlg .dict-btn")?.click(); }
+};
 $("#zoekIn").addEventListener("input", renderZoek);
 $("#zoekBody").onclick = e => {
   const b = e.target.closest("[data-zr]"); if (!b) return;

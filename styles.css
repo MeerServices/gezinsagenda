@@ -825,3 +825,10 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
 .zr-ic .ic { width: 15px; height: 15px; }
 .zr-ic.bd { color: #d6336c; background: color-mix(in srgb, #d6336c 14%, transparent); }
 .zr-ic.fd { color: #b7791f; background: color-mix(in srgb, #b7791f 14%, transparent); }
+/* microfoon in zoekvelden */
+.zoek-bar .dict-wrap { flex: 1 1 auto; }
+.dict-wrap > input[type=search] { padding-right: 44px; }
+input[type=search]::-webkit-search-cancel-button { margin-right: 2px; }
+.zoekbalk span:not(.zb-mic) { flex: 1; }
+.zoekbalk .zb-mic { margin-left: auto; width: 30px; height: 30px; margin-right: -6px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
+.zoekbalk .zb-mic .ic { width: 18px; height: 18px; }
