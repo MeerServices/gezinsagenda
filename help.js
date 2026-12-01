@@ -52,10 +52,12 @@ export const CHAPTERS = [
   ]],
   ["Gezinsleden en toegang", [
     "Alles over gezinsleden en hun toegang staat op één plek: Instellingen, Gezinsleden en toegang. Tik op een gezinslid om naam, pasfoto, verjaardag, e-mailadres, telefoonnummer en kleur te wijzigen. In de lijst zie je meteen of iemand een account heeft en met welke rol.",
-    "Als beheerder zie je bij een gezinslid met een e-mailadres het blok Account en rechten. Heeft iemand nog geen account, kies dan een wachtwoord of tik op Bedenk er een, kies de rol en tik op Account aanmaken. Er gaat geen e-mail uit: daarna kun je de inloggegevens direct via WhatsApp doorsturen.",
+    "Als beheerder zie je bij een gezinslid met een e-mailadres het blok Account en rechten. Heeft iemand nog geen account, kies dan een wachtwoord of tik op Bedenk er een, kies de rol en tik op Account aanmaken. Er gaat geen e-mail uit: daarna stuur je de inloggegevens direct via WhatsApp door, in een nette tekst met de link, het e-mailadres, het wachtwoord en de stappen om in te loggen.",
     "Er zijn drie rollen. Gezinslid: mag alles toevoegen en wijzigen. Alleen lezen: mag alles bekijken, maar niets toevoegen of wijzigen. Beheerder: mag daarnaast gezinsleden, accounts en feestdagen beheren. Een rol wijzig je in hetzelfde blok; met Toegang intrekken blokkeer je iemand weer.",
-    "Accounts die niet bij een gezinslid horen, staan onderaan het blok. Met Ander account toevoegen maak je zo'n los account aan.",
-    "Heeft iemand al een Google-account, bijvoorbeeld een Gmail-adres, dan logt diegene in met Inloggen met Google. Een wachtwoord kan de beheerder niet inzien of wijzigen; wie het vergeet, logt in met Google of vraagt op het inlogscherm een inloglink of herstelmail aan."
+    "Accounts die niet bij een gezinslid horen, staan onderaan het blok. Met Ander account toevoegen maak je zo'n los account aan. Met het prullenbakje verwijder je zo'n account: de app vraagt eerst of je het zeker weet. Daarna kan die persoon de agenda niet meer openen.",
+    "Wachtwoord vergeten? Als beheerder tik je bij het gezinslid op Wachtwoord wijzigen, of bij een los account op het sleuteltje. Kies een nieuw wachtwoord of tik op Bedenk er een, en tik op Opslaan. Daarna kun je het nieuwe wachtwoord meteen via WhatsApp doorsturen.",
+    "De eerste keer dat je een wachtwoord wijzigt of een account verwijdert, opent Google een venster om toestemming te geven met het beheeraccount. Kies daar het beheeraccount en sta het toe. Die toestemming geldt daarna een uur. Een wachtwoord inzien kan niemand, ook de beheerder niet.",
+    "Heeft iemand een Gmail-adres, dan kan diegene ook inloggen met Inloggen met Google. Je eigen wachtwoord wijzig je zelf onder Instellingen, Account."
   ]],
 
   ["Beheerder", [

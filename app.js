@@ -809,8 +809,9 @@ function renderInvite() {
   $("#mRol").dataset.email = email;
   $("#mRol").disabled = hoofd || email === state.me;
   $("#inviteBtn").classList.toggle("hidden", !adm || acc);
-  $("#waInviteBtn").classList.toggle("hidden", !adm || email === state.me);
-  $("#waInviteBtn").querySelector("span").textContent = acc ? "Inloggegevens via WhatsApp" : "Uitnodigen via WhatsApp";
+  $("#waInviteBtn").classList.toggle("hidden", !adm || !acc || email === state.me);
+  $("#waInviteBtn").querySelector("span").textContent = "Inloggegevens via WhatsApp";
+  $("#mPwBtn").classList.toggle("hidden", !adm || !acc || hoofd || email === state.me);
   $("#revokeBtn").classList.toggle("hidden", !adm || !toegangOf(email) || VASTE_ACCOUNTS.includes(email));
 }
 $("#mEmail").addEventListener("input", renderInvite);
@@ -869,10 +870,29 @@ $("#inviteBtn").onclick = async () => {
     notify("Account aanmaken mislukt: " + ({ "auth/invalid-email": "ongeldig e-mailadres.", "auth/weak-password": "het wachtwoord is te zwak." }[err.code] || err.code || err.message));
   } finally { btn.disabled = false; }
 };
-/** Inloggegevens via WhatsApp (naar het nummer van het gezinslid, als dat bekend is). */
-function deelInlog(m, email, pw) {
+/** Nette WhatsApp-tekst met inloggegevens. soort: "nieuw" | "wachtwoord" | "herinnering" */
+function inlogTekst(m, email, pw, soort = "nieuw") {
   const url = location.origin + location.pathname;
-  const text = `Hoi${m?.naam ? " " + m.naam : ""}! Je hebt een account voor onze Gezinsagenda.\n\nOpen ${url}\nE-mail: ${email}\n${pw ? "Wachtwoord: " + pw + "\n\nJe kunt je wachtwoord daarna zelf wijzigen onder Instellingen." : "Log in met je wachtwoord, of met \"Inloggen met Google\" als dit een Google-adres is."}`;
+  const gezin = (state.algemeen?.gezinsnaam || "").trim();
+  const agenda = gezin ? `onze gezinsagenda (${gezin})` : "onze gezinsagenda";
+  const naam = (m?.naam || "").trim();
+  const google = /@(gmail|googlemail)\.com$/i.test(email);
+  const afz = (ikZelf()?.naam || "").trim();
+  const regels = [`Hoi${naam ? " " + naam : ""},`, ""];
+  if (soort === "wachtwoord") regels.push(`Ik heb een nieuw wachtwoord voor je ingesteld voor ${agenda}.`);
+  else if (soort === "nieuw") regels.push(`Je hebt nu een eigen account voor ${agenda}. Daarin zie je alle afspraken, verjaardagen, taken en boodschappen van het gezin.`);
+  else regels.push(`Hierbij nog even je inloggegevens voor ${agenda}.`);
+  regels.push("", "Zo log je in:", `1. Open ${url}`, `2. E-mailadres: ${email}`);
+  regels.push(pw ? `3. Wachtwoord: ${pw}` : `3. Wachtwoord: het wachtwoord dat je al hebt${google ? " (of tik op 'Inloggen met Google')" : ""}`);
+  regels.push("4. Tik op Inloggen.");
+  if (soort !== "wachtwoord") regels.push("", "Tip: zet de agenda op je beginscherm. iPhone: deelknop › Zet op beginscherm. Android: menu (⋮) › Toevoegen aan startscherm.");
+  if (pw) regels.push("", "Je kunt het wachtwoord daarna zelf wijzigen via Instellingen › Account.");
+  if (afz) regels.push("", "Groet,", afz);
+  return regels.join("\n");
+}
+/** Inloggegevens via WhatsApp (naar het nummer van het gezinslid, als dat bekend is). */
+function deelInlog(m, email, pw, soort) {
+  const text = inlogTekst(m, email, pw, soort ?? (pw ? "nieuw" : "herinnering"));
   const nr = intlPhone(m?.telefoon);
   window.open((nr ? `https://wa.me/${nr}` : "https://wa.me/") + "?text=" + encodeURIComponent(text), "_blank");
 }
@@ -892,24 +912,54 @@ function updateBel() {
 }
 $("#mTel").addEventListener("input", updateBel);
 
-// Uitnodigen via WhatsApp: geeft toegang (zonder e-mail) en opent een chat met dit nummer.
+// Inloggegevens (opnieuw) via WhatsApp sturen
 $("#waInviteBtn").onclick = async () => {
-  const rolVoor = $("#mRol").value;
   try {
     const m = await saveMemberForm();
-    if (!m.email) return notify("Vul eerst het e-mailadres in waarmee " + (m.naam || "dit gezinslid") + " gaat inloggen. Daaraan is de toegang gekoppeld.");
-    if (heeftAccount(m.email)) { deelInlog(m, m.email, ""); $("#mInviteText").textContent = "WhatsApp geopend: tik daar op verzenden."; return; }
-    const nr = intlPhone(m.telefoon);
-    if (!toegangOf(m.email)) await store.invite(m.email, { lidId: m.id, naam: m.naam, rol: rolVoor }, { mail: false });
-    const url = location.origin + location.pathname;
-    const text = `Hoi ${m.naam}! Je bent uitgenodigd voor onze GA Gezinsagenda.\n\n1. Open ${url}\n2. Tik op "Inloggen met Google" (met ${m.email}), of vul je e-mailadres in en tik op "Stuur mij een inloglink".\n3. Zet de agenda daarna op je beginscherm.\n\nTot zo!`;
-    const wa = (nr ? `https://wa.me/${nr}` : "https://wa.me/") + "?text=" + encodeURIComponent(text);
-    window.open(wa, "_blank");
-    $("#mInviteText").textContent = nr ? `WhatsApp geopend voor ${m.naam}: tik daar op verzenden.` : "WhatsApp geopend: kies zelf naar wie je hem stuurt.";
-    $("#memberDlgTitle").textContent = m.naam;
-    $("#deleteMemberBtn").classList.toggle("hidden", !isAdmin());
-  } catch (err) { notify("Uitnodigen mislukt: " + (err.code || err.message)); }
+    if (!m.email || !heeftAccount(m.email)) return notify("Maak eerst een account aan: kies een wachtwoord en tik op Account aanmaken.");
+    deelInlog(m, m.email, "");
+    $("#mInviteText").textContent = "WhatsApp geopend: tik daar op verzenden.";
+  } catch (err) { notify("Delen mislukt: " + (err.code || err.message)); }
 };
+$("#mPwBtn").onclick = async () => {
+  const email = store.normEmail($("#mEmail").value);
+  const m = editingMember?.id ? { ...editingMember, naam: $("#mNaam").value.trim() || editingMember.naam, telefoon: $("#mTel").value.trim() } : null;
+  wachtwoordWijzigen(email, m);
+};
+/** Beheerder zet een nieuw wachtwoord voor een account en kan het daarna via WhatsApp doorsturen. */
+function wachtwoordWijzigen(email, m) {
+  if (!isAdmin()) return notify(ADMIN_MSG);
+  m = m || state.leden.find(x => x.email && store.normEmail(x.email) === email) || lid(toegangOf(email)?.lidId);
+  $("#apwTitle").textContent = "Wachtwoord wijzigen";
+  $("#apwInfo").textContent = `Voor ${m?.naam ? m.naam + " (" + email + ")" : email}. De eerste keer vraagt Google om toestemming met het beheeraccount; dat is nodig om wachtwoorden te mogen wijzigen.`;
+  $("#apwNew").value = genPassword(); $("#apwNew").type = "text";
+  const d = $("#apwDlg");
+  $("#apwGen").onclick = () => { $("#apwNew").value = genPassword(); $("#apwNew").type = "text"; };
+  $("#apwForm").onsubmit = async e => {
+    e.preventDefault();
+    const pw = $("#apwNew").value;
+    if (pw.length < 6) { $("#apwNew").focus(); return notify("Het wachtwoord moet minstens 6 tekens hebben."); }
+    const btn = $("#apwForm button[type=submit]"); btn.disabled = true; btn.textContent = "Bezig…";
+    try {
+      await store.adminSetPassword(email, pw);
+      d.close();
+      if (await ask(`Het wachtwoord van ${m?.naam || email} is gewijzigd.\n\nStuur het nieuwe wachtwoord nu door?`, { ok: "Via WhatsApp sturen", danger: false, cancel: "Klaar" }))
+        deelInlog(m, email, pw, "wachtwoord");
+    } catch (err) {
+      notify("Wachtwoord wijzigen mislukt: " + beheerFout(err));
+    } finally { btn.disabled = false; btn.textContent = "Opslaan"; }
+  };
+  d.querySelectorAll("[data-close]").forEach(b => b.onclick = ev => { ev.preventDefault(); d.close(); });
+  d.showModal();
+}
+function beheerFout(err) {
+  const c = String(err.code || err.message || "");
+  if (/popup-closed|cancelled-popup|user-cancelled/.test(c)) return "de Google-toestemming is niet gegeven.";
+  if (/popup-blocked/.test(c)) return "het Google-venster werd geblokkeerd. Sta pop-ups toe en probeer opnieuw.";
+  if (/PERMISSION_DENIED|INSUFFICIENT_PERMISSION|403/.test(c)) return "geen rechten. Gebruik hiervoor het beheeraccount (de eigenaar van het Firebase-project).";
+  if (/WEAK_PASSWORD/.test(c)) return "het wachtwoord is te zwak.";
+  return c;
+}
 $("#revokeBtn").onclick = async () => {
   const email = store.normEmail($("#mEmail").value);
   if (!await ask(`Toegang voor ${email} intrekken?\nDeze persoon kan de agenda daarna niet meer openen.`, { ok: "Intrekken" })) return;
@@ -1508,7 +1558,7 @@ $("#scanManual").onsubmit = e => {
 
 // ------------------------------------------------------------ gebruikers & rechten (beheerder)
 const ROLLEN = { lid: "Gezinslid", lezen: "Alleen lezen", beheerder: "Beheerder" };
-const VASTE_ACCOUNTS = ["info@martinvandermeer.nl", "martin@meerservices.nl", ...(BEHEERDERS || [])].map(store.normEmail);
+const VASTE_ACCOUNTS = [...(BEHEERDERS || [])].map(store.normEmail);
 const mijnRol = () => (BEHEERDERS || []).map(store.normEmail).includes(state.me) ? "beheerder" : (toegangOf(state.me)?.rol || "lid");
 function genPassword() {
   const w = ["zon", "maan", "boot", "fiets", "appel", "kat", "hond", "bos", "zee", "berg", "tulp", "molen", "kaas", "wolk"];
@@ -1530,7 +1580,7 @@ function renderUsers() {
     return `<li class="user-row"><span class="u-av">${m ? avHtml(m) : `<span class="av" style="background:var(--muted)">${ic("user")}</span>`}</span>
       <span class="li-main"><b>${esc(m?.naam || e.split("@")[0])}</b><small class="muted">${esc(e)}${hoofd ? " · hoofdbeheerder" : vast ? " · vaste toegang" : ""}${t.actief ? " · actief " + fmt(tsDate(t.actief), { day: "numeric", month: "short" }) : t.account ? " · nog niet ingelogd" : ""}</small></span>
       ${opts({ email: e, rol }, hoofd || e === state.me)}
-      ${!vast ? `<button type="button" class="icon-btn" data-urevoke="${esc(e)}" aria-label="Toegang intrekken">${ic("trash")}</button>` : ""}
+      ${!hoofd && e !== state.me ? `<button type="button" class="icon-btn" data-upw="${esc(e)}" aria-label="Wachtwoord wijzigen" title="Wachtwoord wijzigen">${ic("key")}</button><button type="button" class="icon-btn" data-urevoke="${esc(e)}" aria-label="Account verwijderen" title="Account verwijderen">${ic("trash")}</button>` : ""}
     </li>`;
   }).join("");
   $("#uLid").innerHTML = `<option value="">— geen —</option>` + sortedLeden().map(m => `<option value="${esc(m.id)}">${esc(m.naam)}</option>`).join("");
@@ -1541,10 +1591,15 @@ $("#userList").addEventListener("change", async e => {
   catch (err) { notify("Rol wijzigen mislukt: " + (err.code || err.message)); renderUsers(); }
 });
 $("#userList").addEventListener("click", async e => {
+  const pwb = e.target.closest("[data-upw]");
+  if (pwb && isAdmin()) return wachtwoordWijzigen(pwb.dataset.upw);
   const b = e.target.closest("[data-urevoke]"); if (!b || !isAdmin()) return;
   const email = b.dataset.urevoke;
-  if (!await ask(`Toegang voor ${email} intrekken?\nDeze persoon kan de gezinsagenda daarna niet meer openen.`, { ok: "Intrekken" })) return;
-  try { await store.revoke(email); } catch (err) { notify("Intrekken mislukt: " + (err.code || err.message)); }
+  if (!await ask(`Account ${email} verwijderen?\nDeze persoon kan de gezinsagenda daarna niet meer openen.`, { ok: "Verwijderen" })) return;
+  try { await store.revoke(email); } catch (err) { return notify("Verwijderen mislukt: " + (err.code || err.message)); }
+  // Ook het inlogaccount zelf opruimen (vraagt eenmalig Google-toestemming van de beheerder).
+  try { await store.adminDeleteAccount(email); }
+  catch (err) { notify(`De toegang is ingetrokken; ${email} kan de agenda niet meer openen.\n\nHet inlogaccount zelf kon niet worden opgeruimd: ${beheerFout(err)}`); }
 });
 $("#uGen").onclick = () => { const p = $("#uPass"); p.value = genPassword(); p.type = "text"; };
 function openUserForm(m) {
@@ -1568,14 +1623,9 @@ $("#userForm").onsubmit = async e => {
   try {
     const nieuw = await store.createAccount(email, pw, { rol, lidId: m?.id || "", naam: m?.naam || "" });
     if (m && !m.email) await store.saveMember({ ...m, email });
-    const url = location.origin + location.pathname;
-    const text = `Hoi${m ? " " + m.naam : ""}! Je hebt een account voor onze Gezinsagenda.\n\nOpen ${url}\nE-mail: ${email}\n${nieuw ? "Wachtwoord: " + pw + "\n\nJe kunt je wachtwoord daarna zelf wijzigen onder Instellingen." : "Log in met je bestaande wachtwoord of met Google."}`;
     $("#uEmail").value = ""; $("#uPass").value = ""; $("#uPass").type = "password"; $("#uLid").value = ""; $("#uRol").value = "lid";
     const deel = await ask(`${nieuw ? "Account aangemaakt" : "Dit account bestond al; de toegang is ingesteld"} voor ${email} (${ROLLEN[rol]}).\n\nStuur de inloggegevens nu door?`, { ok: "Via WhatsApp sturen", danger: false, cancel: "Klaar" });
-    if (deel) {
-      const nr = intlPhone(m?.telefoon);
-      window.open((nr ? `https://wa.me/${nr}` : "https://wa.me/") + "?text=" + encodeURIComponent(text), "_blank");
-    }
+    if (deel) deelInlog(m, email, nieuw ? pw : "");
   } catch (err) {
     notify("Account aanmaken mislukt: " + ({ "auth/invalid-email": "ongeldig e-mailadres.", "auth/weak-password": "het wachtwoord is te zwak.", "auth/operation-not-allowed": "inloggen met e-mail en wachtwoord staat uit in Firebase." }[err.code] || err.code || err.message));
   } finally { btn.disabled = false; }

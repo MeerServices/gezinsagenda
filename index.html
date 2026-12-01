@@ -210,6 +210,7 @@
       <div class="invite-actions">
         <button type="button" id="inviteBtn" class="btn primary small"><i data-ic="user"></i><span>Account aanmaken</span></button>
         <button type="button" id="waInviteBtn" class="btn small wa"><i data-ic="whatsapp"></i><span>Via WhatsApp</span></button>
+        <button type="button" id="mPwBtn" class="btn small hidden"><i data-ic="key"></i><span>Wachtwoord wijzigen</span></button>
         <button type="button" id="revokeBtn" class="btn small hidden">Toegang intrekken</button>
       </div>
     </div>
@@ -462,6 +463,22 @@
     <div id="cropBgKleuren" class="bg-kleuren hidden"></div>
   </div>
   <div class="crop-zoom"><span class="zic">−</span><input type="range" id="cropZoom" min="1" max="6" step="0.01" value="1" aria-label="Zoom"><span class="zic">+</span></div>
+</dialog>
+
+<!-- Wachtwoord wijzigen door de beheerder -->
+<dialog id="apwDlg" class="sheet ask">
+  <form id="apwForm" method="dialog">
+    <h2 id="apwTitle">Wachtwoord wijzigen</h2>
+    <p class="muted small" id="apwInfo"></p>
+    <label>Nieuw wachtwoord (minstens 6 tekens)
+      <span class="tel-row"><input type="password" id="apwNew" minlength="6" autocomplete="new-password" data-geen-dicteer><button type="button" id="apwGen" class="btn small">Bedenk er een</button></span>
+    </label>
+    <div class="sheet-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- Bevestigen / melding -->

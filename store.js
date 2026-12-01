@@ -226,6 +226,56 @@ export async function createAccount(email, password, info) {
   await setAccess(email, { ...info, account: true });
   return nieuw;
 }
+// ---------------------------------------------------------------- beheer van accounts (wachtwoord, verwijderen)
+// Firebase laat dit in de app normaal niet toe. Met een Google-toestemming van de beheerder
+// (de eigenaar van het Firebase-project) roept de app de beheer-API van Firebase Authentication aan.
+let beheerToken = null, beheerTokenTot = 0;
+async function getBeheerToken() {
+  if (beheerToken && Date.now() < beheerTokenTot) return beheerToken;
+  const app2 = fb.initializeApp(firebaseConfig, "beheer-" + Date.now());
+  const auth2 = fb.au.getAuth(app2);
+  const p = new fb.au.GoogleAuthProvider();
+  p.addScope("https://www.googleapis.com/auth/cloud-platform");
+  p.setCustomParameters({ login_hint: fb.auth.currentUser?.email || "", prompt: "consent" });
+  const res = await fb.au.signInWithPopup(auth2, p);
+  const cred = fb.au.GoogleAuthProvider.credentialFromResult(res);
+  await fb.au.signOut(auth2).catch(() => { });
+  if (!cred?.accessToken) throw new Error("Geen toestemming gekregen.");
+  beheerToken = cred.accessToken; beheerTokenTot = Date.now() + 50 * 60 * 1000;
+  return beheerToken;
+}
+async function idt(pad, body) {
+  const token = await getBeheerToken();
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${firebaseConfig.projectId}/${pad}`, {
+    method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 || r.status === 403) { beheerToken = null; }
+    throw new Error(j.error?.message || ("Fout " + r.status));
+  }
+  return j;
+}
+async function uidVan(email) {
+  const j = await idt("accounts:lookup", { email: [normEmail(email)] });
+  return j.users?.[0]?.localId || null;
+}
+/** Beheerder zet een nieuw wachtwoord voor een account. */
+export async function adminSetPassword(email, password) {
+  if (isDemo) return;
+  const uid = await uidVan(email);
+  if (!uid) throw new Error("Er bestaat (nog) geen account met dit e-mailadres.");
+  await idt("accounts:update", { localId: uid, password });
+}
+/** Beheerder verwijdert een account helemaal (inloggen kan daarna niet meer). */
+export async function adminDeleteAccount(email) {
+  if (isDemo) return false;
+  const uid = await uidVan(email);
+  if (!uid) return false;
+  await idt("accounts:delete", { localId: uid });
+  return true;
+}
+
 /** Toegang/rol voor een e-mailadres zetten of wijzigen. */
 export async function setAccess(email, obj) {
   email = normEmail(email);
