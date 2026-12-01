@@ -1,5 +1,5 @@
 // Versie van de app. Verhoog BUILD bij elke update (en VERSIE in sw.js).
-export const VERSION = "1.13";
-export const BUILD = 23;
+export const VERSION = "1.14";
+export const BUILD = 24;
 export const APP_NAME = "GA Gezinsagenda";
 export const VERSION_TEXT = `© VipWare · ${APP_NAME} ${VERSION} (build ${BUILD})`;

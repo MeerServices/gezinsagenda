@@ -663,3 +663,17 @@ body.not-admin details:has(> summary.admin-sec) { display: none !important; }
 .user-form .btn.primary { display: inline-flex; justify-content: center; align-items: center; gap: 8px; }
 .user-form .btn .ic { width: 18px; height: 18px; }
 body.alleen-lezen #addBtn, body.alleen-lezen .quick-add, body.alleen-lezen #fabMenu { display: none !important; }
+
+/* ---------- Standen als iconen links in de navigatiebalk ---------- */
+.navbar { gap: 2px; padding: 6px 6px; }
+.modebar { display: inline-flex; gap: 2px; padding: 3px; margin-right: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; flex: 0 0 auto; }
+.modebar:empty { display: none; }
+.mode-btn { width: 32px; height: 32px; border: 0; border-radius: 7px; background: none; display: grid; place-items: center; color: var(--muted); padding: 0; }
+.mode-btn .ic { width: 19px; height: 19px; }
+.mode-btn.on { background: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .mode-btn.on { color: #10161c; } }
+.navbar .icon-btn { width: 36px; height: 40px; }
+.navbar .period { font-size: 1rem; min-width: 0; }
+.navbar #todayBtn { padding: .35em .6em; }
+.navbar .period { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.navbar .period small { display: block; font-size: .72rem; font-weight: 600; color: var(--muted); }

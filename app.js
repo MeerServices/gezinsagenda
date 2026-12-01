@@ -236,7 +236,8 @@ function render(keep = false) {
 
 const DAG_MODI = [["tijdlijn", "Tijdlijn"], ["uitgebreid", "Uitgebreid"], ["compact", "Compact"]];
 /** Keuze Uitgebreid / Compact voor week, maand en jaar. */
-const modusSeg = v => `<div class="seg dayseg modseg">${[["uitgebreid", "Uitgebreid"], ["compact", "Compact"]].map(([k, t]) => `<button type="button" data-modus="${k}" class="${state.modi[v] === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+const MODUS_IC = { tijdlijn: ["timeline", "Tijdlijn"], uitgebreid: ["listBig", "Uitgebreid"], compact: ["listSmall", "Compact"] };
+const modusSeg = v => ["uitgebreid", "compact"].map(k => `<button type="button" data-modus="${k}" class="mode-btn ${state.modi[v] === k ? "on" : ""}" aria-label="${MODUS_IC[k][1]}" title="${MODUS_IC[k][1]}">${ic(MODUS_IC[k][0])}</button>`).join("");
 /** Lijst per dag (voor maand/jaar uitgebreid). */
 function dagLijst(map, from, to, kop) {
   let out = "";
@@ -246,7 +247,7 @@ function dagLijst(map, from, to, kop) {
   }
   return out;
 }
-const dagSeg = () => `<div class="seg dayseg" id="dagSeg">${DAG_MODI.map(([k, t]) => `<button type="button" data-dagmodus="${k}" class="${state.dagModus === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+const dagSeg = () => DAG_MODI.map(([k, t]) => `<button type="button" data-dagmodus="${k}" class="mode-btn ${state.dagModus === k ? "on" : ""}" aria-label="${t}" title="${t}">${ic(MODUS_IC[k][0])}</button>`).join("");
 const startMin = o => (o.ev.type === "verjaardag" || o.ev.heleDag || (o.multi && !o.first)) ? -1 : toMin(o.ev.start);
 
 /** Dagoverzicht als lijst: uitgebreid (alle details) of compact (één regel per afspraak). */
@@ -279,7 +280,7 @@ function compactHtml(o) {
 
 function renderDay() {
   const c0 = state.cursor, d = new Date(c0.getFullYear(), c0.getMonth(), c0.getDate());
-  $("#periodTitle").textContent = fmt(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("#periodTitle").textContent = fmt(d, { weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
   const list = expand(visibleEvents(), d, d).get(key(d)) || [];
   if (state.dagModus !== "tijdlijn") {
     $("#view").innerHTML = renderDayList(d, list);
@@ -346,7 +347,7 @@ function renderDay() {
 function renderWeek() {
   const s = startOfWeek(state.cursor), e = addDays(s, 6);
   const sameMonth = s.getMonth() === e.getMonth();
-  $("#periodTitle").textContent = `Week ${isoWeek(s)} · ${s.getDate()}${sameMonth ? "" : " " + fmt(s, { month: "short" })} – ${fmt(e, { day: "numeric", month: "short" })}`;
+  $("#periodTitle").innerHTML = `Week ${isoWeek(s)}<small>${s.getDate()}${sameMonth ? "" : " " + fmt(s, { month: "short" })} – ${fmt(e, { day: "numeric", month: "short" })}</small>`;
   const map = expand(visibleEvents(), s, e);
   const today = new Date();
   const compact = state.modi.week === "compact";
@@ -364,7 +365,7 @@ function renderWeek() {
 
 function renderMonth() {
   const c = state.cursor, y = c.getFullYear(), m = c.getMonth();
-  $("#periodTitle").textContent = fmt(c, { month: "long", year: "numeric" });
+  $("#periodTitle").textContent = fmt(c, { month: "long", ...(y !== new Date().getFullYear() ? { year: "numeric" } : {}) });
   const first = new Date(y, m, 1);
   const gridStart = startOfWeek(first);
   const weeks = Math.ceil((((first.getDay() + 6) % 7) + dim(y, m)) / 7);
