@@ -147,7 +147,7 @@ const ledenOf = ev => (ev.leden || []).map(lid).filter(Boolean);
 /** Alle personen van een afspraak, elk met eigen kleur (en foto). */
 const whoHtml = ev => {
   const l = ledenOf(ev);
-  if (!l.length) return ev.type === "feestdag" ? "" : `<span class="pchip gezin">Hele gezin</span>`;
+  if (!l.length) return ev.type === "feestdag" || ev.type === "verjaardag" ? "" : `<span class="pchip gezin">Hele gezin</span>`;
   return l.map(m => `<span class="pchip" style="--c:${m.kleur}">${avHtml(m, "xs")}${esc(m.naam)}</span>`).join("");
 };
 /** Kleurstreep links: één kleur, of meerdere kleuren onder elkaar bij meer personen. */
@@ -159,7 +159,7 @@ const stripeOf = ev => {
 };
 const whoOf = ev => {
   const n = (ev.leden || []).map(id => lid(id)?.naam).filter(Boolean);
-  return n.length ? n.join(", ") : "Hele gezin";
+  return n.length ? n.join(", ") : ev.type === "verjaardag" || ev.type === "feestdag" ? "" : "Hele gezin";
 };
 const labelOf = (o) => {
   const { ev, start } = o;
