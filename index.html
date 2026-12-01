@@ -235,6 +235,13 @@
   <h3><i data-ic="calendar"></i>Agenda importeren</h3>
   <p class="muted small">Haal afspraken over uit Google Agenda (Gmail), Outlook, Apple Agenda of een ander agendaprogramma.</p>
   <button id="importBtn" class="btn"><i data-ic="calendar"></i>Importeren…</button>
+  <h3><i data-ic="mic"></i>Stembediening</h3>
+  <p class="muted small">Met een codewoord kun je afspraken verwijderen met je stem. Zeg bijvoorbeeld "verwijder tandarts morgen". De app noemt de afspraak en vraagt je codewoord. Kies een gewoon woord dat goed te verstaan is, bijv. "appelboom". Het codewoord geldt alleen op dit toestel.</p>
+  <form id="codeForm" class="code-form">
+    <input id="codeInput" type="password" autocomplete="off" maxlength="40" placeholder="Nieuw codewoord" aria-label="Codewoord">
+    <button type="submit" class="btn">Opslaan</button>
+  </form>
+  <p id="codeState" class="muted small"></p>
   <h3><i data-ic="user"></i>Account</h3>
   <p id="accountInfo" class="muted"></p>
   <p id="adminInfo" class="muted small"></p>

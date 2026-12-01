@@ -1170,6 +1170,9 @@ async function handleCommand(raw) {
   if (/\b(uitleg|help)\b/.test(t)) { showHelp(); return say("Hier is de uitleg."); }
   if (/\binstellingen\b/.test(t)) { document.querySelectorAll("dialog[open]").forEach(d => d.close()); $("#settingsBtn").click(); return say("Instellingen geopend."); }
 
+  // verwijderen, met codewoord ter bevestiging
+  if (/^(verwijder|verwijderen|wis|schrap|haal|annuleer de afspraak|annuleer afspraak)\b/.test(tt)) return voiceDelete(raw, tt);
+
   // vragen
   let m;
   if ((m = t.match(/wanneer is (.+?) jarig/))) {
@@ -1241,6 +1244,72 @@ async function handleCommand(raw) {
   }
   return say("Dat heb ik niet begrepen. Zeg bijvoorbeeld: wat staat er vandaag, of afspraak tandarts morgen om 10 uur.");
 }
+
+// ------------------------------------------------------------ verwijderen met de stem
+const CODE_KEY = "ga-codewoord";
+const getCode = () => { try { return localStorage.getItem(CODE_KEY) || ""; } catch { return ""; } };
+const normCode = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+/** Zoekt de afspraak die bedoeld wordt in "verwijder tandarts morgen". */
+function findToDelete(raw) {
+  const w = parseWhen(raw);
+  const woorden = normCode(w.rest.replace(/\b(verwijder(en)?|wis|schrap|haal|weg|annuleer|de|het|een|afspraak|afspraken|van|op|om|uit|agenda|mijn|onze)\b/gi, " "))
+    .split(" ").filter(x => x.length > 1);
+  let kand = state.afspraken.filter(e => !e.virtual && canEdit(e) && !isBusy(e));
+  if (woorden.length) kand = kand.filter(e => { const t = normCode(e.titel); return woorden.every(x => t.includes(x)); });
+  // eerstvolgende keer (of de genoemde dag) per afspraak
+  const vanaf = w.datum ? parse(w.datum) : new Date(new Date().toDateString());
+  const tot = w.datum ? vanaf : addDays(vanaf, 400);
+  const map = expand(kand, vanaf, tot);
+  const hits = new Map();
+  for (const [k, os] of [...map.entries()].sort()) for (const o of os) {
+    if (w.start && o.ev.start !== w.start) continue;
+    if (!hits.has(o.ev.id)) hits.set(o.ev.id, { ev: o.ev, datum: k });
+  }
+  // niets in de toekomst? dan ook verleden afspraken met precies die titel
+  if (!hits.size && !w.datum && woorden.length) for (const e of kand) hits.set(e.id, { ev: e, datum: e.datum });
+  return { hits: [...hits.values()], woorden };
+}
+const hitText = h => `${h.ev.titel} op ${fmt(parse(h.datum), { weekday: "long", day: "numeric", month: "long" })}${h.ev.heleDag || !h.ev.start ? "" : " om " + h.ev.start}`;
+async function voiceDelete(raw, tt) {
+  const code = getCode();
+  if (!code) return say("Stel eerst een codewoord in, bij Instellingen, Stembediening. Daarna kun je met je stem afspraken verwijderen.");
+  let hit;
+  if ($("#eventDlg").open && editing && /^(verwijder|verwijderen|wis)( deze| dit| hem| die)?( afspraak)?$/.test(tt)) {
+    if (!canEdit(editing)) return say(`Alleen ${ownerName(editing.eigenaar)} kan deze afspraak verwijderen.`);
+    hit = { ev: editing, datum: editing.datum };
+  } else {
+    const { hits, woorden } = findToDelete(raw);
+    if (!woorden.length && !parseWhen(raw).datum) return say("Welke afspraak? Zeg bijvoorbeeld: verwijder tandarts morgen.");
+    if (!hits.length) return say("Die afspraak kan ik niet vinden. Of je mag hem niet verwijderen.");
+    if (hits.length > 1) return say(`Ik vond ${hits.length} afspraken: ${hits.slice(0, 3).map(hitText).join("; ")}. Zeg het nog eens, met de dag erbij.`);
+    hit = hits[0];
+  }
+  const ev = hit.ev, reeks = ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag";
+  if (ev.id) { state.cursor = parse(hit.datum); if (state.view === "jaar") state.view = "dag"; render(); }
+  await say(`${cap(hitText(hit))}${reeks ? ", met alle herhalingen" : ""} verwijderen? Zeg je codewoord.`);
+  voiceBox.classList.add("listening"); vState("Zeg je codewoord…", "");
+  let heard = "";
+  try { heard = await listen(() => vState("Zeg je codewoord…", "•••")); } catch { heard = ""; }
+  voiceBox.classList.remove("listening");
+  if (!heard) return say("Ik hoorde geen codewoord. Er is niets verwijderd.");
+  if (!` ${normCode(heard)} `.includes(` ${normCode(code)} `)) return say("Dat is niet het juiste codewoord. Er is niets verwijderd.");
+  try {
+    await store.deleteEvent(ev.id);
+    if ($("#eventDlg").open && editing?.id === ev.id) $("#eventDlg").close();
+    return say(`${cap(ev.titel)} is verwijderd.`);
+  } catch (err) { return say("Verwijderen lukte niet: " + err.message); }
+}
+$("#codeForm").onsubmit = e => {
+  e.preventDefault();
+  const v = normCode($("#codeInput").value);
+  if (v && v.length < 3) return notify("Kies een codewoord van minstens 3 letters.");
+  try { v ? localStorage.setItem(CODE_KEY, v) : localStorage.removeItem(CODE_KEY); } catch { }
+  $("#codeInput").value = "";
+  renderCode();
+  notify(v ? `Codewoord ingesteld. Zeg bijvoorbeeld: "verwijder tandarts morgen", en daarna je codewoord.` : "Codewoord verwijderd. Verwijderen met de stem staat nu uit.");
+};
+const renderCode = () => { $("#codeState").textContent = getCode() ? "Er is een codewoord ingesteld op dit toestel." : "Nog geen codewoord: verwijderen met de stem staat uit."; };
+$("#settingsBtn").addEventListener("click", () => setTimeout(renderCode, 0));
 
 let followUp = false;
 const follow = () => { if ($("#eventDlg").open) { followUp = true; startVoice(); } };

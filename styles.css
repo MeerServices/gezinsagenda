@@ -538,3 +538,6 @@ dialog.viewer::backdrop, dialog.sketch::backdrop { background: #000; }
 #impHist li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--bg); }
 #impHist .li-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #impHist .li-main { flex: 1; }
+
+.code-form { display: flex; gap: 8px; }
+.code-form input { flex: 1; min-width: 0; }
