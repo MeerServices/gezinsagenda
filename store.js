@@ -95,6 +95,9 @@ function fbSubscribe(onStatus) {
   unsubs.push(fb.fs.onSnapshot(fb.fs.doc(col("instellingen"), "feestdagen"), snap => {
     data = { ...data, feestdagen: snap.exists() ? snap.data() : null }; emit();
   }, err => console.warn(err)));
+  unsubs.push(fb.fs.onSnapshot(fb.fs.doc(col("instellingen"), "algemeen"), snap => {
+    data = { ...data, algemeen: snap.exists() ? snap.data() : {} }; emit();
+  }, err => console.warn(err)));
   for (const [name, ref] of sources) {
     unsubs.push(fb.fs.onSnapshot(ref, opts, snap => {
       const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -279,6 +282,12 @@ export async function deleteEvent(id) {
 export const myEmail = () => me;
 
 /** Feestdagen-instellingen (eigen feestdagen, verborgen standaarddagen). */
+/** Algemene instellingen, zoals de naam van het gezin. */
+export async function saveAlgemeen(obj) {
+  const cur = data.algemeen || {};
+  if (isDemo) { data = { ...data, algemeen: { ...cur, ...obj } }; demoSave(); emit(); return; }
+  await fb.fs.setDoc(fb.fs.doc(col("instellingen"), "algemeen"), obj, { merge: true });
+}
 export async function saveFeestdagen(cfg) {
   if (isDemo) { data = { ...data, feestdagen: cfg }; demoSave(); emit(); return; }
   await fb.fs.setDoc(fb.fs.doc(col("instellingen"), "feestdagen"), cfg);

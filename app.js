@@ -185,14 +185,27 @@ function itemHtml(o) {
 }
 
 // ------------------------------------------------------------ tabbladen
+/** Het gezinslid dat bij het ingelogde account hoort (op e-mailadres). */
+const ikZelf = () => state.leden.find(m => m.email && store.normEmail(m.email) === state.me) || null;
+function renderGezinsNaam() {
+  const n = (state.algemeen?.gezinsnaam || "").trim();
+  $("#gezinsNaam").textContent = n;
+  document.title = n ? `Gezinsagenda ${n}` : "GA Gezinsagenda";
+}
 function renderTabs() {
-  const tabs = [{ id: "alle", naam: "Iedereen", kleur: "var(--accent)" }, ...sortedLeden()];
+  renderGezinsNaam();
+  // eigen agenda met naam; de anderen alleen als rondje (foto of beginletter)
+  const eigen = ikZelf();
+  const anderen = sortedLeden().filter(m => m !== eigen);
   if (state.tab !== "alle" && !lid(state.tab)) state.tab = "alle";
-  $("#memberTabs").innerHTML = tabs.map(t => `
-    <button class="tab ${state.tab === t.id ? "on" : ""}" style="--tabc:${t.kleur}" data-tab="${esc(t.id)}" role="tab">
-      ${t.id === "alle" ? ic("users") : avHtml(t)}${esc(t.naam)}
-      ${ageNow(t.geboortedatum) !== null ? `<span class="age">${ageNow(t.geboortedatum)}</span>` : ""}
-    </button>`).join("") + (isAdmin() ? `<button class="tab add" data-tab="+" aria-label="Gezinslid toevoegen">${ic("plus")}</button>` : "");
+  const tab = (t, metNaam) => `
+    <button class="tab ${metNaam ? "" : "mini"} ${state.tab === t.id ? "on" : ""}" style="--tabc:${t.kleur}" data-tab="${esc(t.id)}" role="tab" aria-label="${esc(t.naam)}" title="${esc(t.naam)}${ageNow(t.geboortedatum) !== null ? " (" + ageNow(t.geboortedatum) + ")" : ""}">
+      ${avHtml(t)}${metNaam ? esc(t.naam) : ""}
+      ${metNaam && ageNow(t.geboortedatum) !== null ? `<span class="age">${ageNow(t.geboortedatum)}</span>` : ""}
+    </button>`;
+  $("#memberTabs").innerHTML =
+    `<button class="tab mini alle ${state.tab === "alle" ? "on" : ""}" data-tab="alle" role="tab" aria-label="Iedereen" title="Iedereen">${ic("users")}</button>` +
+    (eigen ? tab(eigen, true) : "") + anderen.map(m => tab(m, false)).join("");
 }
 
 $("#memberTabs").addEventListener("click", e => {
@@ -213,6 +226,7 @@ function render(keep = false) {
   const y = $("#view").scrollTop;
   const lijst = state.view === "taken" || state.view === "boodschappen";
   document.body.classList.toggle("lijst-view", lijst);
+  $("#modeBar").innerHTML = state.view === "dag" ? dagSeg() : ["week", "maand", "jaar"].includes(state.view) ? modusSeg(state.view) : "";
   ({ dag: renderDay, week: renderWeek, maand: renderMonth, jaar: renderYear, taken: renderTaken, boodschappen: renderBoodschappen })[state.view]();
   if (keep) $("#view").scrollTop = y;
 }
@@ -237,8 +251,8 @@ function renderDayList(d, list) {
   const items = [...list].sort((a, b) => startMin(a) - startMin(b));
   const now = new Date(), nowM = sameDay(now, d) ? now.getHours() * 60 + now.getMinutes() : -2;
   const personen = new Set(items.flatMap(o => o.ev.leden || []));
-  let html = dagSeg();
-  if (!items.length) return html + `<p class="empty">Niets gepland 🎉</p>`;
+  let html = "";
+  if (!items.length) return html + `<p class="empty">${ic("calendar", "empty-ic")}Niets gepland</p>`;
   const n = items.filter(o => o.ev.type !== "feestdag").length;
   html += `<p class="daysum">${n} ${n === 1 ? "item" : "items"}${personen.size ? ` · ${personen.size} ${personen.size === 1 ? "persoon" : "personen"}` : ""}</p>`;
   let nuGezet = nowM < 0;
@@ -301,7 +315,7 @@ function renderDay() {
   }
   if (cluster.length) flush();
 
-  let html = dagSeg() + (allDay.length ? `<div class="allday">${allDay.map(itemHtml).join("")}</div>` : "");
+  let html = (allDay.length ? `<div class="allday">${allDay.map(itemHtml).join("")}</div>` : "");
   html += `<div class="timeline" style="height:${(h1 - h0) * HOUR}px">`;
   for (let h = h0; h < h1; h++) html += `<div class="hour"><span>${pad(h)}:00</span></div>`;
   for (const b of blocks) {
@@ -318,7 +332,7 @@ function renderDay() {
     if (m >= h0 * 60 && m <= h1 * 60) html += `<div class="nowline" style="top:${(m - h0 * 60) / 60 * HOUR}px"></div>`;
   }
   html += `</div>`;
-  if (!list.length) html = html.replace("</div>", `</div><p class="empty">Niets gepland 🎉</p>`);
+  if (!list.length) html = `<p class="empty">${ic("calendar", "empty-ic")}Niets gepland</p>` + html;
   $("#view").innerHTML = html;
   // scroll naar 'nu' of eerste afspraak
   if (keepScroll) return;
@@ -333,7 +347,7 @@ function renderWeek() {
   const map = expand(visibleEvents(), s, e);
   const today = new Date();
   const compact = state.modi.week === "compact";
-  let html = modusSeg("week") + `<div class="week ${compact ? "compact" : ""}">`;
+  let html = `<div class="week ${compact ? "compact" : ""}">`;
   for (let i = 0; i < 7; i++) {
     const d = addDays(s, i), list = map.get(key(d)) || [];
     html += `<section class="wday ${sameDay(d, today) ? "today" : ""}">
@@ -356,7 +370,7 @@ function renderMonth() {
   const today = new Date();
   const max = window.innerWidth >= 700 ? 4 : 3;
   const mCompact = state.modi.maand === "compact";
-  let html = modusSeg("maand") + `<div class="month ${mCompact ? "compact" : ""}">` + ["ma", "di", "wo", "do", "vr", "za", "zo"].map(d => `<div class="dow">${d}</div>`).join("");
+  let html = `<div class="month ${mCompact ? "compact" : ""}">` + ["ma", "di", "wo", "do", "vr", "za", "zo"].map(d => `<div class="dow">${d}</div>`).join("");
   for (let i = 0; i < weeks * 7; i++) {
     const d = addDays(gridStart, i), list = map.get(key(d)) || [];
     html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${sameDay(d, today) ? "today" : ""}" data-day="${key(d)}">
@@ -381,7 +395,7 @@ function renderYear() {
   const map = expand(visibleEvents(), from, to);
   const today = new Date();
   const yUit = state.modi.jaar === "uitgebreid";
-  let html = modusSeg("jaar") + `<div class="year">`;
+  let html = `<div class="year">`;
   for (let m = 0; m < 12; m++) {
     const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7;
     let cells = "";
@@ -415,6 +429,13 @@ function renderYear() {
   $("#view").innerHTML = html;
   if (!keepScroll) $("#view").scrollTop = 0;
 }
+
+$("#modeBar").addEventListener("click", e => {
+  const dm = e.target.closest("[data-dagmodus]");
+  if (dm) { state.dagModus = dm.dataset.dagmodus; rememberUi(); return render(); }
+  const mo = e.target.closest("[data-modus]");
+  if (mo) { state.modi = { ...state.modi, [state.view]: mo.dataset.modus }; rememberUi(); return render(); }
+});
 
 // ------------------------------------------------------------ navigatie
 function move(dir) {
@@ -795,7 +816,7 @@ $("#inviteBtn").onclick = async () => {
     if (!await ask(`Uitnodiging sturen naar ${m.email}?\n\n${m.naam} krijgt een e-mail met een link om in de gezinsagenda in te loggen en krijgt toegang tot alle afspraken.`, { ok: "Versturen", danger: false })) return;
     btn.disabled = true;
     await store.invite(m.email, { lidId: m.id, naam: m.naam });
-    $("#mInviteText").textContent = store.isDemo ? "Demomodus: er is geen e-mail verstuurd" : `Uitnodiging verstuurd naar ${m.email} ✓`;
+    $("#mInviteText").textContent = store.isDemo ? "Demomodus: er is geen e-mail verstuurd" : `Uitnodiging verstuurd naar ${m.email}`;
     $("#memberDlgTitle").textContent = m.naam;
     $("#deleteMemberBtn").classList.remove("hidden");
   } catch (err) {
@@ -826,7 +847,7 @@ $("#waInviteBtn").onclick = async () => {
     const nr = intlPhone(m.telefoon);
     if (!toegangOf(m.email)) await store.invite(m.email, { lidId: m.id, naam: m.naam }, { mail: false });
     const url = location.origin + location.pathname;
-    const text = `Hoi ${m.naam}! Je bent uitgenodigd voor onze GA Gezinsagenda 📅\n\n1. Open ${url}\n2. Tik op "Inloggen met Google" (met ${m.email}), of vul je e-mailadres in en tik op "Stuur mij een inloglink".\n3. Zet de agenda daarna op je beginscherm.\n\nTot zo!`;
+    const text = `Hoi ${m.naam}! Je bent uitgenodigd voor onze GA Gezinsagenda.\n\n1. Open ${url}\n2. Tik op "Inloggen met Google" (met ${m.email}), of vul je e-mailadres in en tik op "Stuur mij een inloglink".\n3. Zet de agenda daarna op je beginscherm.\n\nTot zo!`;
     const wa = (nr ? `https://wa.me/${nr}` : "https://wa.me/") + "?text=" + encodeURIComponent(text);
     window.open(wa, "_blank");
     $("#mInviteText").textContent = nr ? `WhatsApp geopend voor ${m.naam}: tik daar op verzenden.` : "WhatsApp geopend: kies zelf naar wie je hem stuurt.";
@@ -859,7 +880,15 @@ $("#deleteMemberBtn").onclick = async () => {
 };
 
 // --- instellingen
+$("#gezinsNaamSave").onclick = async () => {
+  if (!isAdmin()) return notify(ADMIN_MSG);
+  try { await store.saveAlgemeen({ gezinsnaam: $("#gezinsNaamIn").value.trim() }); $("#gezinsNaamSave").textContent = "Opgeslagen"; setTimeout(() => $("#gezinsNaamSave").textContent = "Opslaan", 1500); }
+  catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); }
+};
 function renderSettings() {
+  $("#gezinsNaamIn").value = state.algemeen?.gezinsnaam || "";
+  $("#gezinsNaamIn").disabled = !isAdmin();
+  $("#gezinsNaamSave").classList.toggle("hidden", !isAdmin());
   $("#addMemberBtn").classList.toggle("hidden", !isAdmin());
   $("#fdForm").classList.toggle("hidden", !isAdmin());
   $("#adminInfo").textContent = isAdmin() ? "Je bent beheerder." : "Gezinsleden toevoegen, verjaardagen en e-mailadressen van gezinsleden, uitnodigingen en feestdagen kan alleen de beheerder wijzigen.";
@@ -1183,7 +1212,7 @@ function renderTaken() {
   const open = list.filter(t => !t.klaar).sort((a, b) => (a.datum || "9999").localeCompare(b.datum || "9999") || (a.gemaakt || 0) - (b.gemaakt || 0));
   const klaar = list.filter(t => t.klaar).sort((a, b) => (b.afgerond || 0) - (a.afgerond || 0));
   $("#view").innerHTML = `<form id="taakForm" class="quick-add"><input id="taakInput" placeholder="Nieuwe taak, bijv. stofzuigen" maxlength="120" autocomplete="off"><button class="btn primary" aria-label="Toevoegen">${ic("plus")}</button></form>
-    <div class="tasks">${open.map(taskHtml).join("") || `<p class="empty">Geen open taken 🎉</p>`}</div>
+    <div class="tasks">${open.map(taskHtml).join("") || `<p class="empty">${ic("check", "empty-ic")}Geen open taken</p>`}</div>
     ${klaar.length ? `<details class="fold done-fold"><summary>Afgerond (${klaar.length})</summary><div class="tasks">${klaar.map(taskHtml).join("")}</div>
       <button type="button" id="clearDone" class="btn small">Afgeronde taken wissen</button></details>` : ""}`;
   $("#taakForm").onsubmit = async e => {
@@ -1714,7 +1743,7 @@ $("#pwForm").onsubmit = async e => {
   }
 };
 
-store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.taken = d.taken || []; state.boodschappen = d.boodschappen || []; state.feestdagen = d.feestdagen || null; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
+store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.algemeen = d.algemeen || {}; state.taken = d.taken || []; state.boodschappen = d.boodschappen || []; state.feestdagen = d.feestdagen || null; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
 
 const setSync = (s, msg) => {
   $("#syncDot").className = "sync " + (s || "");

@@ -18,13 +18,14 @@ export const CHAPTERS = [
   ]],
   ["De overzichten", [
     "Onderaan kies je Dag, Week, Maand of Jaar. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de titel om terug te gaan naar vandaag. In de dagweergave kies je bovenaan Tijdlijn, Uitgebreid of Compact. Uitgebreid toont elke afspraak met personen, locatie, notitie en foto's. Compact toont één regel per afspraak. In de tijdlijn kun je een afspraak verslepen: houd hem even vast en schuif hem omhoog naar eerder of omlaag naar later. Met de microfoon kun je ook verwijderen: zeg bijvoorbeeld verwijder tandarts morgen. De app noemt de afspraak en vraagt om je codewoord. Pas als je dat zegt, wordt de afspraak verwijderd. Het codewoord stel je in bij Instellingen, Stembediening.",
-    "Bovenin elk overzicht kies je hoe het eruitziet. Bij Week, Maand en Jaar kies je Uitgebreid of Compact. Week compact toont elke afspraak op één regel. Maand compact toont alleen gekleurde bolletjes; Maand uitgebreid toont de titels en daaronder een lijst per dag. Jaar uitgebreid toont onder de kalenders alles per maand.",
+    "In de vaste balk boven de pijltjes kies je hoe het overzicht eruitziet; die balk blijft altijd in beeld. Bij Dag kies je Tijdlijn, Uitgebreid of Compact. Bij Week, Maand en Jaar kies je Uitgebreid of Compact. Week compact toont elke afspraak op één regel. Maand compact toont alleen gekleurde bolletjes; Maand uitgebreid toont de titels en daaronder een lijst per dag. Jaar uitgebreid toont onder de kalenders alles per maand.",
     "In het dagoverzicht staan afspraken op een tijdlijn; een rode lijn geeft het huidige tijdstip aan. Afspraken die tegelijk vallen, staan naast elkaar.",
     "In het maand- en weekoverzicht tik je op een dag om die dag te openen. In het jaaroverzicht tik je op een maand. Gekleurde dagen in het jaaroverzicht hebben iets op de planning: roze is een verjaardag, oranje een vakantie, en een roze onderstreping een feestdag."
   ]],
   ["Gezinsleden", [
-    "Bovenaan staat een tabblad per gezinslid, met een rondje in de eigen kleur en de leeftijd. Kies Iedereen om alles te zien, of een gezinslid om alleen diens afspraken en de gezinsafspraken te zien.",
-    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto (met Foto maken direct via de camera, of Uit galerij), verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Met het plusje voeg je iemand toe. Je vindt alle gezinsleden ook onder Instellingen."
+    "Bovenaan staat je eigen agenda met je naam en leeftijd. De andere gezinsleden staan ernaast als rondje met hun pasfoto of beginletter. Het eerste rondje met de poppetjes is Iedereen. Tik op een rondje om alleen de afspraken van die persoon en de gezinsafspraken te zien.",
+    "Achter Gezinsagenda bovenin staat de naam van jullie gezin. De beheerder vult die in onder Instellingen, Gezinsleden, bij Naam van het gezin.",
+    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto (met Foto maken direct via de camera, of Uit galerij), verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Nieuwe gezinsleden voegt de beheerder toe onder Instellingen, Gezinsleden."
   ]],
   ["Afspraken", [
     "Tik op de blauwe plusknop en kies Afspraak. Vul een titel en datum in, en een begin- en eindtijd, of vink Hele dag aan. Met t/m maak je een afspraak van meerdere dagen.",

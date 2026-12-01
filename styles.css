@@ -629,3 +629,24 @@ dialog.scan video { flex: 1; min-height: 0; width: 100%; object-fit: cover; back
 .mdots b { font-size: .6rem; line-height: 7px; color: var(--muted); }
 .month-list { margin-top: 12px; }
 .ymonth { margin: 18px 0 6px; font-size: 1.05rem; cursor: pointer; }
+
+/* ---------- Vaste standbalk, compacte tabbladen, gezinsnaam ---------- */
+.titlebar h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#gezinsNaam { color: var(--accent); }
+.modebar { background: var(--bg); padding: 8px 10px 0; }
+.modebar:empty { display: none; }
+.modebar .seg { margin: 0; }
+body.lijst-view .modebar { display: none; }
+.tab.mini { padding: 3px; border-radius: 50%; }
+.tab.mini .av { width: 30px; height: 30px; font-size: .85rem; }
+.tab.mini.alle { width: 38px; height: 38px; justify-content: center; padding: 0; }
+.tab.mini.alle .ic { width: 20px; height: 20px; }
+.tab.mini.on { box-shadow: 0 0 0 2px var(--tabc, var(--accent)); background: var(--tabc, var(--accent)); }
+.tab.mini.on .av { box-shadow: 0 0 0 2px #fff; }
+.tab.mini.alle.on { color: #fff; }
+.tabs { align-items: center; }
+
+.empty .empty-ic { display: block; width: 36px; height: 36px; margin: 0 auto 8px; color: var(--muted); stroke-width: 1.6; }
+.titlebar h1 { display: flex; flex-direction: column; line-height: 1.1; }
+#gezinsNaam { font-size: .78rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gezinsNaam:empty { display: none; }

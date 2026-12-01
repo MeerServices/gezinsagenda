@@ -43,7 +43,7 @@
   <button id="updateBar" class="update-bar hidden">Er is een nieuwe versie. Tik hier om bij te werken.</button>
   <header class="topbar">
     <div class="titlebar">
-      <h1>Gezinsagenda</h1>
+      <h1>Gezinsagenda <span id="gezinsNaam"></span></h1>
       <span id="demoBadge" class="badge hidden">Demo</span>
       <span id="syncDot" class="sync" title="Verbinding"></span>
       <button id="micBtn" class="icon-btn" aria-label="Stembesturing"><i data-ic="mic"></i></button>
@@ -53,6 +53,7 @@
     <nav id="memberTabs" class="tabs" role="tablist"></nav>
   </header>
 
+  <div id="modeBar" class="modebar"></div>
   <div class="navbar">
     <button id="prevBtn" class="icon-btn" aria-label="Vorige"><i data-ic="prev"></i></button>
     <button id="periodTitle" class="period"></button>
@@ -214,6 +215,9 @@
   </div>
   <button id="helpBtn2" class="btn"><i data-ic="help"></i>Uitleg</button>
   <h3><i data-ic="users"></i>Gezinsleden</h3>
+  <label id="gezinsNaamWrap">Naam van het gezin (groepsnaam, staat achter "Gezinsagenda")
+    <span class="tel-row"><input id="gezinsNaamIn" maxlength="40" placeholder="bijv. Van der Meer"><button type="button" id="gezinsNaamSave" class="btn small">Opslaan</button></span>
+  </label>
   <ul id="memberList" class="list"></ul>
   <button id="addMemberBtn" class="btn"><i data-ic="plus"></i>Gezinslid toevoegen</button>
   <h3><i data-ic="cake"></i>Verjaardagen</h3>
