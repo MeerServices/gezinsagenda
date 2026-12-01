@@ -545,6 +545,7 @@ function resizePhoto(file) {
     img.src = url;
   });
 }
+$("#mFotoCam").onchange = e => $("#mFotoIn").onchange(e);
 $("#mFotoIn").onchange = async e => {
   const f = e.target.files?.[0]; e.target.value = "";
   if (!f) return;
@@ -917,6 +918,7 @@ $("#fBijlagen").onclick = e => {
   const t = e.target.closest("[data-bi]"); if (!t) return;
   openViewer(bijlagen, +t.dataset.bi, i => { bijlagen.splice(i, 1); renderBijlagen(); });
 };
+$("#fFotoCam").onchange = e => $("#fFotoIn").onchange(e);
 $("#fFotoIn").onchange = async e => {
   const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
   const url = URL.createObjectURL(f);

@@ -23,7 +23,7 @@ export const CHAPTERS = [
   ]],
   ["Gezinsleden", [
     "Bovenaan staat een tabblad per gezinslid, met een rondje in de eigen kleur en de leeftijd. Kies Iedereen om alles te zien, of een gezinslid om alleen diens afspraken en de gezinsafspraken te zien.",
-    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto, verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Met het plusje voeg je iemand toe. Je vindt alle gezinsleden ook onder Instellingen."
+    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto (met Foto maken direct via de camera, of Uit galerij), verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Met het plusje voeg je iemand toe. Je vindt alle gezinsleden ook onder Instellingen."
   ]],
   ["Afspraken", [
     "Tik op de blauwe plusknop en kies Afspraak. Vul een titel en datum in, en een begin- en eindtijd, of vink Hele dag aan. Met t/m maak je een afspraak van meerdere dagen.",
@@ -31,7 +31,7 @@ export const CHAPTERS = [
     "Bij Voor wie kies je de gezinsleden. Kies je niemand, dan is de afspraak voor het hele gezin.",
     "Bij Zichtbaar voor de anderen kies je Alles of Alleen Bezet. Bij Alleen Bezet zien de anderen alleen een gestreept blok met het tijdvak; de titel en notitie zie alleen jij, en alleen jij kunt de afspraak wijzigen. Privé-afspraken hebben een slotje.",
     "Bij Locatie vul je een adres of plaats in. Met de knop Maps, of door op de locatie bij de afspraak te tikken, open je Google Maps met de route.",
-    "Bij de notitie kun je een foto toevoegen of een krabbel maken. Met Krabbel opent een schermvullend tekenvel: kies een kleur en pendikte, maak een fout ongedaan met de terugpijl, en tik op Klaar. Op de afspraak zie je een klein plaatje; tik erop om het schermvullend te bekijken. Bij meerdere plaatjes veeg je naar links of rechts.",
+    "Bij de notitie kun je met Camera direct een foto maken, met Galerij een bestaande foto kiezen, of een krabbel maken. Met Krabbel opent een schermvullend tekenvel: kies een kleur en pendikte, maak een fout ongedaan met de terugpijl, en tik op Klaar. Op de afspraak zie je een klein plaatje; tik erop om het schermvullend te bekijken. Bij meerdere plaatjes veeg je naar links of rechts.",
     "Tik op een afspraak om hem te wijzigen of te verwijderen. Bij verwijderen vraagt de app altijd eerst: weet je het zeker?"
   ]],
   ["Verjaardagen", [

@@ -482,3 +482,6 @@ dialog.viewer::backdrop, dialog.sketch::backdrop { background: #000; }
 
 .update-bar { border: 0; background: #2e9e5b; color: #fff; font-weight: 700; padding: calc(10px + var(--safe-t)) 14px 10px; width: 100%; }
 .update-bar:not(.hidden) + .topbar { padding-top: 0; }
+
+.photo-btns { grid-auto-flow: row; }
+.att-btns { flex-wrap: wrap; }
