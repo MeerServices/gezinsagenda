@@ -50,9 +50,9 @@ service cloud.firestore {
     // Overige gegevens (taken, boodschappen, ...).
     match /gezinnen/{gezin}/{col}/{id} {
       allow read: if toegang(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen']);
       allow write: if schrijven(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen']);
     }
 
     // Taken: van degene die ze aanmaakt (eigenaar). Zichtbaar voor de eigenaar, de gekoppelde
@@ -70,6 +70,12 @@ service cloud.firestore {
         || (ikBen(resource.data.get('eigenaar', '')) && ikBen(request.resource.data.eigenaar))
         || !('eigenaar' in resource.data)
         || (ziet() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['klaar', 'afgerond', 'datum', 'laatstGedaan', 'gewijzigd'])));
+    }
+
+    // Gekoppelde agenda's (iCal-link): de link is geheim; alleen de eigenaar en de hoofdbeheerder.
+    match /gezinnen/{gezin}/koppelingen/{id} {
+      allow read, update, delete: if toegang(gezin) && (ikBen(resource.data.eigenaar) || superBeheerder());
+      allow create: if schrijven(gezin) && ikBen(request.resource.data.eigenaar);
     }
 
     // Logboek: iedereen met toegang schrijft er (alleen) eigen regels bij; niemand kan een regel wijzigen.
