@@ -870,8 +870,11 @@ $("#inviteBtn").onclick = async () => {
     if (pw.length < 6) { $("#mPass").focus(); return notify("Kies eerst een wachtwoord van minstens 6 tekens, of tik op Bedenk er een."); }
     const m = await saveMemberForm();
     if (!m.email) return notify("Vul eerst het e-mailadres in.");
+    const ander = pwVanAnder(pw, m.email);
+    if (ander) { $("#mPass").focus(); return notify(`Dit wachtwoord is al aan ${ander} gegeven. Iedereen krijgt een eigen wachtwoord: kies een ander of tik op Bedenk er een.`); }
     btn.disabled = true;
     const nieuw = await store.createAccount(m.email, pw, { rol, lidId: m.id, naam: m.naam });
+    if (nieuw) pwOnthoud(pw, m.email);
     $("#mPass").value = ""; $("#mPass").type = "password";
     $("#memberDlgTitle").textContent = m.naam;
     renderInvite();
@@ -950,9 +953,12 @@ function wachtwoordWijzigen(email, m) {
     e.preventDefault();
     const pw = $("#apwNew").value;
     if (pw.length < 6) { $("#apwNew").focus(); return notify("Het wachtwoord moet minstens 6 tekens hebben."); }
+    const ander = pwVanAnder(pw, email);
+    if (ander) { $("#apwNew").focus(); return notify(`Dit wachtwoord is al aan ${ander} gegeven. Iedereen krijgt een eigen wachtwoord: kies een ander of tik op Bedenk er een.`); }
     const btn = $("#apwForm button[type=submit]"); btn.disabled = true; btn.textContent = "Bezig…";
     try {
       await store.adminSetPassword(email, pw);
+      pwOnthoud(pw, email);
       d.close();
       if (await ask(`Het wachtwoord van ${m?.naam || email} is gewijzigd.\n\nStuur het nieuwe wachtwoord nu door?`, { ok: "Via WhatsApp sturen", danger: false, cancel: "Klaar" }))
         deelInlog(m, email, pw, "wachtwoord");
@@ -1571,10 +1577,42 @@ $("#scanManual").onsubmit = e => {
 const ROLLEN = { lid: "Gezinslid", lezen: "Alleen lezen", beheerder: "Beheerder" };
 const VASTE_ACCOUNTS = [...(BEHEERDERS || [])].map(store.normEmail);
 const mijnRol = () => (BEHEERDERS || []).map(store.normEmail).includes(state.me) ? "beheerder" : (toegangOf(state.me)?.rol || "lid");
+// Elk account een eigen wachtwoord: de app onthoudt (alleen een vingerafdruk, niet het wachtwoord zelf)
+// welke wachtwoorden op dit toestel al aan iemand zijn gegeven, en voorkomt dubbele.
+const PW_KEY = "ga-pw-gebruikt";
+const pwHash = pw => { // cyrb53
+  let h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
+  for (const ch of "ga|" + pw) { const c = ch.charCodeAt(0); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+};
+const pwGebruikt = () => { try { return JSON.parse(localStorage.getItem(PW_KEY)) || {}; } catch { return {}; } };
+/** Is dit wachtwoord al aan een ander account gegeven? Geeft dat e-mailadres terug. */
+function pwVanAnder(pw, email) {
+  const e = pwGebruikt()[pwHash(pw)];
+  return e && e !== store.normEmail(email) ? e : "";
+}
+function pwOnthoud(pw, email) {
+  const m = pwGebruikt(); email = store.normEmail(email);
+  for (const k of Object.keys(m)) if (m[k] === email) delete m[k]; // oud wachtwoord van dit account vervalt
+  m[pwHash(pw)] = email;
+  try { localStorage.setItem(PW_KEY, JSON.stringify(m)); } catch { }
+}
 function genPassword() {
-  const w = ["zon", "maan", "boot", "fiets", "appel", "kat", "hond", "bos", "zee", "berg", "tulp", "molen", "kaas", "wolk"];
+  const w = ["zon", "maan", "boot", "fiets", "appel", "kat", "hond", "bos", "zee", "berg", "tulp", "molen", "kaas", "wolk",
+    "peer", "vos", "uil", "beer", "das", "mus", "eend", "zwaan", "kikker", "egel", "haas", "paard", "koe", "geit",
+    "dijk", "duin", "strand", "eiland", "rivier", "meer", "brug", "toren", "kasteel", "tent", "trein", "bus", "raket", "ster",
+    "regen", "sneeuw", "storm", "bliksem", "lente", "zomer", "herfst", "winter", "koffie", "thee", "taart", "soep", "pizza", "koekje",
+    "gitaar", "trommel", "fluit", "boek", "pen", "lamp", "sleutel", "klok", "jas", "muts", "sok", "laars", "bal", "vlieger"];
   const r = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
-  return w[r(w.length)] + "-" + w[r(w.length)] + "-" + (10 + r(90));
+  const used = pwGebruikt();
+  for (let t = 0; t < 50; t++) {
+    const a = w[r(w.length)]; let b = w[r(w.length)]; while (b === a) b = w[r(w.length)];
+    const pw = `${a}-${b}-${1000 + r(9000)}`;
+    if (!used[pwHash(pw)]) return pw;
+  }
+  return w[r(w.length)] + "-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
 }
 function renderUsers() {
   const docs = new Map(state.toegang.map(t => [t.id, t]));
@@ -1629,10 +1667,13 @@ $("#userForm").onsubmit = async e => {
   const email = store.normEmail($("#uEmail").value), pw = $("#uPass").value, rol = $("#uRol").value;
   if (!validEmail(email)) return notify("Vul een geldig e-mailadres in.");
   if (pw.length < 6) return notify("Het wachtwoord moet minstens 6 tekens hebben.");
+  const ander = pwVanAnder(pw, email);
+  if (ander) return notify(`Dit wachtwoord is al aan ${ander} gegeven. Iedereen krijgt een eigen wachtwoord: kies een ander of tik op Bedenk er een.`);
   const m = lid($("#uLid").value);
   const btn = e.submitter || $("#userForm button[type=submit]"); btn.disabled = true;
   try {
     const nieuw = await store.createAccount(email, pw, { rol, lidId: m?.id || "", naam: m?.naam || "" });
+    if (nieuw) pwOnthoud(pw, email);
     if (m && !m.email) await store.saveMember({ ...m, email });
     $("#uEmail").value = ""; $("#uPass").value = ""; $("#uPass").type = "password"; $("#uLid").value = ""; $("#uRol").value = "lid";
     const deel = await ask(`${nieuw ? "Account aangemaakt" : "Dit account bestond al; de toegang is ingesteld"} voor ${email} (${ROLLEN[rol]}).\n\nStuur de inloggegevens nu door?`, { ok: "Via WhatsApp sturen", danger: false, cancel: "Klaar" });
