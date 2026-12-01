@@ -793,3 +793,12 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
 .list li.kop-row > button.lnk-row b, .list li.kop-row > button.lnk-row small { display: block; max-width: 100%; white-space: normal; }
 .list li.kop-row > button.icon-btn { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; border-radius: 10px; }
 #kopList { margin-bottom: 8px; }
+/* "Wie mag dit zien?": duidelijk welke keuze aan staat */
+.seg.seg4 { background: none; padding: 0; gap: 8px; }
+.seg.seg4 button { position: relative; justify-content: flex-start; gap: 8px; padding: .7em 2.2em .7em .8em; border-radius: 12px;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font-weight: 600; box-shadow: none; text-align: left; }
+.seg.seg4 button .ic { width: 18px; height: 18px; flex: none; }
+.seg.seg4 button::after { content: ""; position: absolute; right: .7em; top: 50%; width: 16px; height: 16px; margin-top: -8px;
+  border-radius: 50%; border: 2px solid var(--line); box-sizing: border-box; }
+.seg.seg4 button.on { background: var(--accent); border-color: var(--accent); color: var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+.seg.seg4 button.on::after { border-color: var(--card); background: var(--card) radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px); }
