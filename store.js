@@ -165,7 +165,7 @@ export async function sendConfirmLink() {
 }
 
 /** Geeft een gezinslid toegang en mailt een uitnodigingslink. */
-export async function invite(email, info) {
+export async function invite(email, info, { mail = true } = {}) {
   email = normEmail(email);
   if (isDemo) {
     data = { ...data, toegang: [...data.toegang.filter(t => t.id !== email), { id: email, email, ...info, uitgenodigd: new Date().toISOString() }] };
@@ -174,7 +174,7 @@ export async function invite(email, info) {
   await fb.fs.setDoc(fb.fs.doc(col("toegang"), email), {
     ...info, email, uitgenodigd: fb.fs.serverTimestamp(), door: fb.auth.currentUser?.email || ""
   }, { merge: true });
-  await fb.au.sendSignInLinkToEmail(fb.auth, email, { url: APP_URL(), handleCodeInApp: true });
+  if (mail) await fb.au.sendSignInLinkToEmail(fb.auth, email, { url: APP_URL(), handleCodeInApp: true });
 }
 /** Trekt toegang voor dit e-mailadres in. */
 export async function revoke(email) {

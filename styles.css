@@ -471,3 +471,11 @@ dialog.viewer::backdrop, dialog.sketch::backdrop { background: #000; }
 .item .loc { display: inline-flex; align-items: center; gap: 3px; font-size: .78rem; color: var(--accent); font-weight: 600; margin-top: 3px; text-decoration: underline; text-underline-offset: 2px; }
 .item .loc .ic { width: 14px; height: 14px; color: #e5484d; }
 .sketch-bar .btn:not(.primary) { background: #2b313a; color: #fff; border-color: #3d4450; }
+
+/* ---------- Telefoon & WhatsApp ---------- */
+.tel-row { display: flex; gap: 8px; }
+.tel-row input { flex: 1; min-width: 0; }
+.tel-row .btn { display: inline-flex; align-items: center; color: #2e9e5b; }
+.tel-row .btn .ic { width: 18px; height: 18px; }
+.btn.wa { background: #25d366; border-color: #25d366; color: #fff; display: inline-flex; gap: 6px; align-items: center; }
+.btn.wa .ic { width: 18px; height: 18px; }

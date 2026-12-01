@@ -563,13 +563,14 @@ function openMember(m) {
   $("#mNaam").value = m?.naam || "";
   $("#mGeboorte").value = m?.geboortedatum || "";
   $("#mEmail").value = m?.email || "";
+  $("#mTel").value = m?.telefoon || ""; updateBel();
   memberFoto = m?.foto || "";
   renderInvite();
   const used = new Set(state.leden.map(x => x.kleur));
   memberColor = m?.kleur || KLEUREN.find(k => !used.has(k)) || KLEUREN[0];
   renderColors(); renderFotoPrev();
   $("#deleteMemberBtn").classList.toggle("hidden", !m || !isAdmin());
-  $("#mGeboorte").disabled = $("#mEmail").disabled = !isAdmin();
+  $("#mGeboorte").disabled = $("#mEmail").disabled = $("#mTel").disabled = !isAdmin();
   $("#mAdminNote").classList.toggle("hidden", isAdmin());
   if ($("#settingsDlg").open) $("#settingsDlg").close();
   $("#memberDlg").showModal();
@@ -598,8 +599,8 @@ function renderInvite() {
   $("#mInviteIcon").innerHTML = ic(st.s === "actief" ? "check" : st.s === "uitgenodigd" ? "send" : "mail");
   $("#mInviteText").textContent = st.text;
   $("#inviteBtn").classList.toggle("hidden", email === state.me || !isAdmin());
-  $("#shareInviteBtn").classList.toggle("hidden", !isAdmin() || st.s === "niet" || email === state.me);
-  $("#inviteBtn").querySelector("span").textContent = st.s === "niet" ? "Uitnodigen" : "Opnieuw sturen";
+  $("#waInviteBtn").classList.toggle("hidden", !isAdmin() || email === state.me);
+  $("#inviteBtn").querySelector("span").textContent = st.s === "niet" ? "Uitnodigen per e-mail" : "E-mail opnieuw sturen";
   $("#revokeBtn").classList.toggle("hidden", !toegangOf(email) || !isAdmin());
 }
 $("#mEmail").addEventListener("input", renderInvite);
@@ -610,6 +611,7 @@ function memberFromForm() {
     naam: $("#mNaam").value.trim(),
     geboortedatum: isAdmin() ? ($("#mGeboorte").value || "") : (editingMember?.geboortedatum || ""),
     email: isAdmin() ? store.normEmail($("#mEmail").value) : (editingMember?.email || ""),
+    telefoon: isAdmin() ? $("#mTel").value.trim() : (editingMember?.telefoon || ""),
     kleur: memberColor,
     foto: memberFoto || "",
     volgorde: editingMember?.volgorde ?? state.leden.length
@@ -646,13 +648,37 @@ $("#inviteBtn").onclick = async () => {
     notify("Uitnodigen mislukt: " + (err.code === "auth/quota-exceeded" ? "dagelijks maximum aantal e-mails bereikt, probeer morgen opnieuw." : err.code || err.message));
   } finally { btn.disabled = false; }
 };
-// uitnodiging zelf delen (WhatsApp e.d.), als de e-mail niet aankomt
-$("#shareInviteBtn").onclick = async () => {
-  const naam = $("#mNaam").value.trim(), email = store.normEmail($("#mEmail").value);
-  const url = location.origin + location.pathname;
-  const text = `Hoi ${naam}, je bent uitgenodigd voor onze GA Gezinsagenda.\n\nOpen ${url} en log in met "Inloggen met Google" (met ${email}), of tik op "Stuur mij een inloglink".\nTip: zet de agenda daarna op je beginscherm.`;
-  if (navigator.share) { try { await navigator.share({ title: "GA Gezinsagenda", text }); return; } catch (e) { if (e.name === "AbortError") return; } }
-  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+// --- telefoon & WhatsApp
+/** Nederlands nummer naar internationaal formaat voor wa.me / tel: (06… → 316…). */
+function intlPhone(t) {
+  let d = String(t || "").replace(/[^\d+]/g, "");
+  if (d.startsWith("+")) d = d.slice(1);
+  else if (d.startsWith("00")) d = d.slice(2);
+  else if (d.startsWith("0")) d = "31" + d.slice(1);
+  return d.length >= 9 ? d : "";
+}
+function updateBel() {
+  const n = intlPhone($("#mTel").value);
+  $("#mBel").classList.toggle("hidden", !n);
+  if (n) $("#mBel").href = "tel:+" + n;
+}
+$("#mTel").addEventListener("input", updateBel);
+
+// Uitnodigen via WhatsApp: geeft toegang (zonder e-mail) en opent een chat met dit nummer.
+$("#waInviteBtn").onclick = async () => {
+  try {
+    const m = await saveMemberForm();
+    if (!m.email) return notify("Vul eerst het e-mailadres in waarmee " + (m.naam || "dit gezinslid") + " gaat inloggen. Daaraan is de toegang gekoppeld.");
+    const nr = intlPhone(m.telefoon);
+    if (!toegangOf(m.email)) await store.invite(m.email, { lidId: m.id, naam: m.naam }, { mail: false });
+    const url = location.origin + location.pathname;
+    const text = `Hoi ${m.naam}! Je bent uitgenodigd voor onze GA Gezinsagenda 📅\n\n1. Open ${url}\n2. Tik op "Inloggen met Google" (met ${m.email}), of vul je e-mailadres in en tik op "Stuur mij een inloglink".\n3. Zet de agenda daarna op je beginscherm.\n\nTot zo!`;
+    const wa = (nr ? `https://wa.me/${nr}` : "https://wa.me/") + "?text=" + encodeURIComponent(text);
+    window.open(wa, "_blank");
+    $("#mInviteText").textContent = nr ? `WhatsApp geopend voor ${m.naam}: tik daar op verzenden.` : "WhatsApp geopend: kies zelf naar wie je hem stuurt.";
+    $("#memberDlgTitle").textContent = m.naam;
+    $("#deleteMemberBtn").classList.toggle("hidden", !isAdmin());
+  } catch (err) { notify("Uitnodigen mislukt: " + (err.code || err.message)); }
 };
 $("#revokeBtn").onclick = async () => {
   const email = store.normEmail($("#mEmail").value);
@@ -688,7 +714,7 @@ function renderSettings() {
   $("#memberList").innerHTML = sortedLeden().map(m => {
     const a = ageNow(m.geboortedatum);
     return `<li><button data-id="${esc(m.id)}">${avHtml(m)}
-     <span class="li-main"><b>${esc(m.naam)}</b><small class="muted">${m.geboortedatum ? `${a !== null ? jaar(a) + " · " : ""}jarig ${fmt(parse(m.geboortedatum), { day: "numeric", month: "long" })}` : "Geen verjaardag ingevuld"}</small></span>
+     <span class="li-main"><b>${esc(m.naam)}</b><small class="muted">${m.geboortedatum ? `${a !== null ? jaar(a) + " · " : ""}jarig ${fmt(parse(m.geboortedatum), { day: "numeric", month: "long" })}` : "Geen verjaardag ingevuld"}${m.telefoon ? " · " + esc(m.telefoon) : ""}</small></span>
      ${m.email ? `<span class="acc ${inviteStatus(m.email).s}" title="${esc(inviteStatus(m.email).text)}">${ic(inviteStatus(m.email).s === "actief" ? "check" : inviteStatus(m.email).s === "uitgenodigd" ? "send" : "mail")}</span>` : ""}</button></li>`;
   }).join("") || `<li class="muted">Nog geen gezinsleden</li>`;
 

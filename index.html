@@ -172,13 +172,16 @@
     </div>
     <label>Naam<input id="mNaam" required maxlength="30"></label>
     <label>Verjaardag (optioneel)<input type="date" id="mGeboorte"></label>
-    <small id="mAdminNote" class="hint hidden">Verjaardag en e-mailadres kan alleen de beheerder wijzigen.</small>
+    <small id="mAdminNote" class="hint hidden">Verjaardag, e-mailadres en telefoonnummer kan alleen de beheerder wijzigen.</small>
     <label>E-mailadres (voor toegang tot de app)<input type="email" id="mEmail" autocomplete="off" placeholder="naam@voorbeeld.nl"></label>
+    <label>Telefoonnummer (voor WhatsApp)
+      <span class="tel-row"><input type="tel" id="mTel" autocomplete="off" placeholder="06 12345678" inputmode="tel"><a id="mBel" class="btn small hidden" aria-label="Bellen"><i data-ic="phone"></i></a></span>
+    </label>
     <div id="mInvite" class="invite-box hidden">
       <div class="invite-status"><span id="mInviteIcon"></span><span id="mInviteText"></span></div>
       <div class="invite-actions">
-        <button type="button" id="inviteBtn" class="btn primary small"><i data-ic="send"></i><span>Uitnodigen</span></button>
-        <button type="button" id="shareInviteBtn" class="btn small hidden"><i data-ic="share"></i>Zelf delen (WhatsApp)</button>
+        <button type="button" id="inviteBtn" class="btn primary small"><i data-ic="send"></i><span>Uitnodigen per e-mail</span></button>
+        <button type="button" id="waInviteBtn" class="btn small wa"><i data-ic="whatsapp"></i>Uitnodigen via WhatsApp</button>
         <button type="button" id="revokeBtn" class="btn small hidden">Toegang intrekken</button>
       </div>
     </div>

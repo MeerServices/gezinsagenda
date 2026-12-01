@@ -36,12 +36,12 @@ service cloud.firestore {
     }
 
     // Gezinsleden: toevoegen/verwijderen alleen door de beheerder; anderen mogen
-    // naam, kleur en foto aanpassen, maar niet de verjaardag of het e-mailadres.
+    // naam, kleur en foto aanpassen, maar niet de verjaardag, het e-mailadres of het telefoonnummer.
     match /gezinnen/{gezin}/leden/{id} {
       allow read: if toegang(gezin);
       allow create, delete: if toegang(gezin) && admin();
       allow update: if toegang(gezin)
-        && (admin() || (onveranderd('geboortedatum') && onveranderd('email')));
+        && (admin() || (onveranderd('geboortedatum') && onveranderd('email') && onveranderd('telefoon')));
     }
 
     // Uitnodigingen/toegang: alleen de beheerder. Een uitgenodigde mag alleen

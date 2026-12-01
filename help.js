@@ -23,7 +23,7 @@ export const CHAPTERS = [
   ]],
   ["Gezinsleden", [
     "Bovenaan staat een tabblad per gezinslid, met een rondje in de eigen kleur en de leeftijd. Kies Iedereen om alles te zien, of een gezinslid om alleen diens afspraken en de gezinsafspraken te zien.",
-    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, verjaardag, e-mailadres en kleur. Met het plusje voeg je iemand toe. Je vindt alle gezinsleden ook onder Instellingen."
+    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto, verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Met het plusje voeg je iemand toe. Je vindt alle gezinsleden ook onder Instellingen."
   ]],
   ["Afspraken", [
     "Tik op de blauwe plusknop en kies Afspraak. Vul een titel en datum in, en een begin- en eindtijd, of vink Hele dag aan. Met t/m maak je een afspraak van meerdere dagen.",
@@ -50,11 +50,12 @@ export const CHAPTERS = [
   ]],
   ["Uitnodigen", [
     "Open een gezinslid en vul het e-mailadres in. Tik op Uitnodigen: diegene krijgt een e-mail met een inloglink en heeft daarna toegang tot de gezinsagenda.",
-    "Komt de e-mail niet aan? Kijk eerst in de spam. Tik anders op Zelf delen: dan stuur je de uitnodiging via WhatsApp of een andere app. Diegene opent de link en logt in met Google, of laat zich een inloglink sturen.",
+    "Je kunt ook uitnodigen via WhatsApp. Vul bij het gezinslid het e-mailadres en het telefoonnummer in en tik op Uitnodigen via WhatsApp. WhatsApp opent met een chat naar dat nummer en een kant-en-klaar bericht; tik daar op verzenden. Diegene opent de link en logt in met Google, of laat zich een inloglink sturen. Zonder telefoonnummer kies je in WhatsApp zelf naar wie je het stuurt.",
+    "Komt de uitnodigingsmail niet aan? Kijk dan eerst in de spam, of stuur de uitnodiging via WhatsApp.",
     "Je ziet bij het gezinslid of de uitnodiging is verstuurd en of iemand al heeft ingelogd. Met Toegang intrekken blokkeer je iemand weer."
   ]],
   ["Beheerder", [
-    "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag en het e-mailadres van een gezinslid wijzigen, uitnodigen en toegang intrekken, en feestdagen aanpassen.",
+    "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag, het e-mailadres en het telefoonnummer van een gezinslid wijzigen, uitnodigen en toegang intrekken, en feestdagen aanpassen.",
     "Andere gezinsleden kunnen wel de naam, kleur en pasfoto van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen en vakanties toevoegen. Onder Instellingen, Account staat of je beheerder bent."
   ]],
   ["Stembesturing", [
