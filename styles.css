@@ -803,3 +803,25 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
 .seg.seg4 button.on { background: var(--accent); border-color: var(--accent); color: var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.18); }
 .seg.seg4 button.on::after { border-color: var(--card); background: var(--card) radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px); }
 .lijst-zoek { width: 100%; margin: 4px 0 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; }
+/* zoeken in alles */
+.zoekbalk { display: flex; align-items: center; gap: 8px; width: calc(100% - 24px); margin: 6px 12px 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font: inherit; font-size: .9rem; text-align: left; cursor: text; }
+.zoekbalk .ic { width: 18px; height: 18px; flex: none; }
+.zoekbalk span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.zoek-bar { gap: 6px; }
+.zoek-bar input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: inherit; }
+.zoek-body { flex: 1; overflow: auto; padding: 6px 12px 24px; -webkit-overflow-scrolling: touch; }
+.zoek-leeg, .zoek-tel { color: var(--muted); font-size: .9rem; padding: 10px 2px; margin: 0; }
+.zoek-leeg { text-align: center; padding: 36px 12px; }
+.zoek-groep h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 2px 6px; }
+.zoek-groep h3 small { font-weight: 600; opacity: .8; }
+.zoek-rij { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; font: inherit; cursor: pointer; }
+.zoek-rij.oud { opacity: .6; }
+.zoek-rij .zr-tekst { display: grid; gap: 1px; min-width: 0; }
+.zoek-rij b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+.zoek-rij small { color: var(--muted); font-size: .8rem; line-height: 1.35; word-break: break-word; }
+.zoek-rij mark { background: color-mix(in srgb, #ffd43b 60%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.zr-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; margin: 0 4px; }
+.zr-ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--muted); background: color-mix(in srgb, var(--muted) 12%, transparent); }
+.zr-ic .ic { width: 15px; height: 15px; }
+.zr-ic.bd { color: #d6336c; background: color-mix(in srgb, #d6336c 14%, transparent); }
+.zr-ic.fd { color: #b7791f; background: color-mix(in srgb, #b7791f 14%, transparent); }

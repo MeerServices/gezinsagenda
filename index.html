@@ -51,6 +51,7 @@
       <button id="settingsBtn" class="icon-btn" aria-label="Instellingen"><i data-ic="settings"></i></button>
     </div>
     <nav id="memberTabs" class="tabs" role="tablist"></nav>
+    <button id="zoekBalk" class="zoekbalk" type="button" aria-label="Zoeken in alles"><i data-ic="search"></i><span>Zoeken in afspraken, verjaardagen, taken…</span></button>
   </header>
 
   <div class="navbar">
@@ -313,6 +314,15 @@
     <span class="spacer"></span>
     <button class="btn primary" data-close>Klaar</button>
   </div>
+</dialog>
+
+<!-- Zoeken in alles -->
+<dialog id="zoekDlg" class="sheet full">
+  <div class="help-bar zoek-bar">
+    <button type="button" class="icon-btn" data-close aria-label="Terug"><i data-ic="prev"></i></button>
+    <input id="zoekIn" type="search" placeholder="Zoek naar letters of woorden…" aria-label="Zoeken" autocomplete="off" enterkeyhint="search" data-geen-dicteer>
+  </div>
+  <div id="zoekBody" class="zoek-body"></div>
 </dialog>
 
 <!-- Agenda koppelen (iCal-link) -->

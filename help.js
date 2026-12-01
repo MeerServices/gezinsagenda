@@ -16,6 +16,11 @@ export const CHAPTERS = [
     "Wachtwoord vergeten? Vraag de beheerder om een nieuw wachtwoord; die kan het in de app wijzigen en via WhatsApp naar je sturen. Je kunt ook je e-mailadres invullen en tikken op Wachtwoord vergeten, maar die mail komt niet bij elk e-mailadres aan en belandt soms in de spam.",
     "Je eigen wachtwoord wijzig je via Instellingen, Account, Wachtwoord instellen. Firebase vraagt dan je huidige wachtwoord ter bevestiging."
   ]],
+  ["Zoeken", [
+    "Bovenaan het scherm staat de zoekbalk. Tik erop en typ een paar letters. De app zoekt dan overal tegelijk: in de titels, notities en locaties van afspraken, in verjaardagen, taken en hun memo's, boodschappen, gezinsleden en feestdagen.",
+    "De resultaten staan per soort onder elkaar, met de gevonden letters geel gemarkeerd. Afspraken die nog komen staan bovenaan, oude afspraken lichter eronder. Verjaardagen staan op wie het eerst jarig is.",
+    "Tik op een resultaat om het te openen: een afspraak opent op de juiste dag, een taak in de takenlijst, een boodschap in de boodschappenlijst. Afgeschermde afspraken van anderen worden niet doorzocht."
+  ]],
   ["De overzichten", [
     "Onderaan kies je Dag, Week, Maand of Jaar, elk met een eigen icoontje, en daarnaast Taken en Winkel. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de datum tussen de pijltjes om terug te gaan naar vandaag.",
     "Met de icoontjes links naast de pijltjes kies je hoe het overzicht eruitziet: het tijdlijn-icoon, het icoon met twee grote blokken voor Uitgebreid, en het icoon met dunne streepjes voor Compact. Bij Dag kies je Tijdlijn, Uitgebreid of Compact. Bij Week, Maand en Jaar kies je Uitgebreid of Compact.",

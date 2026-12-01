@@ -2625,3 +2625,94 @@ $("#kDel").onclick = async () => {
 };
 store.onData(() => { renderKoppelingen(); setTimeout(autoKoppelingen, 3000); });
 $("#kLid").onchange = () => { kopChosen.delete($("#kLid").value); renderKopChips(); };
+
+// ------------------------------------------------------------ zoeken in alles (voorscherm)
+const zoekNorm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+function zoekMark(tekst, q) {
+  const t = String(tekst || ""), n = zoekNorm(t), i = n.indexOf(q);
+  if (!q || i < 0) return esc(t);
+  return esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length));
+}
+/** Stukje tekst rond de vondst, voor in de resultatenlijst. */
+function zoekStukje(tekst, q) {
+  const t = String(tekst || "").replace(/\s+/g, " "), i = zoekNorm(t).indexOf(q);
+  if (i < 0) return "";
+  const van = Math.max(0, i - 30), tot = Math.min(t.length, i + q.length + 50);
+  return (van ? "…" : "") + zoekMark(t.slice(van, tot), q) + (tot < t.length ? "…" : "");
+}
+function zoekAlles(q) {
+  const groepen = [];
+  const vandaag = key(new Date());
+  const past = (velden) => velden.some(v => zoekNorm(v).includes(q));
+  // gezinsleden
+  const leden = state.leden.filter(m => past([m.naam, m.telefoon, m.email]));
+  if (leden.length) groepen.push(["Gezinsleden", leden.map(m => ({ k: "lid:" + m.id, icoon: avHtml(m, "xs"),
+    titel: zoekMark(m.naam, q), sub: [m.geboortedatum ? "jarig " + fmt(parse(m.geboortedatum), { day: "numeric", month: "long" }) : "", m.telefoon ? zoekMark(m.telefoon, q) : ""].filter(Boolean).join(" · ") }))]);
+  // afspraken en vakanties (afgeschermde afspraken van anderen: niet doorzoekbaar)
+  const evs = state.afspraken.filter(e => e.type !== "verjaardag" && !isBusy(e)
+    && past([e.titel, e.notitie, e.locatie, e.koppelingNaam, whoOf(e)]));
+  const opDatum = e => e.datum || "";
+  const komend = evs.filter(e => (e.einde || e.datum) >= vandaag || e.herhaling && e.herhaling !== "geen").sort((a, b) => opDatum(a).localeCompare(opDatum(b)) || (a.start || "").localeCompare(b.start || ""));
+  const voorbij = evs.filter(e => !komend.includes(e)).sort((a, b) => opDatum(b).localeCompare(opDatum(a)));
+  const evRij = e => ({ k: "ev:" + e.id, icoon: `<span class="zr-dot" style="--c:${colorOf(e)}"></span>`,
+    titel: zoekMark(e.titel || "(zonder titel)", q),
+    sub: [fmt(parse(e.datum), { weekday: "short", day: "numeric", month: "short", ...(e.datum.slice(0, 4) !== vandaag.slice(0, 4) ? { year: "numeric" } : {}) }) + (e.heleDag ? "" : e.start ? " " + e.start + (e.eind ? "–" + e.eind : "") : ""),
+      e.type === "vakantie" ? "vakantie" : "", e.locatie ? zoekMark(e.locatie, q) : "", e.leden?.length ? esc(whoOf(e)) : "",
+      !zoekNorm(e.titel).includes(q) && zoekNorm(e.notitie).includes(q) ? zoekStukje(e.notitie, q) : ""].filter(Boolean).join(" · "),
+    oud: !komend.includes(e) });
+  if (evs.length) groepen.push(["Afspraken", [...komend, ...voorbij].slice(0, 80).map(evRij), evs.length]);
+  // verjaardagen (losse en van gezinsleden)
+  const bd = [
+    ...state.afspraken.filter(e => e.type === "verjaardag" && e.datum && past([e.titel, e.notitie, whoOf(e)])).map(e => ({ e, k: "ev:" + e.id })),
+    ...state.leden.filter(m => m.geboortedatum && past([m.naam, "verjaardag", "jarig"]) && zoekNorm(m.naam).includes(q)).map(m => ({ e: { titel: m.naam, datum: m.geboortedatum }, k: "lid:" + m.id }))
+  ].map(x => ({ ...x, n: nextBirthday(x.e.datum, x.e.jaarOnbekend) })).sort((a, b) => a.n.days - b.n.days);
+  if (bd.length) groepen.push(["Verjaardagen", bd.slice(0, 80).map(({ e, k, n }) => ({ k, icoon: `<span class="zr-ic bd">${ic("cake")}</span>`,
+    titel: zoekMark(e.titel, q), sub: [fmt(n.date, { day: "numeric", month: "long" }), n.age !== null ? "wordt " + n.age : "", whenText(n.days)].filter(Boolean).join(" · ") })), bd.length]);
+  // taken
+  const tk = state.taken.filter(t => past([t.titel, t.notitie]));
+  if (tk.length) groepen.push(["Taken", tk.sort((a, b) => (a.klaar ? 1 : 0) - (b.klaar ? 1 : 0)).slice(0, 80).map(t => ({ k: "taak:" + t.id,
+    icoon: `<span class="zr-ic">${ic(t.klaar ? "check" : "circle")}</span>`, titel: zoekMark(t.titel, q), oud: t.klaar,
+    sub: [t.klaar ? "klaar" : "", t.datum ? fmt(parse(t.datum), { day: "numeric", month: "short" }) : "", (t.leden || []).map(lid).filter(Boolean).map(m => m.naam).join(", "),
+      !zoekNorm(t.titel).includes(q) && zoekNorm(t.notitie).includes(q) ? zoekStukje(t.notitie, q) : ""].filter(Boolean).join(" · ") })), tk.length]);
+  // boodschappen
+  const bs = state.boodschappen.filter(b => past([b.naam, b.merk, b.notitie, b.inhoud]));
+  if (bs.length) groepen.push(["Boodschappen", bs.slice(0, 80).map(b => ({ k: "item:" + b.id, icoon: `<span class="zr-ic">${ic("cart")}</span>`,
+    titel: zoekMark(b.naam, q), oud: b.klaar, sub: [b.klaar ? "in het mandje" : "", b.merk ? zoekMark(b.merk, q) : "", b.aantal > 1 ? b.aantal + "×" : ""].filter(Boolean).join(" · ") })), bs.length]);
+  // feestdagen (dit en volgend jaar)
+  const y = new Date().getFullYear();
+  const fd = [...holidaysOf(y, fdCfg()), ...holidaysOf(y + 1, fdCfg())].filter(h => !h.off && h.datum >= vandaag && zoekNorm(h.naam).includes(q));
+  if (fd.length) groepen.push(["Feestdagen", fd.slice(0, 10).map(h => ({ k: "dag:" + h.datum, icoon: `<span class="zr-ic fd">${ic("flag")}</span>`,
+    titel: zoekMark(h.naam, q), sub: fmt(parse(h.datum), { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }))]);
+  return groepen;
+}
+function renderZoek() {
+  const q = zoekNorm($("#zoekIn").value.trim());
+  const body = $("#zoekBody");
+  if (q.length < 2) { body.innerHTML = `<p class="zoek-leeg">Typ minstens twee letters. Je zoekt in afspraken, notities, locaties, verjaardagen, taken, boodschappen, gezinsleden en feestdagen.</p>`; return; }
+  const groepen = zoekAlles(q);
+  const totaal = groepen.reduce((n, g) => n + (g[2] ?? g[1].length), 0);
+  body.innerHTML = groepen.length ? `<p class="zoek-tel">${totaal} gevonden</p>` + groepen.map(([naam, rijen, n]) => `<section class="zoek-groep"><h3>${esc(naam)} <small>${n ?? rijen.length}</small></h3>
+    ${rijen.map(r => `<button type="button" class="zoek-rij ${r.oud ? "oud" : ""}" data-zr="${esc(r.k)}">${r.icoon}<span class="zr-tekst"><b>${r.titel}</b>${r.sub ? `<small>${r.sub}</small>` : ""}</span></button>`).join("")}</section>`).join("")
+    : `<p class="zoek-leeg">Niets gevonden voor "${esc($("#zoekIn").value.trim())}".</p>`;
+}
+function openZoek() {
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  $("#zoekDlg").showModal(); renderZoek();
+  setTimeout(() => { $("#zoekIn").focus(); $("#zoekIn").select(); }, 50);
+}
+$("#zoekBalk").onclick = openZoek;
+$("#zoekIn").addEventListener("input", renderZoek);
+$("#zoekBody").onclick = e => {
+  const b = e.target.closest("[data-zr]"); if (!b) return;
+  const [soort, id] = [b.dataset.zr.slice(0, b.dataset.zr.indexOf(":")), b.dataset.zr.slice(b.dataset.zr.indexOf(":") + 1)];
+  $("#zoekDlg").close();
+  const naar = (view, datum) => { state.view = view; if (datum) state.cursor = parse(datum); rememberUi(); render(); };
+  if (soort === "ev") {
+    const ev = state.afspraken.find(x => x.id === id); if (!ev) return;
+    if (ev.type !== "verjaardag") naar("dag", ev.datum);
+    openEvent(ev);
+  } else if (soort === "lid") { const m = lid(id); if (m) openMember(m); }
+  else if (soort === "taak") { naar("taken"); const t = state.taken.find(x => x.id === id); if (t) openTask(t); }
+  else if (soort === "item") { naar("boodschappen"); const it = state.boodschappen.find(x => x.id === id); if (it) openItem(it); }
+  else if (soort === "dag") naar("dag", id);
+};
