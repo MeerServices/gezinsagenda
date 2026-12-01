@@ -11,30 +11,34 @@ export const CHAPTERS = [
     "Tik op een hoofdstuk om het uit of in te klappen; bovenaan kun je alles in één keer uit- of inklappen. Tik bij een alinea om vanaf daar te laten voorlezen. Met de knoppen bovenin start of stop je het voorlezen en spring je naar het vorige of volgende hoofdstuk."
   ]],
   ["Inloggen", [
-    "Je kunt op drie manieren inloggen: met je e-mailadres en wachtwoord, met de knop Inloggen met Google, of met een inloglink die je per e-mail krijgt.",
+    "Je logt in met het e-mailadres en wachtwoord die je van de beheerder hebt gekregen, meestal via WhatsApp. Vul ze in en tik op Inloggen. Heb je een Gmail-adres, dan kun je ook tikken op Inloggen met Google.",
     "Met het oogje naast een wachtwoordveld zie je wat je typt. Tik nog een keer om het weer te verbergen.",
-    "Wachtwoord vergeten? Vul je e-mailadres in en tik op Wachtwoord vergeten. De mail komt van noreply op het adres van de gezinsagenda en belandt soms in de spam.",
-    "Een wachtwoord instellen of wijzigen doe je via Instellingen, Wachtwoord instellen. Firebase vraagt dan soms je huidige wachtwoord ter bevestiging. Heb je nog geen wachtwoord, laat je dan een bevestigingslink sturen."
+    "Wachtwoord vergeten? Vraag de beheerder om een nieuw wachtwoord; die kan het in de app wijzigen en via WhatsApp naar je sturen. Je kunt ook je e-mailadres invullen en tikken op Wachtwoord vergeten, maar die mail komt niet bij elk e-mailadres aan en belandt soms in de spam.",
+    "Je eigen wachtwoord wijzig je via Instellingen, Account, Wachtwoord instellen. Firebase vraagt dan je huidige wachtwoord ter bevestiging."
   ]],
   ["De overzichten", [
-    "Onderaan kies je Dag, Week, Maand of Jaar. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de titel om terug te gaan naar vandaag. In de dagweergave kies je bovenaan Tijdlijn, Uitgebreid of Compact. Uitgebreid toont elke afspraak met personen, locatie, notitie en foto's. Compact toont één regel per afspraak. In de tijdlijn kun je een afspraak verslepen: houd hem even vast en schuif hem omhoog naar eerder of omlaag naar later. Met de microfoon kun je ook verwijderen: zeg bijvoorbeeld verwijder tandarts morgen. De app noemt de afspraak en vraagt om je codewoord. Pas als je dat zegt, wordt de afspraak verwijderd. Het codewoord stel je in bij Instellingen, Stembediening.",
-    "Met de icoontjes links naast de pijltjes kies je hoe het overzicht eruitziet: het tijdlijn-icoon, het icoon met twee grote blokken voor Uitgebreid, en het icoon met dunne streepjes voor Compact. Bij Dag kies je Tijdlijn, Uitgebreid of Compact. Bij Week, Maand en Jaar kies je Uitgebreid of Compact. Week compact toont elke afspraak op één regel. Maand compact toont alleen gekleurde bolletjes; Maand uitgebreid toont de titels en daaronder een lijst per dag. Jaar uitgebreid toont onder de kalenders alles per maand.",
-    "In het dagoverzicht staan afspraken op een tijdlijn; een rode lijn geeft het huidige tijdstip aan. Afspraken die tegelijk vallen, staan naast elkaar.",
+    "Onderaan kies je Dag, Week, Maand of Jaar. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de datum tussen de pijltjes om terug te gaan naar vandaag.",
+    "Met de icoontjes links naast de pijltjes kies je hoe het overzicht eruitziet: het tijdlijn-icoon, het icoon met twee grote blokken voor Uitgebreid, en het icoon met dunne streepjes voor Compact. Bij Dag kies je Tijdlijn, Uitgebreid of Compact. Bij Week, Maand en Jaar kies je Uitgebreid of Compact.",
+    "Dag tijdlijn: de afspraken staan als blokken op de uren van de dag. Een rode lijn geeft het huidige tijdstip aan, en afspraken die tegelijk vallen staan naast elkaar. Je kunt een afspraak verslepen: houd hem even vast en schuif hem omhoog naar eerder of omlaag naar later.",
+    "Dag uitgebreid toont elke afspraak als kaart met personen, locatie, notitie en foto's. Dag compact toont één regel per afspraak. In alle drie zie je de locatie en kleine plaatjes van foto's en krabbels. Tik op de locatie om Google Maps te openen, of op een plaatje om het schermvullend te bekijken.",
+    "Week compact toont elke afspraak op één regel. Maand compact toont alleen gekleurde bolletjes; Maand uitgebreid toont de titels en daaronder een lijst per dag. Jaar uitgebreid toont onder de kalenders alles per maand.",
     "In het maand- en weekoverzicht tik je op een dag om die dag te openen. In het jaaroverzicht tik je op een maand. Gekleurde dagen in het jaaroverzicht hebben iets op de planning: roze is een verjaardag, oranje een vakantie, en een roze onderstreping een feestdag."
   ]],
   ["Gezinsleden", [
     "Bovenaan staat je eigen agenda met je naam en leeftijd. De andere gezinsleden staan ernaast als rondje met hun pasfoto of beginletter. Het eerste rondje met de poppetjes is Iedereen. Tik op een rondje om alleen de afspraken van die persoon en de gezinsafspraken te zien.",
-    "Achter Gezinsagenda bovenin staat de naam van jullie gezin. De beheerder vult die in onder Instellingen, Gezinsleden, bij Naam van het gezin.",
-    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto (met Foto maken direct via de camera, of Uit galerij; daarna zoom je in met twee vingers of de schuif en verschuif je de foto tot het juiste deel in de cirkel staat; met Achtergrond weg haal je de omgeving rond het hoofd weg en kies je een effen achtergrondkleur), verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Nieuwe gezinsleden voegt de beheerder toe onder Instellingen, Gezinsleden."
+    "Achter Gezinsagenda bovenin staat de naam van jullie gezin. De beheerder vult die in onder Instellingen, Gezinsleden en toegang, bij Naam van het gezin.",
+    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto, verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Nieuwe gezinsleden voegt de beheerder toe onder Instellingen, Gezinsleden en toegang.",
+    "Een pasfoto maak je met Foto maken direct via de camera, of je kiest er een met Uit galerij. Zoom daarna in met twee vingers of de schuif en verschuif de foto tot het juiste deel in de cirkel staat. Met Achtergrond weg haal je de omgeving rond het hoofd weg en kies je een effen achtergrondkleur."
   ]],
   ["Afspraken", [
     "Tik op de blauwe plusknop en kies Afspraak. Vul een titel en datum in, en een begin- en eindtijd, of vink Hele dag aan. Met t/m maak je een afspraak van meerdere dagen.",
     "Bij Herhalen kies je elke dag, elke week, om de week, elke maand of elk jaar, eventueel tot een bepaalde datum.",
-    "Bij Voor wie kies je de gezinsleden. Kies je niemand, dan is de afspraak voor het hele gezin.",
-    "Bij Wie mag dit zien kies je uit vier mogelijkheden. Hele gezin: iedereen ziet alles. Betrokkenen: alleen de personen die je bij Voor wie hebt gekozen zien alles, de rest ziet Bezet. Alleen bezet: de anderen zien alleen een gestreept blok met het tijdvak. Privé: alleen jij ziet de afspraak, voor de anderen staat er niets. Bij de laatste drie kun alleen jij de afspraak wijzigen. Afspraken uit Google Agenda, Outlook of Apple haal je binnen via Instellingen, Agenda importeren. Kies daar het geëxporteerde agendabestand, kies voor wie de afspraken zijn en wie ze mag zien. Afspraken die er al in staan worden overgeslagen, en een import kun je daar ook weer in één keer verwijderen.",
-    "Bij Locatie vul je een adres of plaats in. Met de knop Maps, of door op de locatie bij de afspraak te tikken, open je Google Maps met de route.",
-    "Bij de notitie kun je met Camera direct een foto maken, met Galerij een bestaande foto kiezen, of een krabbel maken. Met Krabbel opent een schermvullend tekenvel: kies een kleur en pendikte, maak een fout ongedaan met de terugpijl, en tik op Klaar. Op de afspraak zie je kleine plaatjes, ook in het dagoverzicht bij tijdlijn, uitgebreid en compact; tik erop om het schermvullend te bekijken. Bij meerdere plaatjes veeg je naar links of rechts.",
-    "Tik op een afspraak om hem te wijzigen of te verwijderen. Bij verwijderen vraagt de app altijd eerst: weet je het zeker?"
+    "Bij Voor wie kies je de gezinsleden. Kies je niemand, dan is de afspraak voor het hele gezin. Is een afspraak voor meerdere personen, dan staan hun rondjes en kleuren op de afspraak.",
+    "Bij Wie mag dit zien kies je uit vier mogelijkheden. Hele gezin: iedereen ziet alles. Betrokkenen: alleen de personen die je bij Voor wie hebt gekozen zien alles, de rest ziet Bezet. Alleen bezet: de anderen zien alleen een gestreept blok met het tijdvak. Privé: alleen jij ziet de afspraak, voor de anderen staat er niets. Bij de laatste drie kun alleen jij de afspraak wijzigen.",
+    "Bij Locatie vul je een adres of plaats in. De locatie staat daarna op de afspraak, in elk overzicht van de dag. Tik erop, of op de knop Maps in het formulier, om Google Maps met de route te openen.",
+    "Bij de notitie kun je met Camera direct een foto maken, met Galerij een bestaande foto kiezen, of met Krabbel iets tekenen. Krabbel opent een schermvullend tekenvel: kies een kleur en pendikte, maak een fout ongedaan met de terugpijl, en tik op Klaar. De foto's en krabbels staan daarna klein op de afspraak, ook in het dagoverzicht. Tik op een plaatje om het schermvullend te bekijken; bij meerdere plaatjes veeg je naar links of rechts.",
+    "Tik op een afspraak om hem te wijzigen of te verwijderen. Bij verwijderen vraagt de app altijd eerst: weet je het zeker?",
+    "Afspraken uit Google Agenda, Outlook of Apple haal je binnen via Instellingen, Agenda importeren. Kies daar het geëxporteerde agendabestand, kies voor wie de afspraken zijn en wie ze mag zien. Afspraken die er al in staan worden overgeslagen, en een import kun je daar ook weer in één keer verwijderen."
   ]],
   ["Verjaardagen", [
     "Vul bij een gezinslid de geboortedatum in; de verjaardag staat dan elk jaar automatisch in de agenda, met de leeftijd die diegene wordt.",
@@ -52,7 +56,7 @@ export const CHAPTERS = [
   ]],
   ["Gezinsleden en toegang", [
     "Alles over gezinsleden en hun toegang staat op één plek: Instellingen, Gezinsleden en toegang. Tik op een gezinslid om naam, pasfoto, verjaardag, e-mailadres, telefoonnummer en kleur te wijzigen. In de lijst zie je meteen of iemand een account heeft en met welke rol.",
-    "Als beheerder zie je bij een gezinslid met een e-mailadres het blok Account en rechten. Heeft iemand nog geen account, kies dan een wachtwoord of tik op Bedenk er een, kies de rol en tik op Account aanmaken. Er gaat geen e-mail uit: daarna stuur je de inloggegevens direct via WhatsApp door, in een nette tekst met de link, het e-mailadres, het wachtwoord en de stappen om in te loggen.",
+    "Als beheerder zie je bij een gezinslid met een e-mailadres het blok Account en rechten. Heeft iemand nog geen account, kies dan een wachtwoord of tik op Bedenk er een, kies de rol en tik op Account aanmaken. Dat geldt ook als er Uitgenodigd, maar nog geen account staat. Er gaat geen e-mail uit: daarna stuur je de inloggegevens direct via WhatsApp door, in een nette tekst met de link, het e-mailadres, het wachtwoord en de stappen om in te loggen.",
     "Er zijn drie rollen. Gezinslid: mag alles toevoegen en wijzigen. Alleen lezen: mag alles bekijken, maar niets toevoegen of wijzigen. Beheerder: mag daarnaast gezinsleden, accounts en feestdagen beheren. Een rol wijzig je in hetzelfde blok; met Toegang intrekken blokkeer je iemand weer.",
     "Accounts die niet bij een gezinslid horen, staan onderaan het blok. Met Ander account toevoegen maak je zo'n los account aan. Met het prullenbakje verwijder je zo'n account: de app vraagt eerst of je het zeker weet. Daarna kan die persoon de agenda niet meer openen.",
     "Wachtwoord vergeten? Als beheerder tik je bij het gezinslid op Wachtwoord wijzigen, of bij een los account op het sleuteltje. Kies een nieuw wachtwoord of tik op Bedenk er een, en tik op Opslaan. Daarna kun je het nieuwe wachtwoord meteen via WhatsApp doorsturen.",
@@ -61,8 +65,8 @@ export const CHAPTERS = [
   ]],
 
   ["Beheerder", [
-    "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag, het e-mailadres en het telefoonnummer van een gezinslid wijzigen, uitnodigen en toegang intrekken, en feestdagen aanpassen.",
-    "Andere gezinsleden kunnen wel de naam, kleur en pasfoto van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen en vakanties toevoegen. Onder Instellingen, Account staat of je beheerder bent."
+    "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag, het e-mailadres en het telefoonnummer van een gezinslid wijzigen, de naam van het gezin aanpassen, accounts aanmaken en verwijderen, rollen kiezen, wachtwoorden wijzigen en feestdagen aanpassen.",
+    "Andere gezinsleden kunnen wel de naam, kleur en pasfoto van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen, vakanties, taken en boodschappen toevoegen. Onder Instellingen, Account staat of je beheerder bent."
   ]],
   ["Taken", [
     "Tik onderaan op Taken. Typ bovenin een taak en tik op het plusje. Tik op het rondje als een taak klaar is.",
@@ -84,6 +88,7 @@ export const CHAPTERS = [
     "Bladeren: zeg vandaag, morgen, volgende week, vorige maand, dagoverzicht, weekoverzicht, maandoverzicht of jaaroverzicht. Zeg toon Sabine of toon iedereen om van tabblad te wisselen.",
     "Vragen: zeg wat staat er vandaag, wat staat er morgen, wat staat er deze week, wie is er binnenkort jarig, of wanneer is Jack jarig.",
     "Lijstjes: zeg zet melk en brood op de boodschappenlijst, wat staat er op de boodschappenlijst, taak stofzuigen voor Jack zaterdag, of welke taken.",
+    "Verwijderen: zeg bijvoorbeeld verwijder tandarts morgen. De app noemt de afspraak en vraagt om je codewoord; pas als je dat zegt, wordt hij verwijderd. Het codewoord stel je in bij Instellingen, Stembediening.",
     "Verder: uitleg, instellingen, opslaan en sluiten.",
     "Inspreken in tekstvelden: in elk tekstveld, zoals een titel, notitie, taak of boodschap, staat rechts een klein microfoontje. Tik erop en spreek; de tekst komt in het veld en wat er al stond blijft staan. Tik nog een keer om te stoppen.",
     "Op een iPhone werkt stembesturing in Safari; Siri moet dan aan staan. Op Android gebruikt de app de spraakherkenning van Google."

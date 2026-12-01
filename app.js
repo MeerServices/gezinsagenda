@@ -281,7 +281,7 @@ function compactHtml(o) {
   const icn = ev.type === "verjaardag" ? ic("cake", "mini-ic") : ev.type === "vakantie" ? ic("sun", "mini-ic") : ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(ev) ? visIc(ev, "mini-ic") : "";
   return `<button class="crow ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="ct">${t}</span><span class="cdot"></span><span class="cti">${icn}${esc(labelOf(o))}</span>
-    ${thumbsHtml(ev, 2)}<span class="cav">${l.map(m => avHtml(m, "xs")).join("")}</span></button>`;
+    ${ev.locatie && !isBusy(ev) ? `<span class="cloc" data-maps="${esc(ev.locatie)}">${ic("pin")}<span>${esc(ev.locatie)}</span></span>` : ""}${thumbsHtml(ev, 2)}<span class="cav">${l.map(m => avHtml(m, "xs")).join("")}</span></button>`;
 }
 
 function renderDay() {
@@ -337,7 +337,7 @@ function renderDay() {
     const thN = th ? Math.min(b.o.ev.bijlagen.length, b.cols > 1 ? 1 : 3) : 0;
     html += `<button class="block ${th ? "has-th" : ""} ${isBusy(b.o.ev) ? "busy" : ""} ${canDrag(b.o.ev) ? "drag" : ""} ${ledenOf(b.o.ev).length > 1 ? "multi" : ""}" data-h0="${h0}" data-dur="${b.e - b.s}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
       style="--c:${colorOf(b.o.ev)};${stripeOf(b.o.ev)}${thN ? `padding-right:${thN * (tsz + 3) + 8}px;` : ""}top:${top}px;height:${height}px;left:calc(${b.col * w}% + 3px);width:calc(${w}% - 6px)">
-      <b>${isPrivate(b.o.ev) ? visIc(b.o.ev, "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b><span class="btime">${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}</span><span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span>${th}</button>`;
+      <b>${isPrivate(b.o.ev) ? visIc(b.o.ev, "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b><span class="btime">${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}</span>${b.o.ev.locatie && !isBusy(b.o.ev) ? `<span class="bloc" data-maps="${esc(b.o.ev.locatie)}">${ic("pin")}${esc(b.o.ev.locatie)}</span>` : ""}<span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span>${th}</button>`;
   }
   const now = new Date();
   if (sameDay(now, d)) {

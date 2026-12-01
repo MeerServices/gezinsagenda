@@ -728,3 +728,11 @@ dialog.crop .viewer-bar .btn:not(.primary) { background: #2b313a; color: #fff; b
 .block .mthumbs { position: absolute; top: 3px; right: 4px; }
 .block .mthumbs .att-more { color: #fff; }
 .crow .mthumbs .att-thumb { width: 24px; height: 24px; }
+/* locatie in de dagweergave */
+.block .bloc { display: flex; align-items: center; gap: 3px; font-size: .74rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-underline-offset: 2px; }
+.block .bloc .ic { width: 12px; height: 12px; flex: none; }
+.crow .cloc { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 38%; flex: 0 1 auto; font-size: .76rem; color: var(--accent); font-weight: 600; }
+.crow .cloc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
+.crow .cloc .ic { width: 13px; height: 13px; color: #e5484d; flex: none; }
+.crow .cti { flex: 1 1 auto; min-width: 5em; }
+.crow .cloc { flex: 0 4 auto; max-width: 45%; }
