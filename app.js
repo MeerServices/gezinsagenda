@@ -3,6 +3,7 @@ import { BEHEERDERS } from "./firebase-config.js";
 import { ic, hydrateIcons } from "./icons.js";
 import { holidaysOf, DEFAULT as FD_DEFAULT } from "./holidays.js";
 import { VERSION_TEXT, BUILD } from "./version.js";
+import * as prijs from "./prices.js";
 import { openHelp, stopReading } from "./help.js";
 import { canListen, listen, stopListening, speak, stopSpeaking, parseWhen } from "./voice.js";
 import { key, parse, addDays, dim, sameDay, startOfWeek, toMin, pad, expand, ageOn } from "./dates.js";
@@ -91,15 +92,18 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem("ga-ui")) ||
 const state = {
   view: saved.view || "maand",
   dagModus: saved.dagModus || "tijdlijn",
+  modi: { week: "uitgebreid", maand: "uitgebreid", jaar: "uitgebreid", ...(saved.modi || {}) },
   tab: saved.tab || "alle",
   cursor: new Date(),
   leden: [],
   afspraken: [],
   toegang: [],
+  taken: [],
+  boodschappen: [],
   feestdagen: null,
   me: ""
 };
-const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus })); } catch { } };
+const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi })); } catch { } };
 
 const lid = id => state.leden.find(m => m.id === id);
 const sortedLeden = () => [...state.leden].sort((a, b) => (a.volgorde ?? 99) - (b.volgorde ?? 99) || a.naam.localeCompare(b.naam));
@@ -207,11 +211,24 @@ function render(keep = false) {
   renderTabs();
   document.querySelectorAll(".viewbar button").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
   const y = $("#view").scrollTop;
-  ({ dag: renderDay, week: renderWeek, maand: renderMonth, jaar: renderYear })[state.view]();
+  const lijst = state.view === "taken" || state.view === "boodschappen";
+  document.body.classList.toggle("lijst-view", lijst);
+  ({ dag: renderDay, week: renderWeek, maand: renderMonth, jaar: renderYear, taken: renderTaken, boodschappen: renderBoodschappen })[state.view]();
   if (keep) $("#view").scrollTop = y;
 }
 
 const DAG_MODI = [["tijdlijn", "Tijdlijn"], ["uitgebreid", "Uitgebreid"], ["compact", "Compact"]];
+/** Keuze Uitgebreid / Compact voor week, maand en jaar. */
+const modusSeg = v => `<div class="seg dayseg modseg">${[["uitgebreid", "Uitgebreid"], ["compact", "Compact"]].map(([k, t]) => `<button type="button" data-modus="${k}" class="${state.modi[v] === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+/** Lijst per dag (voor maand/jaar uitgebreid). */
+function dagLijst(map, from, to, kop) {
+  let out = "";
+  for (let d = new Date(from); d <= to; d = addDays(d, 1)) {
+    const list = map.get(key(d)) || []; if (!list.length) continue;
+    out += `<section class="wday ${sameDay(d, new Date()) ? "today" : ""}"><h3 data-day="${key(d)}"><span>${fmt(d, { weekday: "long", day: "numeric", month: kop ? "long" : "short" })}</span><span class="muted">›</span></h3>${list.map(compactHtml).join("")}</section>`;
+  }
+  return out;
+}
 const dagSeg = () => `<div class="seg dayseg" id="dagSeg">${DAG_MODI.map(([k, t]) => `<button type="button" data-dagmodus="${k}" class="${state.dagModus === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
 const startMin = o => (o.ev.type === "verjaardag" || o.ev.heleDag || (o.multi && !o.first)) ? -1 : toMin(o.ev.start);
 
@@ -315,12 +332,13 @@ function renderWeek() {
   $("#periodTitle").textContent = `Week ${isoWeek(s)} · ${s.getDate()}${sameMonth ? "" : " " + fmt(s, { month: "short" })} – ${fmt(e, { day: "numeric", month: "short" })}`;
   const map = expand(visibleEvents(), s, e);
   const today = new Date();
-  let html = `<div class="week">`;
+  const compact = state.modi.week === "compact";
+  let html = modusSeg("week") + `<div class="week ${compact ? "compact" : ""}">`;
   for (let i = 0; i < 7; i++) {
     const d = addDays(s, i), list = map.get(key(d)) || [];
     html += `<section class="wday ${sameDay(d, today) ? "today" : ""}">
       <h3 data-day="${key(d)}"><span>${fmt(d, { weekday: "long", day: "numeric", month: "short" })}</span><span class="muted">›</span></h3>
-      ${list.length ? list.map(itemHtml).join("") : `<div class="none">—</div>`}
+      ${list.length ? list.map(compact ? compactHtml : itemHtml).join("") : `<div class="none">—</div>`}
     </section>`;
   }
   $("#view").innerHTML = html + `</div>`;
@@ -337,16 +355,22 @@ function renderMonth() {
   const map = expand(visibleEvents(), gridStart, gridEnd);
   const today = new Date();
   const max = window.innerWidth >= 700 ? 4 : 3;
-  let html = `<div class="month">` + ["ma", "di", "wo", "do", "vr", "za", "zo"].map(d => `<div class="dow">${d}</div>`).join("");
+  const mCompact = state.modi.maand === "compact";
+  let html = modusSeg("maand") + `<div class="month ${mCompact ? "compact" : ""}">` + ["ma", "di", "wo", "do", "vr", "za", "zo"].map(d => `<div class="dow">${d}</div>`).join("");
   for (let i = 0; i < weeks * 7; i++) {
     const d = addDays(gridStart, i), list = map.get(key(d)) || [];
     html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${sameDay(d, today) ? "today" : ""}" data-day="${key(d)}">
       <span class="n">${d.getDate()}</span>
-      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${ledenOf(o.ev).length > 1 ? `<span class="bdots">${ledenOf(o.ev).map(m => `<i style="background:${m.kleur}"></i>`).join("")}</span>` : ""}${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : o.ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
-      ${list.length > max ? `<span class="more">+${list.length - max} meer</span>` : ""}
+      ${mCompact ? `<span class="mdots">${list.slice(0, 6).map(o => `<i style="background:${colorOf(o.ev)}"></i>`).join("")}${list.length > 6 ? "<b>+</b>" : ""}</span>` : list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${ledenOf(o.ev).length > 1 ? `<span class="bdots">${ledenOf(o.ev).map(m => `<i style="background:${m.kleur}"></i>`).join("")}</span>` : ""}${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : o.ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
+      ${!mCompact && list.length > max ? `<span class="more">+${list.length - max} meer</span>` : ""}
     </button>`;
   }
-  $("#view").innerHTML = html + `</div>`;
+  html += `</div>`;
+  if (!mCompact) {
+    const lijst = dagLijst(map, first, new Date(y, m, dim(y, m)));
+    html += `<div class="week month-list">${lijst || `<p class="empty">Niets gepland deze maand.</p>`}</div>`;
+  }
+  $("#view").innerHTML = html;
   if (!keepScroll) $("#view").scrollTop = 0;
 }
 
@@ -356,7 +380,8 @@ function renderYear() {
   const from = new Date(y, 0, 1), to = new Date(y, 11, 31);
   const map = expand(visibleEvents(), from, to);
   const today = new Date();
-  let html = `<div class="year">`;
+  const yUit = state.modi.jaar === "uitgebreid";
+  let html = modusSeg("jaar") + `<div class="year">`;
   for (let m = 0; m < 12; m++) {
     const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7;
     let cells = "";
@@ -377,7 +402,12 @@ function renderYear() {
   const bdays = [];
   for (const [k, list] of map) for (const o of list) if (o.ev.type === "verjaardag" && o.first) bdays.push({ k, o });
   bdays.sort((a, b) => a.k.localeCompare(b.k));
-  if (bdays.length) {
+  if (yUit) {
+    for (let m = 0; m < 12; m++) {
+      const lijst = dagLijst(map, new Date(y, m, 1), new Date(y, m, dim(y, m)));
+      if (lijst) html += `<h3 class="ymonth" data-month="${m}">${cap(fmt(new Date(y, m, 1), { month: "long" }))}</h3><div class="week">${lijst}</div>`;
+    }
+  } else if (bdays.length) {
     html += `<div class="bdlist"><h3>${ic("cake")}Verjaardagen in ${y}</h3>` +
       bdays.map(({ k, o }) => itemHtml({ ...o, start: parse(k) }).replace(`<span class="time">hele dag`, `<span class="time">${fmt(parse(k), { day: "numeric", month: "short" })}`)).join("") +
       `</div>`;
@@ -388,6 +418,7 @@ function renderYear() {
 
 // ------------------------------------------------------------ navigatie
 function move(dir) {
+  if (state.view === "taken" || state.view === "boodschappen") return;
   const c = state.cursor;
   state.cursor = {
     dag: () => addDays(c, dir),
@@ -470,6 +501,8 @@ $("#view").addEventListener("touchend", e => {
 // klikken in de weergave
 $("#view").addEventListener("click", e => {
   if (dragJustEnded) return;
+  const mo = e.target.closest("[data-modus]");
+  if (mo) { state.modi = { ...state.modi, [state.view]: mo.dataset.modus }; rememberUi(); return render(); }
   const dm = e.target.closest("[data-dagmodus]");
   if (dm) { state.dagModus = dm.dataset.dagmodus; rememberUi(); return render(); }
   const mp = e.target.closest("[data-maps]");
@@ -573,7 +606,12 @@ function openEvent(ev, dateKey, type) {
 // + knop: keuzemenu afspraak / verjaardag
 const fabMenu = $("#fabMenu");
 const toggleFab = open => { fabMenu.classList.toggle("hidden", !open); $("#addBtn").classList.toggle("open", open); };
-$("#addBtn").onclick = e => { e.stopPropagation(); toggleFab(fabMenu.classList.contains("hidden")); };
+$("#addBtn").onclick = e => {
+  e.stopPropagation();
+  if (state.view === "taken") return openTask(null);
+  if (state.view === "boodschappen") return $("#bsInput")?.focus();
+  toggleFab(fabMenu.classList.contains("hidden"));
+};
 fabMenu.onclick = e => {
   const b = e.target.closest("[data-new]"); if (!b) return;
   toggleFab(false); openEvent(null, null, b.dataset.new);
@@ -1114,6 +1152,244 @@ function openSketch() {
     });
   });
 }
+
+// ------------------------------------------------------------ takenlijst
+const HERH_DAGEN = { dagelijks: 1, wekelijks: 7, tweewekelijks: 14 };
+function nextDate(datum, herh) {
+  const t0 = new Date(new Date().toDateString());
+  let d = datum ? parse(datum) : t0;
+  do {
+    d = herh === "maandelijks" ? new Date(d.getFullYear(), d.getMonth() + 1, Math.min(parse(datum || key(t0)).getDate(), dim(d.getFullYear(), d.getMonth() + 1))) : addDays(d, HERH_DAGEN[herh] || 7);
+  } while (d < t0);
+  return key(d);
+}
+const voorMij = x => state.tab === "alle" || !x.leden?.length || x.leden.includes(state.tab);
+function taskHtml(t) {
+  const today = key(new Date());
+  const laat = !t.klaar && t.datum && t.datum < today;
+  const wanneer = t.datum ? (t.datum === today ? "vandaag" : t.datum === key(addDays(new Date(), 1)) ? "morgen" : fmt(parse(t.datum), { weekday: "short", day: "numeric", month: "short" })) : "";
+  return `<div class="task ${t.klaar ? "done" : ""} ${laat ? "late" : ""}" data-task="${esc(t.id)}">
+    <button type="button" class="check" data-done="${esc(t.id)}" aria-label="${t.klaar ? "Niet afgerond" : "Afvinken"}">${t.klaar ? ic("check") : ""}</button>
+    <span class="body"><b>${esc(t.titel)}</b>
+      <span class="who">${(t.leden || []).map(lid).filter(Boolean).map(m => `<span class="pchip" style="--c:${m.kleur}">${avHtml(m, "xs")}${esc(m.naam)}</span>`).join("")}
+      ${wanneer ? `<span class="when ${laat ? "soon" : ""}">${ic("clock", "mini-ic")} ${wanneer}</span>` : ""}
+      ${t.herhaling && t.herhaling !== "geen" ? ic("repeat", "mini-ic") : ""}
+      ${t.notitie ? `<span class="note">${esc(t.notitie)}</span>` : ""}</span></span>
+  </div>`;
+}
+function renderTaken() {
+  $("#periodTitle").textContent = "Taken";
+  const list = state.taken.filter(voorMij);
+  const open = list.filter(t => !t.klaar).sort((a, b) => (a.datum || "9999").localeCompare(b.datum || "9999") || (a.gemaakt || 0) - (b.gemaakt || 0));
+  const klaar = list.filter(t => t.klaar).sort((a, b) => (b.afgerond || 0) - (a.afgerond || 0));
+  $("#view").innerHTML = `<form id="taakForm" class="quick-add"><input id="taakInput" placeholder="Nieuwe taak, bijv. stofzuigen" maxlength="120" autocomplete="off"><button class="btn primary" aria-label="Toevoegen">${ic("plus")}</button></form>
+    <div class="tasks">${open.map(taskHtml).join("") || `<p class="empty">Geen open taken 🎉</p>`}</div>
+    ${klaar.length ? `<details class="fold done-fold"><summary>Afgerond (${klaar.length})</summary><div class="tasks">${klaar.map(taskHtml).join("")}</div>
+      <button type="button" id="clearDone" class="btn small">Afgeronde taken wissen</button></details>` : ""}`;
+  $("#taakForm").onsubmit = async e => {
+    e.preventDefault();
+    const titel = $("#taakInput").value.trim(); if (!titel) return;
+    $("#taakInput").value = "";
+    await store.saveTask({ titel, leden: state.tab !== "alle" ? [state.tab] : [], klaar: false, herhaling: "geen", gemaakt: Date.now(), door: state.me });
+    $("#taakInput").focus();
+  };
+  const cd = $("#clearDone");
+  if (cd) cd.onclick = async () => { if (await ask(`${klaar.length} afgeronde ${klaar.length === 1 ? "taak" : "taken"} wissen?`, { ok: "Wissen" })) for (const t of klaar) await store.deleteTask(t.id); };
+}
+async function toggleTask(id) {
+  const t = state.taken.find(x => x.id === id); if (!t) return;
+  if (!t.klaar && t.herhaling && t.herhaling !== "geen") {
+    const nd = nextDate(t.datum, t.herhaling);
+    await store.saveTask({ ...t, datum: nd, laatstGedaan: Date.now() });
+    return notify(`Goed zo! "${t.titel}" staat nu op ${fmt(parse(nd), { weekday: "long", day: "numeric", month: "long" })}.`);
+  }
+  await store.saveTask({ ...t, klaar: !t.klaar, afgerond: t.klaar ? null : Date.now() });
+}
+let editingTask = null, taskChosen = new Set();
+function renderTaskChips() {
+  $("#tLeden").innerHTML = sortedLeden().map(m => `<button type="button" class="chip ${taskChosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
+}
+$("#tLeden").onclick = e => { const b = e.target.closest("[data-id]"); if (!b) return; taskChosen.has(b.dataset.id) ? taskChosen.delete(b.dataset.id) : taskChosen.add(b.dataset.id); renderTaskChips(); };
+function openTask(t) {
+  editingTask = t || null;
+  $("#taskDlgTitle").textContent = t ? "Taak" : "Nieuwe taak";
+  $("#tTitel").value = t?.titel || ""; $("#tDatum").value = t?.datum || "";
+  $("#tHerhaling").value = t?.herhaling || "geen"; $("#tNotitie").value = t?.notitie || "";
+  taskChosen = new Set(t ? t.leden || [] : state.tab !== "alle" ? [state.tab] : []); renderTaskChips();
+  $("#deleteTaskBtn").classList.toggle("hidden", !t);
+  $("#taskDlg").showModal();
+  if (!t) setTimeout(() => $("#tTitel").focus(), 50);
+}
+$("#taskForm").onsubmit = async e => {
+  e.preventDefault();
+  const titel = $("#tTitel").value.trim(); if (!titel) return;
+  const herhaling = $("#tHerhaling").value;
+  let datum = $("#tDatum").value;
+  if (herhaling !== "geen" && !datum) datum = key(new Date());
+  try {
+    await store.saveTask({ ...(editingTask || { klaar: false, gemaakt: Date.now(), door: state.me }), titel, datum, herhaling, leden: [...taskChosen], notitie: $("#tNotitie").value.trim() });
+    $("#taskDlg").close();
+  } catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); }
+};
+$("#deleteTaskBtn").onclick = async () => {
+  if (!editingTask || !await ask(`Taak "${editingTask.titel}" verwijderen?`)) return;
+  await store.deleteTask(editingTask.id); $("#taskDlg").close();
+};
+
+// ------------------------------------------------------------ boodschappenlijst
+let prijsStatus = "";
+const euro = n => "€ " + n.toFixed(2).replace(".", ",");
+const historie = () => { try { return JSON.parse(localStorage.getItem("ga-bs-historie") || "[]"); } catch { return []; } };
+function onthoud(naam) {
+  const h = historie().filter(x => x.toLowerCase() !== naam.toLowerCase());
+  h.unshift(naam); try { localStorage.setItem("ga-bs-historie", JSON.stringify(h.slice(0, 200))); } catch { }
+}
+const zoekterm = b => [b.merk && !norm2(b.naam).includes(norm2(b.merk)) ? b.merk : "", b.naam].filter(Boolean).join(" ");
+const norm2 = t => prijs.norm(t);
+async function addBoodschap(b) {
+  const bestaand = state.boodschappen.find(x => !x.klaar && ((b.barcode && x.barcode === b.barcode) || norm2(x.naam) === norm2(b.naam)));
+  if (bestaand) return store.saveItem({ ...bestaand, aantal: (bestaand.aantal || 1) + 1 });
+  onthoud(b.naam);
+  return store.saveItem({ aantal: 1, klaar: false, gemaakt: Date.now(), door: state.me, merk: "", inhoud: "", foto: "", barcode: "", ...b });
+}
+function ensurePrices() {
+  if (prijs.pricesReady() || prijsStatus === "laden") return;
+  prijsStatus = "laden";
+  prijs.loadPrices().then(() => { prijsStatus = "klaar"; if (state.view === "boodschappen") render(true); if ($("#itemDlg").open) renderItemPrices(); })
+    .catch(() => { prijsStatus = "fout"; if (state.view === "boodschappen") render(true); });
+}
+function renderBoodschappen() {
+  $("#periodTitle").textContent = "Boodschappen";
+  ensurePrices();
+  const open = state.boodschappen.filter(b => !b.klaar).sort((a, b) => (a.gemaakt || 0) - (b.gemaakt || 0));
+  const klaar = state.boodschappen.filter(b => b.klaar);
+  const totals = {}; let gevonden = 0;
+  const rows = open.map(b => {
+    const m = prijs.pricesReady() ? prijs.matchItem(zoekterm(b), b.inhoud) : [];
+    const best = m[0];
+    if (m.length) gevonden++;
+    for (const x of m) { totals[x.winkel] ||= { naam: x.naam, som: 0, n: 0 }; totals[x.winkel].som += x.prijs * (b.aantal || 1); totals[x.winkel].n++; }
+    return `<div class="bs-item" data-item="${esc(b.id)}">
+      <button type="button" class="check" data-bsdone="${esc(b.id)}" aria-label="Afvinken"></button>
+      ${b.foto ? `<img class="bs-foto" src="${esc(b.foto)}" alt="">` : ""}
+      <span class="body"><b>${esc(b.naam)}</b><small class="muted">${[b.merk, b.inhoud].filter(Boolean).map(esc).join(" · ")}</small>
+        ${best ? `<small class="bs-best">${euro(best.prijs * (b.aantal || 1))} bij ${esc(best.naam)}${best.omgerekend ? " (omgerekend)" : ""}</small>` : prijs.pricesReady() ? `<small class="muted">geen prijs gevonden</small>` : ""}</span>
+      <span class="qty"><button type="button" data-qty="-1" data-id="${esc(b.id)}" aria-label="Minder">${ic("minus")}</button><b>${b.aantal || 1}</b><button type="button" data-qty="1" data-id="${esc(b.id)}" aria-label="Meer">${ic("plus")}</button></span>
+    </div>`;
+  }).join("");
+  const sums = Object.entries(totals).filter(([, t]) => t.n === gevonden && gevonden > 0).sort((a, b) => a[1].som - b[1].som);
+  const others = Object.entries(totals).filter(([, t]) => t.n !== gevonden).sort((a, b) => b[1].n - a[1].n || a[1].som - b[1].som);
+  const pd = prijs.pricesDate();
+  $("#view").innerHTML = `<form id="bsForm" class="quick-add"><input id="bsInput" list="bsHist" placeholder="Wat moet er gehaald worden?" maxlength="100" autocomplete="off">
+      <button type="button" id="bsScan" class="btn" aria-label="Barcode scannen">${ic("barcode")}</button><button class="btn primary" aria-label="Toevoegen">${ic("plus")}</button></form>
+    <datalist id="bsHist">${historie().map(h => `<option value="${esc(h)}">`).join("")}</datalist>
+    <div class="bs-list">${rows || `<p class="empty">De boodschappenlijst is leeg.</p>`}</div>
+    ${klaar.length ? `<details class="fold done-fold"><summary>In het mandje (${klaar.length})</summary><div class="bs-list">${klaar.map(b => `<div class="bs-item done" data-item="${esc(b.id)}"><button type="button" class="check" data-bsdone="${esc(b.id)}">${ic("check")}</button><span class="body"><b>${esc(b.naam)}</b></span><span class="qty"><b>${b.aantal || 1}</b></span></div>`).join("")}</div>
+      <button type="button" id="bsClear" class="btn small">Mandje leegmaken</button></details>` : ""}
+    <div class="bs-sum">
+      ${prijsStatus === "laden" ? `<p class="muted">Supermarktprijzen laden… (eenmalig ongeveer 10 MB)</p>` : prijsStatus === "fout" ? `<p class="muted">Prijzen konden niet worden geladen. Controleer je internet.</p>` : ""}
+      ${sums.length ? `<h3>${ic("cart")}Wat kost dit lijstje?</h3>${sums.map(([id, t], i) => `<div class="shop-row ${i === 0 ? "best" : ""}"><span class="dot" style="background:${prijs.WINKELS[id].kleur}"></span><b>${t.naam}</b><span>${euro(t.som)}</span>${i === 0 ? `<em>goedkoopst</em>` : ""}</div>`).join("")}` : ""}
+      ${others.length && gevonden ? `<details class="fold"><summary>Winkels met niet alles (${others.length})</summary>${others.map(([id, t]) => `<div class="shop-row"><span class="dot" style="background:${prijs.WINKELS[id].kleur}"></span><b>${t.naam}</b><span>${euro(t.som)}</span><em>${t.n} van ${gevonden}</em></div>`).join("")}</details>` : ""}
+      <details class="fold"><summary>Aanbiedingen bekijken</summary><div class="aanb">${Object.entries(prijs.WINKELS).map(([id, w]) => `<a class="btn small" href="${w.aanb}" target="_blank" rel="noopener"><span class="dot" style="background:${w.kleur}"></span>${w.naam}</a>`).join("")}</div></details>
+      ${pd ? `<small class="muted">Prijzen: Checkjebon.nl, bijgewerkt ${fmt(pd, { day: "numeric", month: "short" })}. Een schatting: controleer in de winkel.</small>` : ""}
+    </div>`;
+  $("#bsForm").onsubmit = async e => {
+    e.preventDefault();
+    const naam = $("#bsInput").value.trim(); if (!naam) return;
+    $("#bsInput").value = "";
+    await addBoodschap({ naam: cap(naam) });
+    $("#bsInput").focus();
+  };
+  $("#bsScan").onclick = openScan;
+  const bc = $("#bsClear");
+  if (bc) bc.onclick = async () => { if (await ask(`${klaar.length} ${klaar.length === 1 ? "product" : "producten"} uit het mandje verwijderen?`, { ok: "Leegmaken" })) for (const b of klaar) await store.deleteItem(b.id); };
+}
+
+// klikken in taken- en boodschappenlijst
+$("#view").addEventListener("click", async e => {
+  if (state.view !== "taken" && state.view !== "boodschappen") return;
+  const d = e.target.closest("[data-done]"); if (d) { e.stopPropagation(); return toggleTask(d.dataset.done); }
+  const bd = e.target.closest("[data-bsdone]");
+  if (bd) { const b = state.boodschappen.find(x => x.id === bd.dataset.bsdone); if (b) await store.saveItem({ ...b, klaar: !b.klaar }); return; }
+  const q = e.target.closest("[data-qty]");
+  if (q) {
+    const b = state.boodschappen.find(x => x.id === q.dataset.id); if (!b) return;
+    const n = (b.aantal || 1) + +q.dataset.qty;
+    if (n < 1) { if (await ask(`${b.naam} van de lijst halen?`)) await store.deleteItem(b.id); return; }
+    return store.saveItem({ ...b, aantal: Math.min(99, n) });
+  }
+  const t = e.target.closest("[data-task]"); if (t) return openTask(state.taken.find(x => x.id === t.dataset.task));
+  const it = e.target.closest("[data-item]"); if (it) return openItem(state.boodschappen.find(x => x.id === it.dataset.item));
+}, true);
+
+// product: prijzen per supermarkt
+let editingItem = null;
+function renderItemPrices() {
+  const naam = $("#iNaam").value.trim(), merk = $("#iMerk").value.trim();
+  const box = $("#iPrijzen");
+  if (!prijs.pricesReady()) { box.innerHTML = `<p class="muted">${prijsStatus === "fout" ? "Prijzen niet beschikbaar." : "Prijzen laden…"}</p>`; ensurePrices(); return; }
+  const m = prijs.matchItem(zoekterm({ naam, merk }), $("#iInhoud").value.trim());
+  box.innerHTML = m.length ? `<h3>Prijzen per supermarkt</h3>` + m.map((x, i) => `<a class="shop-row link ${i === 0 ? "best" : ""}" href="${esc(x.link)}" target="_blank" rel="noopener">
+      <span class="dot" style="background:${prijs.WINKELS[x.winkel].kleur}"></span><b>${x.naam}</b>
+      <span class="prod">${esc(x.product)}${x.inhoud ? ` <small>(${esc(x.inhoud)})</small>` : ""}${x.omgerekend ? ` <small>omgerekend van ${euro(x.stukprijs)}</small>` : ""}</span>
+      <span>${euro(x.prijs)}</span></a>`).join("") : `<p class="muted">Geen prijzen gevonden. Probeer een andere of preciezere naam.</p>`;
+}
+["#iNaam", "#iMerk", "#iInhoud"].forEach(s => $(s).addEventListener("input", () => { clearTimeout(renderItemPrices.t); renderItemPrices.t = setTimeout(renderItemPrices, 300); }));
+function openItem(b) {
+  editingItem = b;
+  $("#itemDlgTitle").textContent = b.naam;
+  $("#iNaam").value = b.naam; $("#iMerk").value = b.merk || ""; $("#iInhoud").value = b.inhoud || ""; $("#iAantal").value = b.aantal || 1;
+  $("#iFoto").classList.toggle("hidden", !b.foto); if (b.foto) $("#iFoto").src = b.foto;
+  renderItemPrices();
+  $("#itemDlg").showModal();
+}
+$("#itemForm").onsubmit = async e => {
+  e.preventDefault();
+  const naam = $("#iNaam").value.trim(); if (!naam || !editingItem) return;
+  await store.saveItem({ ...editingItem, naam, merk: $("#iMerk").value.trim(), inhoud: $("#iInhoud").value.trim(), aantal: Math.max(1, Math.min(99, +$("#iAantal").value || 1)) });
+  $("#itemDlg").close();
+};
+$("#deleteItemBtn").onclick = async () => {
+  if (!editingItem || !await ask(`${editingItem.naam} van de lijst halen?`)) return;
+  await store.deleteItem(editingItem.id); $("#itemDlg").close();
+};
+
+// barcode scannen
+let scanner = null;
+async function handleBarcode(code) {
+  $("#scanMsg").textContent = `Barcode ${code}: product opzoeken…`;
+  let info = null;
+  try { info = await prijs.lookupBarcode(code); } catch { }
+  $("#scanDlg").close();
+  if (!info || !info.naam) {
+    const id = await addBoodschap({ naam: "Product " + code, barcode: code });
+    await notify(`Barcode ${code} staat niet in Open Food Facts. Vul zelf de naam van het product in.`);
+    const b = state.boodschappen.find(x => x.id === id);
+    if (b) { openItem(b); $("#iNaam").select(); }
+    return;
+  }
+  await addBoodschap({ naam: info.naam, merk: info.merk, inhoud: info.inhoud, foto: info.foto, barcode: code });
+  notify(`${[info.merk, info.naam].filter(Boolean).join(" ")}${info.inhoud ? " (" + info.inhoud + ")" : ""} staat op de lijst.`);
+}
+async function openScan() {
+  $("#scanCode").value = "";
+  $("#scanMsg").textContent = "Richt de camera op de barcode";
+  $("#scanDlg").showModal();
+  try {
+    scanner = prijs.startScan($("#scanVideo"));
+    const code = await scanner.result;
+    if (code) handleBarcode(code);
+  } catch (err) {
+    $("#scanMsg").textContent = /NotAllowed|Permission/i.test(err.name + err.message) ? "Geen toegang tot de camera. Typ de barcode hieronder." : "Camera lukt niet. Typ de barcode hieronder.";
+  }
+}
+$("#scanDlg").addEventListener("close", () => { scanner?.stop(); scanner = null; });
+$("#scanManual").onsubmit = e => {
+  e.preventDefault();
+  const code = $("#scanCode").value.replace(/\D/g, "");
+  if (code.length < 8) return notify("Een barcode heeft 8 tot 14 cijfers.");
+  scanner?.stop(); handleBarcode(code);
+};
 // ------------------------------------------------------------ uitklapbare instellingen
 /** Maakt van elke <h3> in de instellingen een uitklapbaar blok (stand wordt onthouden). */
 function accordion(root) {
@@ -1250,6 +1526,29 @@ async function handleCommand(raw) {
     if (/iedereen|alle|gezin/.test(naam)) { state.tab = "alle"; rememberUi(); render(); return say("Iedereen."); }
     const mem = state.leden.find(x => x.naam.toLowerCase() === naam) || state.leden.find(x => naam.includes(x.naam.toLowerCase()));
     if (mem) { state.tab = mem.id; rememberUi(); render(); return say(`De agenda van ${mem.naam}.`); }
+  }
+
+  // boodschappen en taken
+  if ((m = tt.match(/^(?:zet |voeg )?(.+?) (?:op|aan|bij|toe aan) (?:de |het )?boodschappen(?:lijst|lijstje)?(?: toe)?$/)) || (m = tt.match(/^boodschappen(?:lijst)?:? (.+)$/))) {
+    const dingen = m[1].split(/,| en /).map(x => x.trim()).filter(Boolean);
+    for (const d of dingen) await addBoodschap({ naam: cap(d) });
+    return say(`${dingen.map(cap).join(", ")} op de boodschappenlijst gezet.`);
+  }
+  if (/wat (staat er|moet ik|moeten we) (op de boodschappenlijst|halen|kopen)|^boodschappenlijst$|^boodschappen$/.test(tt)) {
+    const open = state.boodschappen.filter(x => !x.klaar);
+    go("boodschappen");
+    return say(open.length ? `Op de lijst: ${open.map(x => (x.aantal > 1 ? x.aantal + " " : "") + x.naam).join(", ")}.` : "De boodschappenlijst is leeg.");
+  }
+  if (/^(welke taken|wat moet ik nog doen|wat zijn mijn taken|takenlijst|taken)$/.test(tt)) {
+    const open = state.taken.filter(x => !x.klaar && voorMij(x));
+    go("taken");
+    return say(open.length ? `Open taken: ${open.map(x => x.titel).join(", ")}.` : "Er staan geen open taken.");
+  }
+  if ((m = tt.match(/^(?:nieuwe )?taak:? (.+)$/))) {
+    const w = parseWhen(m[1]); const ms2 = membersIn(" " + m[1] + " ");
+    const titel = cap(stripNames(w.rest, ms2)); if (!titel) return say("Welke taak? Zeg bijvoorbeeld: taak stofzuigen voor Jack zaterdag.");
+    await store.saveTask({ titel, datum: w.datum || "", herhaling: "geen", leden: ms2.map(x => x.id), klaar: false, gemaakt: Date.now(), door: state.me });
+    return say(`Taak ${titel}${ms2.length ? " voor " + ms2.map(x => x.naam).join(" en ") : ""}${w.datum ? " op " + fmt(parse(w.datum), { weekday: "long", day: "numeric", month: "long" }) : ""} toegevoegd.`);
   }
 
   // toevoegen
@@ -1415,7 +1714,7 @@ $("#pwForm").onsubmit = async e => {
   }
 };
 
-store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.feestdagen = d.feestdagen || null; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
+store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.taken = d.taken || []; state.boodschappen = d.boodschappen || []; state.feestdagen = d.feestdagen || null; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
 
 const setSync = (s, msg) => {
   $("#syncDot").className = "sync " + (s || "");

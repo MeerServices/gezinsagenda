@@ -18,6 +18,7 @@ export const CHAPTERS = [
   ]],
   ["De overzichten", [
     "Onderaan kies je Dag, Week, Maand of Jaar. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de titel om terug te gaan naar vandaag. In de dagweergave kies je bovenaan Tijdlijn, Uitgebreid of Compact. Uitgebreid toont elke afspraak met personen, locatie, notitie en foto's. Compact toont één regel per afspraak. In de tijdlijn kun je een afspraak verslepen: houd hem even vast en schuif hem omhoog naar eerder of omlaag naar later. Met de microfoon kun je ook verwijderen: zeg bijvoorbeeld verwijder tandarts morgen. De app noemt de afspraak en vraagt om je codewoord. Pas als je dat zegt, wordt de afspraak verwijderd. Het codewoord stel je in bij Instellingen, Stembediening.",
+    "Bovenin elk overzicht kies je hoe het eruitziet. Bij Week, Maand en Jaar kies je Uitgebreid of Compact. Week compact toont elke afspraak op één regel. Maand compact toont alleen gekleurde bolletjes; Maand uitgebreid toont de titels en daaronder een lijst per dag. Jaar uitgebreid toont onder de kalenders alles per maand.",
     "In het dagoverzicht staan afspraken op een tijdlijn; een rode lijn geeft het huidige tijdstip aan. Afspraken die tegelijk vallen, staan naast elkaar.",
     "In het maand- en weekoverzicht tik je op een dag om die dag te openen. In het jaaroverzicht tik je op een maand. Gekleurde dagen in het jaaroverzicht hebben iets op de planning: roze is een verjaardag, oranje een vakantie, en een roze onderstreping een feestdag."
   ]],
@@ -58,12 +59,25 @@ export const CHAPTERS = [
     "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag, het e-mailadres en het telefoonnummer van een gezinslid wijzigen, uitnodigen en toegang intrekken, en feestdagen aanpassen.",
     "Andere gezinsleden kunnen wel de naam, kleur en pasfoto van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen en vakanties toevoegen. Onder Instellingen, Account staat of je beheerder bent."
   ]],
+  ["Taken", [
+    "Tik onderaan op Taken. Typ bovenin een taak en tik op het plusje. Tik op het rondje als een taak klaar is.",
+    "Tik op een taak om hem voor iemand te maken, een datum te geven of te laten herhalen, bijvoorbeeld elke week. Vink je een herhalende taak af, dan schuift hij door naar de volgende keer.",
+    "Taken waarvan de datum voorbij is, worden rood. Kies je bovenin een gezinslid, dan zie je alleen diens taken en de taken voor iedereen. Afgeronde taken staan onderaan onder Afgerond; daar kun je ze ook in één keer wissen."
+  ]],
+  ["Boodschappen", [
+    "Tik onderaan op Boodschappen. Typ wat er gehaald moet worden; tijdens het typen stelt de app voor wat je eerder op de lijst had. Met plus en min pas je het aantal aan.",
+    "Met de barcodeknop scan je een product met de camera. De app zoekt naam, merk, inhoud en foto op in Open Food Facts. Lukt de camera niet, typ dan de cijfers van de barcode in.",
+    "Bij elk product staat de laagste prijs en bij welke supermarkt. Onderaan zie je wat het hele lijstje kost bij elke supermarkt, de goedkoopste bovenaan. Tik op een product voor de prijzen bij alle supermarkten, met een link naar hun webwinkel.",
+    "De prijzen komen uit de open gegevens van Checkjebon.nl en worden eens per drie dagen opgehaald. Het is een schatting: bij algemene woorden kan de app een ander product kiezen. Met een merk, inhoud of gescande barcode wordt het preciezer. Aanbiedingen staan er niet in; onder Aanbiedingen bekijken open je de folder van elke supermarkt.",
+    "Vink af wat in je mandje ligt. Onder In het mandje staat alles wat je al hebt; met Mandje leegmaken haal je het van de lijst."
+  ]],
   ["Stembesturing", [
     "Tik bovenin op de microfoon en spreek je opdracht in. De app voert hem uit en antwoordt hardop.",
     "Afspraak maken: zeg bijvoorbeeld afspraak tandarts morgen om 10 uur, of zwemles voor Jack woensdag om half 4. Het formulier opent ingevuld; controleer het en zeg opslaan of tik op Opslaan.",
     "Verjaardag of vakantie: zeg verjaardag van oma 12 maart 1948, of vakantie naar Frankrijk van 19 tot 26 december.",
     "Bladeren: zeg vandaag, morgen, volgende week, vorige maand, dagoverzicht, weekoverzicht, maandoverzicht of jaaroverzicht. Zeg toon Sabine of toon iedereen om van tabblad te wisselen.",
     "Vragen: zeg wat staat er vandaag, wat staat er morgen, wat staat er deze week, wie is er binnenkort jarig, of wanneer is Jack jarig.",
+    "Lijstjes: zeg zet melk en brood op de boodschappenlijst, wat staat er op de boodschappenlijst, taak stofzuigen voor Jack zaterdag, of welke taken.",
     "Verder: uitleg, instellingen, opslaan en sluiten.",
     "Op een iPhone werkt stembesturing in Safari; Siri moet dan aan staan. Op Android gebruikt de app de spraakherkenning van Google."
   ]],

@@ -6,7 +6,7 @@ export const isDemo = !firebaseConfig.apiKey || firebaseConfig.apiKey === "VUL-I
 const APP_URL = () => location.origin + location.pathname;
 const LINK_MAIL = "ga-link-email";
 
-let data = { leden: [], afspraken: [], toegang: [] };
+let data = { leden: [], afspraken: [], toegang: [], taken: [], boodschappen: [] };
 let raw = { afspraken: [], prive: [], gedeeld: [] };   // Firestore-ruwe data; afspraken worden samengevoegd met afgeschermde details
 let me = "";
 const PRIV_FIELDS = ["titel", "notitie"];
@@ -45,7 +45,7 @@ export const normEmail = e => String(e || "").trim().toLowerCase();
 const LS = "ga-gezinsagenda-demo";
 function demoLoad() {
   try { data = { ...data, ...JSON.parse(localStorage.getItem(LS)) }; } catch { /* leeg */ }
-  data.toegang ||= [];
+  data.toegang ||= []; data.taken ||= []; data.boodschappen ||= [];
   if (!data.leden.length) {
     data.leden = [
       { id: uid(), naam: "Papa", kleur: "#2f6fb5", geboortedatum: "" },
@@ -88,6 +88,7 @@ function fbSubscribe(onStatus) {
   me = normEmail(fb.auth.currentUser?.email);
   const sources = [
     ["leden", col("leden")], ["afspraken", col("afspraken")], ["toegang", col("toegang")],
+    ["taken", col("taken")], ["boodschappen", col("boodschappen")],
     ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))],
     ["gedeeld", fb.fs.query(col("prive"), fb.fs.where("lezers", "array-contains", me))]
   ];
@@ -132,7 +133,7 @@ export async function start(onAuth, onStatus) {
   }
   fb.au.onAuthStateChanged(fb.auth, user => {
     if (user) fbSubscribe(onStatus);
-    else { unsubs.forEach(u => u()); unsubs = []; raw = { afspraken: [], prive: [], gedeeld: [] }; data = { leden: [], afspraken: [], toegang: [] }; emit(); }
+    else { unsubs.forEach(u => u()); unsubs = []; raw = { afspraken: [], prive: [], gedeeld: [] }; data = { leden: [], afspraken: [], toegang: [], taken: [], boodschappen: [] }; emit(); }
     onAuth(user, { viaLink });
     viaLink = false;
   });
@@ -284,3 +285,7 @@ export async function saveFeestdagen(cfg) {
 }
 export const saveMember = m => save("leden", m);
 export const deleteMember = id => remove("leden", id);
+export const saveTask = t => save("taken", t);
+export const deleteTask = id => remove("taken", id);
+export const saveItem = b => save("boodschappen", b);
+export const deleteItem = id => remove("boodschappen", id);

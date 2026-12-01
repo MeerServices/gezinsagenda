@@ -74,6 +74,8 @@
     <button data-view="week">Week</button>
     <button data-view="maand">Maand</button>
     <button data-view="jaar">Jaar</button>
+    <button data-view="taken"><i data-ic="check"></i>Taken</button>
+    <button data-view="boodschappen" aria-label="Boodschappen"><i data-ic="cart"></i>Winkel</button>
   </footer>
 </div>
 
@@ -322,6 +324,79 @@
     <button type="button" id="skDone" class="btn small primary">Klaar</button>
   </div>
   <canvas id="skCanvas"></canvas>
+</dialog>
+
+<!-- Taak -->
+<dialog id="taskDlg" class="sheet">
+  <form id="taskForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="taskDlgTitle">Taak</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
+    </div>
+    <label>Wat moet er gebeuren?<input id="tTitel" required maxlength="120"></label>
+    <div class="row">
+      <label>Klaar op (optioneel)<input type="date" id="tDatum"></label>
+      <label>Herhalen
+        <select id="tHerhaling">
+          <option value="geen">Niet</option>
+          <option value="dagelijks">Elke dag</option>
+          <option value="wekelijks">Elke week</option>
+          <option value="tweewekelijks">Om de week</option>
+          <option value="maandelijks">Elke maand</option>
+        </select>
+      </label>
+    </div>
+    <fieldset>
+      <legend>Voor wie?</legend>
+      <div id="tLeden" class="chips"></div>
+      <small class="hint">Niemand gekozen = iedereen</small>
+    </fieldset>
+    <label>Notitie<textarea id="tNotitie" rows="2" maxlength="500"></textarea></label>
+    <div class="sheet-actions">
+      <button type="button" id="deleteTaskBtn" class="btn danger hidden">Verwijderen</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Boodschap: prijzen per supermarkt -->
+<dialog id="itemDlg" class="sheet">
+  <form id="itemForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="itemDlgTitle">Product</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
+    </div>
+    <div class="item-top"><img id="iFoto" alt="" class="hidden"><div class="row" style="flex:1">
+      <label>Product<input id="iNaam" required maxlength="100"></label>
+      <label>Aantal<input type="number" id="iAantal" min="1" max="99" value="1"></label>
+    </div></div>
+    <div class="row">
+      <label>Merk (optioneel)<input id="iMerk" maxlength="60"></label>
+      <label>Inhoud (optioneel)<input id="iInhoud" maxlength="30" placeholder="bijv. 1 l of 500 g"></label>
+    </div>
+    <div id="iPrijzen" class="prijslijst"></div>
+    <div class="sheet-actions">
+      <button type="button" id="deleteItemBtn" class="btn danger">Verwijderen</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Barcode scannen -->
+<dialog id="scanDlg" class="viewer scan">
+  <div class="viewer-bar">
+    <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
+    <span id="scanMsg">Richt de camera op de barcode</span>
+  </div>
+  <video id="scanVideo" playsinline muted></video>
+  <form id="scanManual" class="scan-manual">
+    <input id="scanCode" inputmode="numeric" pattern="[0-9]*" maxlength="14" placeholder="Of typ de cijfers van de barcode" aria-label="Barcode">
+    <button type="submit" class="btn">Zoek</button>
+  </form>
 </dialog>
 
 <!-- Bevestigen / melding -->
