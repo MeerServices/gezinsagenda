@@ -21,3 +21,8 @@ export const firebaseConfig = {
 
 // Naam van jullie gezin in de database. Mag je zo laten.
 export const GEZIN_ID = "ons-gezin";
+
+// Beheerder(s): alleen zij mogen gezinsleden toevoegen/verwijderen, verjaardagen en
+// e-mailadressen van gezinsleden wijzigen, uitnodigen en feestdagen aanpassen.
+// Staat ook in firestore.rules (functie admin()).
+export const BEHEERDERS = ["meersamsung@gmail.com"];

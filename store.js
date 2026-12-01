@@ -14,7 +14,7 @@ function mergePrivate() {
   const p = new Map(raw.prive.map(x => [x.id, x]));
   data = { ...data, afspraken: raw.afspraken.map(e => {
     const d = p.get(e.id);
-    return d ? { ...e, titel: d.titel ?? e.titel, notitie: d.notitie ?? "", _eigen: true } : e;
+    return d ? { ...e, titel: d.titel ?? e.titel, notitie: d.notitie ?? "", bijlagen: d.bijlagen || [], locatie: d.locatie || "", _eigen: true } : e;
   }) };
 }
 let listeners = [];
@@ -221,10 +221,10 @@ export async function saveEvent(ev) {
     if (!isDemo && _eigen) await fb.fs.deleteDoc(fb.fs.doc(col("prive"), id)).catch(() => { });
     return id;
   }
-  const pub = { ...e, titel: "Bezet", notitie: "" };
+  const pub = { ...e, titel: "Bezet", notitie: "", bijlagen: [], locatie: "" };
   const id = await save("afspraken", pub);
   await fb.fs.setDoc(fb.fs.doc(col("prive"), id), {
-    titel: e.titel, notitie: e.notitie || "", eigenaar: e.eigenaar
+    titel: e.titel, notitie: e.notitie || "", bijlagen: e.bijlagen || [], locatie: e.locatie || "", eigenaar: e.eigenaar
   });
   return id;
 }

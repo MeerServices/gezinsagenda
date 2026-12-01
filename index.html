@@ -125,6 +125,13 @@
       </fieldset>
     </div>
 
+    <div class="no-bday loc-field">
+      <label for="fLocatie">Locatie</label>
+      <div class="loc-row">
+        <input id="fLocatie" maxlength="200" placeholder="Adres of plaats" autocomplete="street-address">
+        <a id="fMaps" class="btn small" target="_blank" rel="noopener"><i data-ic="pin"></i>Maps</a>
+      </div>
+    </div>
     <fieldset>
       <legend id="ledenLegend">Voor wie?</legend>
       <div id="fLeden" class="chips"></div>
@@ -132,6 +139,13 @@
     </fieldset>
 
     <label>Notitie<textarea id="fNotitie" rows="2" maxlength="500"></textarea></label>
+    <div class="att-row">
+      <div id="fBijlagen" class="att-list"></div>
+      <div class="att-btns">
+        <label class="btn small"><i data-ic="camera"></i>Foto<input type="file" id="fFotoIn" accept="image/*" hidden></label>
+        <button type="button" id="fKrabbelBtn" class="btn small"><i data-ic="pen"></i>Krabbel</button>
+      </div>
+    </div>
 
     <div class="sheet-actions">
       <button type="button" id="deleteEventBtn" class="btn danger hidden">Verwijderen</button>
@@ -158,11 +172,13 @@
     </div>
     <label>Naam<input id="mNaam" required maxlength="30"></label>
     <label>Verjaardag (optioneel)<input type="date" id="mGeboorte"></label>
+    <small id="mAdminNote" class="hint hidden">Verjaardag en e-mailadres kan alleen de beheerder wijzigen.</small>
     <label>E-mailadres (voor toegang tot de app)<input type="email" id="mEmail" autocomplete="off" placeholder="naam@voorbeeld.nl"></label>
     <div id="mInvite" class="invite-box hidden">
       <div class="invite-status"><span id="mInviteIcon"></span><span id="mInviteText"></span></div>
       <div class="invite-actions">
         <button type="button" id="inviteBtn" class="btn primary small"><i data-ic="send"></i><span>Uitnodigen</span></button>
+        <button type="button" id="shareInviteBtn" class="btn small hidden"><i data-ic="share"></i>Zelf delen (WhatsApp)</button>
         <button type="button" id="revokeBtn" class="btn small hidden">Toegang intrekken</button>
       </div>
     </div>
@@ -193,7 +209,9 @@
   <p class="muted small">Familie, vrienden en anderen die geen tabblad hebben.</p>
   <ul id="bdayList" class="list"></ul>
   <button id="addBdayBtn" class="btn"><i data-ic="plus"></i>Verjaardag toevoegen</button>
-  <h3><i data-ic="flag"></i>Feestdagen <span id="fdYear"></span></h3>
+  <h3 class="fd-head"><i data-ic="flag"></i>Feestdagen
+    <span class="fd-nav"><button type="button" id="fdPrev" class="icon-btn" aria-label="Vorig jaar"><i data-ic="prev"></i></button><b id="fdYear"></b><button type="button" id="fdNext" class="icon-btn" aria-label="Volgend jaar"><i data-ic="next"></i></button></span></h3>
+  <p class="muted small">Worden elk jaar automatisch berekend. Blader met de pijltjes door de jaren.</p>
   <ul id="fdList" class="list fd-list"></ul>
   <form id="fdForm" class="fd-form">
     <input id="fdNaam" maxlength="60" placeholder="Eigen feestdag, bijv. Moederdag" aria-label="Naam feestdag">
@@ -207,12 +225,48 @@
   <button id="addVacBtn" class="btn"><i data-ic="plus"></i>Vakantie toevoegen</button>
   <h3><i data-ic="user"></i>Account</h3>
   <p id="accountInfo" class="muted"></p>
+  <p id="adminInfo" class="muted small"></p>
   <button id="pwBtn" class="btn"><i data-ic="key"></i>Wachtwoord instellen</button>
   <small class="version-text muted" data-version></small>
   <div class="sheet-actions">
     <button id="logoutBtn" class="btn"><i data-ic="logout"></i>Uitloggen</button>
     <span class="spacer"></span>
     <button class="btn primary" data-close>Klaar</button>
+  </div>
+</dialog>
+
+<!-- Bijlage bekijken (schermvullend) -->
+<dialog id="viewDlg" class="viewer">
+  <div class="viewer-bar">
+    <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
+    <span id="viewCount"></span>
+    <button type="button" id="viewDel" class="btn small danger hidden">Verwijderen</button>
+  </div>
+  <img id="viewImg" alt="Bijlage">
+  <button type="button" id="viewPrev" class="viewer-nav left" aria-label="Vorige"><i data-ic="prev"></i></button>
+  <button type="button" id="viewNext" class="viewer-nav right" aria-label="Volgende"><i data-ic="next"></i></button>
+</dialog>
+
+<!-- Krabbel tekenen (schermvullend) -->
+<dialog id="sketchDlg" class="sketch">
+  <div class="sketch-bar">
+    <button type="button" id="skCancel" class="btn small">Annuleren</button>
+    <div class="sk-colors" id="skColors"></div>
+    <button type="button" id="skSize" class="icon-btn" aria-label="Pendikte"><span class="sk-dot"></span></button>
+    <button type="button" id="skUndo" class="icon-btn" aria-label="Ongedaan maken"><i data-ic="undo"></i></button>
+    <button type="button" id="skClear" class="icon-btn" aria-label="Wissen"><i data-ic="trash"></i></button>
+    <button type="button" id="skDone" class="btn small primary">Klaar</button>
+  </div>
+  <canvas id="skCanvas"></canvas>
+</dialog>
+
+<!-- Bevestigen / melding -->
+<dialog id="askDlg" class="sheet ask">
+  <p id="askMsg"></p>
+  <div class="sheet-actions">
+    <span class="spacer"></span>
+    <button type="button" id="askNo" class="btn">Annuleren</button>
+    <button type="button" id="askYes" class="btn danger-fill">Verwijderen</button>
   </div>
 </dialog>
 

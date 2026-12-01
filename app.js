@@ -1,4 +1,5 @@
 import * as store from "./store.js";
+import { BEHEERDERS } from "./firebase-config.js";
 import { ic, hydrateIcons } from "./icons.js";
 import { holidaysOf, DEFAULT as FD_DEFAULT } from "./holidays.js";
 import { VERSION_TEXT } from "./version.js";
@@ -60,6 +61,30 @@ function isoWeek(d) {
   return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
 }
 
+
+// ------------------------------------------------------------ eigen vensters i.p.v. confirm()/alert()
+/** Vraagt "Weet je het zeker?"; resolve true bij ja. */
+function ask(msg, { ok = "Verwijderen", danger = true, cancel = "Annuleren" } = {}) {
+  return new Promise(res => {
+    const d = $("#askDlg");
+    $("#askMsg").textContent = danger ? `${msg}\n\nWeet je het zeker?` : msg;
+    $("#askYes").textContent = ok;
+    $("#askYes").className = "btn " + (danger ? "danger-fill" : "primary");
+    $("#askNo").textContent = cancel;
+    $("#askNo").classList.toggle("hidden", cancel === null);
+    const done = v => { d.close(); res(v); };
+    $("#askYes").onclick = () => done(true);
+    $("#askNo").onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+    setTimeout(() => $("#askNo").focus(), 50);
+  });
+}
+/** Melding met één OK-knop. */
+const notify = msg => ask(msg, { ok: "OK", danger: false, cancel: null });
+/** Beheerder mag gezinsleden, hun verjaardag/e-mail, uitnodigingen en feestdagen beheren. */
+const isAdmin = () => store.isDemo || (BEHEERDERS || []).map(store.normEmail).includes(state.me);
+const ADMIN_MSG = "Alleen de beheerder kan dit wijzigen.";
 // ------------------------------------------------------------ status
 const saved = (() => { try { return JSON.parse(localStorage.getItem("ga-ui")) || {}; } catch { return {}; } })();
 const state = {
@@ -144,7 +169,7 @@ function itemHtml(o) {
   return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ev.type === "feestdag" ? "hol" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)};${stripeOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
     <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? ic("lock", "lock-ic") : ""}${esc(labelOf(o))}</span>
-    <span class="who">${whoHtml(ev)}${ev.notitie ? `<span class="note">${esc(ev.notitie)}</span>` : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? ic("repeat", "mini-ic") : ""}</span></span>
+    <span class="who">${whoHtml(ev)}${ev.notitie ? `<span class="note">${esc(ev.notitie)}</span>` : ""}${ev.locatie && !isBusy(ev) ? `<span class="loc" data-maps="${esc(ev.locatie)}">${ic("pin")}${esc(ev.locatie)}</span>` : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? ic("repeat", "mini-ic") : ""}</span>${ev.bijlagen?.length && !isBusy(ev) ? `<span class="atts">${ev.bijlagen.slice(0, 4).map((b, i) => `<span class="att-thumb" data-att="${esc(ev.id)}" data-i="${i}" style="background-image:url('${b.data}')"></span>`).join("")}</span>` : ""}</span>
   </button>`;
 }
 
@@ -156,7 +181,7 @@ function renderTabs() {
     <button class="tab ${state.tab === t.id ? "on" : ""}" style="--tabc:${t.kleur}" data-tab="${esc(t.id)}" role="tab">
       ${t.id === "alle" ? ic("users") : avHtml(t)}${esc(t.naam)}
       ${ageNow(t.geboortedatum) !== null ? `<span class="age">${ageNow(t.geboortedatum)}</span>` : ""}
-    </button>`).join("") + `<button class="tab add" data-tab="+" aria-label="Gezinslid toevoegen">${ic("plus")}</button>`;
+    </button>`).join("") + (isAdmin() ? `<button class="tab add" data-tab="+" aria-label="Gezinslid toevoegen">${ic("plus")}</button>` : "");
 }
 
 $("#memberTabs").addEventListener("click", e => {
@@ -344,13 +369,17 @@ $("#view").addEventListener("touchend", e => {
 
 // klikken in de weergave
 $("#view").addEventListener("click", e => {
+  const mp = e.target.closest("[data-maps]");
+  if (mp) return window.open(mapsUrl(mp.dataset.maps), "_blank", "noopener");
+  const att = e.target.closest("[data-att]");
+  if (att) { const evx = state.afspraken.find(x => x.id === att.dataset.att); if (evx) return openViewer(evx.bijlagen, +att.dataset.i); }
   const ev = e.target.closest("[data-ev]");
   if (ev) {
     const id = ev.dataset.ev;
     if (id.startsWith("lid-")) return openMember(lid(id.slice(4)));
     if (id.startsWith("fd-")) return;
     const found = state.afspraken.find(x => x.id === id);
-    if (found && isBusy(found)) return alert(`Privé-afspraak van ${ownerName(found.eigenaar)}.\nJe ziet alleen dat ${whoOf(found) === "Hele gezin" ? "het gezin" : whoOf(found)} dan bezet is.`);
+    if (found && isBusy(found)) return notify(`Privé-afspraak van ${ownerName(found.eigenaar)}.\nJe ziet alleen dat ${whoOf(found) === "Hele gezin" ? "het gezin" : whoOf(found)} dan bezet is.`);
     return openEvent(found);
   }
   const day = e.target.closest("[data-day]");
@@ -421,6 +450,8 @@ function openEvent(ev, dateKey, type) {
   $("#fTot").value = ev?.tot || "";
   $("#fNotitie").value = ev?.notitie || "";
   setVis(ev?.zichtbaarheid === "bezet" ? "bezet" : "alles");
+  bijlagen = (ev?.bijlagen || []).map(b => ({ ...b })); renderBijlagen();
+  $("#fLocatie").value = ev?.locatie || ""; updateMaps();
   chosen = new Set(ev ? ev.leden || [] : state.tab !== "alle" ? [state.tab] : []);
   renderChips();
   $("#fHeleDag").onchange(); $("#fHerhaling").onchange();
@@ -450,14 +481,16 @@ $("#eventForm").onsubmit = async e => {
     notitie: $("#fNotitie").value.trim(),
     eigenaar: editing?.eigenaar || state.me,
     _eigen: editing?._eigen,
-    zichtbaarheid: evType === "afspraak" ? vis : "alles"
+    zichtbaarheid: evType === "afspraak" ? vis : "alles",
+    bijlagen: bijlagen.slice(),
+    locatie: evType === "verjaardag" ? "" : $("#fLocatie").value.trim()
   };
   if (bday) {
     Object.assign(ev, { herhaling: "jaarlijks", heleDag: true, jaarOnbekend: $("#fJaarOnbekend").checked });
   } else if (evType === "vakantie") {
     Object.assign(ev, { herhaling: "geen", heleDag: true });
     const einde = $("#fEinde").value;
-    if (einde && einde < ev.datum) return alert("De einddatum ligt vóór de begindatum.");
+    if (einde && einde < ev.datum) return notify("De einddatum ligt vóór de begindatum.");
     if (einde && einde > ev.datum) ev.einde = einde;
   } else {
     Object.assign(ev, {
@@ -469,20 +502,20 @@ $("#eventForm").onsubmit = async e => {
     if (ev.herhaling !== "geen" && $("#fTot").value) ev.tot = $("#fTot").value;
     if (!ev.heleDag) {
       ev.start = $("#fStart").value; ev.eind = $("#fEind").value;
-      if (!ev.einde && ev.eind && ev.eind <= ev.start) return alert("De eindtijd moet na de begintijd liggen.");
+      if (!ev.einde && ev.eind && ev.eind <= ev.start) return notify("De eindtijd moet na de begintijd liggen.");
     }
   }
   if (!ev.titel || !ev.datum) return;
   try { await store.saveEvent(ev); $("#eventDlg").close(); }
-  catch (err) { alert("Opslaan mislukt: " + err.message); }
+  catch (err) { notify("Opslaan mislukt: " + err.message); }
 };
 $("#deleteEventBtn").onclick = async () => {
   if (!editing) return;
   const msg = editing.herhaling && editing.herhaling !== "geen" && editing.type !== "verjaardag"
     ? `"${editing.titel}" en alle herhalingen verwijderen?` : `"${editing.titel}" verwijderen?`;
-  if (!confirm(msg)) return;
+  if (!await ask(msg)) return;
   try { await store.deleteEvent(editing.id); $("#eventDlg").close(); }
-  catch (err) { alert("Verwijderen mislukt: " + err.message); }
+  catch (err) { notify("Verwijderen mislukt: " + err.message); }
 };
 
 // --- gezinslid
@@ -515,9 +548,9 @@ function resizePhoto(file) {
 $("#mFotoIn").onchange = async e => {
   const f = e.target.files?.[0]; e.target.value = "";
   if (!f) return;
-  try { memberFoto = await resizePhoto(f); renderFotoPrev(); } catch (err) { alert(err.message); }
+  try { memberFoto = await resizePhoto(f); renderFotoPrev(); } catch (err) { notify(err.message); }
 };
-$("#mFotoDel").onclick = () => { memberFoto = ""; renderFotoPrev(); };
+$("#mFotoDel").onclick = async () => { if (await ask("Pasfoto verwijderen?")) { memberFoto = ""; renderFotoPrev(); } };
 $("#mNaam").addEventListener("input", renderFotoPrev);
 function renderColors() {
   $("#mKleuren").innerHTML = KLEUREN.map(k => `<button type="button" style="--c:${k}" class="${k === memberColor ? "on" : ""}" data-k="${k}" aria-label="kleur ${k}"></button>`).join("");
@@ -535,7 +568,9 @@ function openMember(m) {
   const used = new Set(state.leden.map(x => x.kleur));
   memberColor = m?.kleur || KLEUREN.find(k => !used.has(k)) || KLEUREN[0];
   renderColors(); renderFotoPrev();
-  $("#deleteMemberBtn").classList.toggle("hidden", !m);
+  $("#deleteMemberBtn").classList.toggle("hidden", !m || !isAdmin());
+  $("#mGeboorte").disabled = $("#mEmail").disabled = !isAdmin();
+  $("#mAdminNote").classList.toggle("hidden", isAdmin());
   if ($("#settingsDlg").open) $("#settingsDlg").close();
   $("#memberDlg").showModal();
 }
@@ -562,9 +597,10 @@ function renderInvite() {
   box.dataset.s = st.s;
   $("#mInviteIcon").innerHTML = ic(st.s === "actief" ? "check" : st.s === "uitgenodigd" ? "send" : "mail");
   $("#mInviteText").textContent = st.text;
-  $("#inviteBtn").classList.toggle("hidden", email === state.me);
+  $("#inviteBtn").classList.toggle("hidden", email === state.me || !isAdmin());
+  $("#shareInviteBtn").classList.toggle("hidden", !isAdmin() || st.s === "niet" || email === state.me);
   $("#inviteBtn").querySelector("span").textContent = st.s === "niet" ? "Uitnodigen" : "Opnieuw sturen";
-  $("#revokeBtn").classList.toggle("hidden", !toegangOf(email));
+  $("#revokeBtn").classList.toggle("hidden", !toegangOf(email) || !isAdmin());
 }
 $("#mEmail").addEventListener("input", renderInvite);
 
@@ -572,8 +608,8 @@ function memberFromForm() {
   return {
     id: editingMember?.id,
     naam: $("#mNaam").value.trim(),
-    geboortedatum: $("#mGeboorte").value || "",
-    email: store.normEmail($("#mEmail").value),
+    geboortedatum: isAdmin() ? ($("#mGeboorte").value || "") : (editingMember?.geboortedatum || ""),
+    email: isAdmin() ? store.normEmail($("#mEmail").value) : (editingMember?.email || ""),
     kleur: memberColor,
     foto: memberFoto || "",
     volgorde: editingMember?.volgorde ?? state.leden.length
@@ -593,32 +629,40 @@ async function saveMemberForm() {
 $("#memberForm").onsubmit = async e => {
   e.preventDefault();
   try { await saveMemberForm(); $("#memberDlg").close(); }
-  catch (err) { alert("Opslaan mislukt: " + err.message); }
+  catch (err) { notify("Opslaan mislukt: " + err.message); }
 };
 $("#inviteBtn").onclick = async () => {
   const btn = $("#inviteBtn");
   try {
     const m = await saveMemberForm();
     if (!m.email) return;
-    if (!confirm(`Uitnodiging sturen naar ${m.email}?\n\n${m.naam} krijgt een e-mail met een link om in de gezinsagenda in te loggen en krijgt toegang tot alle afspraken.`)) return;
+    if (!await ask(`Uitnodiging sturen naar ${m.email}?\n\n${m.naam} krijgt een e-mail met een link om in de gezinsagenda in te loggen en krijgt toegang tot alle afspraken.`, { ok: "Versturen", danger: false })) return;
     btn.disabled = true;
     await store.invite(m.email, { lidId: m.id, naam: m.naam });
     $("#mInviteText").textContent = store.isDemo ? "Demomodus: er is geen e-mail verstuurd" : `Uitnodiging verstuurd naar ${m.email} ✓`;
     $("#memberDlgTitle").textContent = m.naam;
     $("#deleteMemberBtn").classList.remove("hidden");
   } catch (err) {
-    alert("Uitnodigen mislukt: " + (err.code === "auth/quota-exceeded" ? "dagelijks maximum aantal e-mails bereikt, probeer morgen opnieuw." : err.code || err.message));
+    notify("Uitnodigen mislukt: " + (err.code === "auth/quota-exceeded" ? "dagelijks maximum aantal e-mails bereikt, probeer morgen opnieuw." : err.code || err.message));
   } finally { btn.disabled = false; }
+};
+// uitnodiging zelf delen (WhatsApp e.d.), als de e-mail niet aankomt
+$("#shareInviteBtn").onclick = async () => {
+  const naam = $("#mNaam").value.trim(), email = store.normEmail($("#mEmail").value);
+  const url = location.origin + location.pathname;
+  const text = `Hoi ${naam}, je bent uitgenodigd voor onze GA Gezinsagenda.\n\nOpen ${url} en log in met "Inloggen met Google" (met ${email}), of tik op "Stuur mij een inloglink".\nTip: zet de agenda daarna op je beginscherm.`;
+  if (navigator.share) { try { await navigator.share({ title: "GA Gezinsagenda", text }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
 };
 $("#revokeBtn").onclick = async () => {
   const email = store.normEmail($("#mEmail").value);
-  if (!confirm(`Toegang voor ${email} intrekken?\nDeze persoon kan de agenda daarna niet meer openen.`)) return;
+  if (!await ask(`Toegang voor ${email} intrekken?\nDeze persoon kan de agenda daarna niet meer openen.`, { ok: "Intrekken" })) return;
   try { await store.revoke(email); renderInvite(); }
-  catch (err) { alert("Intrekken mislukt: " + (err.code || err.message)); }
+  catch (err) { notify("Intrekken mislukt: " + (err.code || err.message)); }
 };
 $("#deleteMemberBtn").onclick = async () => {
   const m = editingMember; if (!m) return;
-  if (!confirm(`${m.naam} verwijderen?\nAfspraken die alleen voor ${m.naam} waren, worden ook verwijderd.`)) return;
+  if (!await ask(`${m.naam} verwijderen?\nAfspraken die alleen voor ${m.naam} waren, worden ook verwijderd.`, { ok: "Verwijderen" })) return;
   try {
     for (const ev of state.afspraken.filter(x => x.leden?.includes(m.id))) {
       const rest = ev.leden.filter(id => id !== m.id);
@@ -631,11 +675,14 @@ $("#deleteMemberBtn").onclick = async () => {
     if (m.email && toegangOf(m.email)) await store.revoke(m.email);
     if (state.tab === m.id) state.tab = "alle";
     $("#memberDlg").close();
-  } catch (err) { alert("Verwijderen mislukt: " + err.message); }
+  } catch (err) { notify("Verwijderen mislukt: " + err.message); }
 };
 
 // --- instellingen
 function renderSettings() {
+  $("#addMemberBtn").classList.toggle("hidden", !isAdmin());
+  $("#fdForm").classList.toggle("hidden", !isAdmin());
+  $("#adminInfo").textContent = isAdmin() ? "Je bent beheerder." : "Gezinsleden toevoegen, verjaardagen en e-mailadressen van gezinsleden, uitnodigingen en feestdagen kan alleen de beheerder wijzigen.";
   renderVacs();
   renderFeestdagen();
   $("#memberList").innerHTML = sortedLeden().map(m => {
@@ -654,7 +701,7 @@ function renderSettings() {
      <span class="when ${n.days <= 7 ? "soon" : ""}">${n.age !== null ? `wordt ${n.age}<br>` : ""}${whenText(n.days)}</span></button></li>`
   ).join("") || `<li class="muted">Nog geen losse verjaardagen</li>`;
 }
-$("#settingsBtn").onclick = () => { renderSettings(); $("#settingsDlg").showModal(); };
+$("#settingsBtn").onclick = () => { fdYear = null; renderSettings(); $("#settingsDlg").showModal(); };
 $("#bdayList").onclick = e => {
   const b = e.target.closest("[data-bd]"); if (!b) return;
   $("#settingsDlg").close(); openEvent(state.afspraken.find(x => x.id === b.dataset.bd));
@@ -664,19 +711,23 @@ $("#addVacBtn").onclick = () => { $("#settingsDlg").close(); openEvent(null, nul
 $("#vacPast").onchange = renderVacs;
 
 // --- feestdagen (zoals in de Weekplanner)
+let fdYear = null;
+$("#fdPrev").onclick = () => { fdYear = (fdYear ?? state.cursor.getFullYear()) - 1; renderFeestdagen(); };
+$("#fdNext").onclick = () => { fdYear = (fdYear ?? state.cursor.getFullYear()) + 1; renderFeestdagen(); };
 function renderFeestdagen() {
-  const y = state.cursor.getFullYear(), cfg = fdCfg();
+  const y = fdYear ?? state.cursor.getFullYear(), cfg = fdCfg();
   $("#fdYear").textContent = y;
   $("#fdList").innerHTML = holidaysOf(y, cfg).map(h => `<li class="${h.off ? "off" : ""}">
     <span class="fdd">${fmt(parse(h.datum), { weekday: "short", day: "numeric", month: "short" })}</span>
     <span class="fdn-name">${esc(h.naam)}</span>
     ${h.custom ? `<span class="tag">${h.custom.year ? "alleen " + h.custom.year : "elk jaar"}</span>
-      <button type="button" class="lnk" data-fddel="${esc(h.custom.id)}">Verwijderen</button>`
-    : `<button type="button" class="lnk" data-fdtog="${esc(h.orig)}">${h.off ? "Tonen" : "Verbergen"}</button>`}
+      ${isAdmin() ? `<button type="button" class="lnk" data-fddel="${esc(h.custom.id)}">Verwijderen</button>` : ""}`
+    : isAdmin() ? `<button type="button" class="lnk" data-fdtog="${esc(h.orig)}">${h.off ? "Tonen" : "Verbergen"}</button>` : ""}
   </li>`).join("");
 }
-const saveFd = async cfg => { try { await store.saveFeestdagen(cfg); } catch (err) { alert("Opslaan mislukt: " + (err.code || err.message)); } };
-$("#fdList").onclick = e => {
+const saveFd = async cfg => { try { await store.saveFeestdagen(cfg); } catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); } };
+$("#fdList").onclick = async e => {
+  if (!isAdmin()) return;
   const cfg = JSON.parse(JSON.stringify(fdCfg()));
   cfg.hidden ||= []; cfg.custom ||= []; cfg.renamed ||= {};
   const t = e.target.closest("[data-fdtog]"), d = e.target.closest("[data-fddel]");
@@ -685,15 +736,16 @@ $("#fdList").onclick = e => {
     cfg.hidden = cfg.hidden.includes(n) ? cfg.hidden.filter(x => x !== n) : [...cfg.hidden, n];
   } else if (d) {
     const c = cfg.custom.find(x => x.id === d.dataset.fddel);
-    if (!c || !confirm(`"${c.name}" verwijderen?`)) return;
+    if (!c || !await ask(`"${c.name}" verwijderen?`)) return;
     cfg.custom = cfg.custom.filter(x => x.id !== c.id);
   } else return;
   state.feestdagen = cfg; renderFeestdagen(); render(true); saveFd(cfg);
 };
 $("#fdForm").onsubmit = e => {
   e.preventDefault();
+  if (!isAdmin()) return notify(ADMIN_MSG);
   const naam = $("#fdNaam").value.trim(), dv = $("#fdDatum").value;
-  if (!naam || !dv) return alert("Vul een naam en een datum in.");
+  if (!naam || !dv) return notify("Vul een naam en een datum in.");
   const [Y, M, D] = dv.split("-").map(Number);
   const cfg = JSON.parse(JSON.stringify(fdCfg()));
   cfg.custom ||= []; cfg.hidden ||= []; cfg.renamed ||= {};
@@ -792,6 +844,133 @@ $("#forgotBtn").onclick = async () => {
   catch (err) { $("#loginMsg").textContent = "Mislukt: " + (err.code || err.message); }
 };
 
+
+// ------------------------------------------------------------ locatie → Google Maps
+const mapsUrl = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+function updateMaps() {
+  const q = $("#fLocatie").value.trim();
+  $("#fMaps").href = q ? mapsUrl(q) : "#";
+  $("#fMaps").classList.toggle("off", !q);
+}
+$("#fLocatie").addEventListener("input", updateMaps);
+
+// ------------------------------------------------------------ bijlagen: foto & krabbel
+let bijlagen = [];
+const MAX_BIJLAGEN = 4, MAX_BYTES = 850000; // Firestore-document max ~1 MB
+
+/** Afbeelding verkleinen (langste zijde max) naar JPEG-dataURL. */
+function shrinkImage(src, max = 1400, q = 0.72) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL("image/jpeg", q));
+    };
+    img.onerror = () => rej(new Error("Deze afbeelding kan niet worden geopend."));
+    img.src = src;
+  });
+}
+const sizeOf = list => list.reduce((n, b) => n + (b.data?.length || 0), 0);
+async function addBijlage(type, dataUrl) {
+  if (bijlagen.length >= MAX_BIJLAGEN) return notify(`Maximaal ${MAX_BIJLAGEN} foto's of krabbels per afspraak.`);
+  let data = dataUrl;
+  if (sizeOf(bijlagen) + data.length > MAX_BYTES) data = await shrinkImage(dataUrl, 1000, 0.6);
+  if (sizeOf(bijlagen) + data.length > MAX_BYTES) return notify("De bijlagen worden te groot. Verwijder eerst een andere foto of krabbel.");
+  bijlagen.push({ type, data });
+  renderBijlagen();
+}
+function renderBijlagen() {
+  $("#fBijlagen").innerHTML = bijlagen.map((b, i) =>
+    `<button type="button" class="att-thumb" data-bi="${i}" style="background-image:url('${b.data}')" aria-label="${b.type === "krabbel" ? "Krabbel" : "Foto"} bekijken"></button>`).join("");
+}
+$("#fBijlagen").onclick = e => {
+  const t = e.target.closest("[data-bi]"); if (!t) return;
+  openViewer(bijlagen, +t.dataset.bi, i => { bijlagen.splice(i, 1); renderBijlagen(); });
+};
+$("#fFotoIn").onchange = async e => {
+  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+  const url = URL.createObjectURL(f);
+  try { await addBijlage("foto", await shrinkImage(url)); } catch (err) { notify(err.message); }
+  finally { URL.revokeObjectURL(url); }
+};
+$("#fKrabbelBtn").onclick = async () => { const d = await openSketch(); if (d) addBijlage("krabbel", d); };
+
+// --- schermvullend bekijken
+let viewList = [], viewIdx = 0, viewOnDelete = null;
+function showView() {
+  $("#viewImg").src = viewList[viewIdx].data;
+  $("#viewCount").textContent = viewList.length > 1 ? `${viewIdx + 1} / ${viewList.length}` : (viewList[viewIdx].type === "krabbel" ? "Krabbel" : "Foto");
+  $("#viewPrev").classList.toggle("hidden", viewList.length < 2);
+  $("#viewNext").classList.toggle("hidden", viewList.length < 2);
+}
+function openViewer(list, i, onDelete) {
+  viewList = list; viewIdx = i; viewOnDelete = onDelete || null;
+  $("#viewDel").classList.toggle("hidden", !onDelete);
+  showView(); $("#viewDlg").showModal();
+}
+$("#viewPrev").onclick = () => { viewIdx = (viewIdx - 1 + viewList.length) % viewList.length; showView(); };
+$("#viewNext").onclick = () => { viewIdx = (viewIdx + 1) % viewList.length; showView(); };
+$("#viewDel").onclick = async () => {
+  if (!viewOnDelete || !await ask(`Deze ${viewList[viewIdx].type === "krabbel" ? "krabbel" : "foto"} verwijderen?`)) return;
+  viewOnDelete(viewIdx); $("#viewDlg").close();
+};
+{ let sx = 0; const v = $("#viewImg");
+  v.addEventListener("touchstart", e => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  v.addEventListener("touchend", e => { if (sx == null || viewList.length < 2) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) (dx < 0 ? $("#viewNext") : $("#viewPrev")).click(); }, { passive: true }); }
+
+// --- krabbel tekenen (schermvullend)
+const SK_KLEUREN = ["#111111", "#2563eb", "#e5484d", "#2e9e5b", "#e07b00", "#7b4fc9"];
+const SK_DIKTES = [3, 6, 12, 22];
+let skColor = SK_KLEUREN[0], skSize = 1, skStrokes = [], skResolve = null;
+function skRedraw() {
+  const c = $("#skCanvas"), g = c.getContext("2d"), r = c.width / c.clientWidth;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.lineCap = g.lineJoin = "round";
+  for (const s of skStrokes) {
+    g.strokeStyle = s.c; g.lineWidth = s.w * r; g.beginPath();
+    s.p.forEach(([x, y], i) => i ? g.lineTo(x * r, y * r) : g.moveTo(x * r, y * r));
+    if (s.p.length === 1) g.lineTo(s.p[0][0] * r + .1, s.p[0][1] * r);
+    g.stroke();
+  }
+}
+function skRenderBar() {
+  $("#skColors").innerHTML = SK_KLEUREN.map(k => `<button type="button" style="--c:${k}" class="${k === skColor ? "on" : ""}" data-k="${k}" aria-label="kleur"></button>`).join("");
+  $("#skSize").style.setProperty("--d", Math.max(5, SK_DIKTES[skSize]) + "px");
+}
+$("#skColors").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { skColor = b.dataset.k; skRenderBar(); } };
+$("#skSize").onclick = () => { skSize = (skSize + 1) % SK_DIKTES.length; skRenderBar(); };
+$("#skUndo").onclick = () => { skStrokes.pop(); skRedraw(); };
+$("#skClear").onclick = async () => { if (skStrokes.length && await ask("De hele krabbel wissen?", { ok: "Wissen" })) { skStrokes = []; skRedraw(); } };
+function skFinish(v) { $("#sketchDlg").close(); const r = skResolve; skResolve = null; r?.(v); }
+$("#skCancel").onclick = async () => { if (!skStrokes.length || await ask("Krabbel weggooien?", { ok: "Weggooien" })) skFinish(null); };
+$("#skDone").onclick = async () => {
+  if (!skStrokes.length) return skFinish(null);
+  skFinish(await shrinkImage($("#skCanvas").toDataURL("image/png"), 1400, 0.8));
+};
+$("#sketchDlg").addEventListener("cancel", e => { e.preventDefault(); $("#skCancel").click(); });
+{
+  const c = $("#skCanvas"); let cur = null;
+  const pt = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); cur = { c: skColor, w: SK_DIKTES[skSize] * (e.pointerType === "pen" ? Math.max(.4, e.pressure * 1.6 || 1) : 1), p: [pt(e)] }; skStrokes.push(cur); skRedraw(); });
+  c.addEventListener("pointermove", e => { if (!cur) return; for (const ev of e.getCoalescedEvents?.() || [e]) cur.p.push(pt(ev)); skRedraw(); });
+  const end = () => { cur = null; };
+  c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+}
+function openSketch() {
+  return new Promise(res => {
+    skResolve = res; skStrokes = []; skRenderBar();
+    $("#sketchDlg").showModal();
+    requestAnimationFrame(() => {
+      const c = $("#skCanvas"), dpr = Math.min(2, window.devicePixelRatio || 1);
+      c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+      skRedraw();
+    });
+  });
+}
 // ------------------------------------------------------------ uitleg & versie
 document.querySelectorAll("[data-version]").forEach(el => el.textContent = VERSION_TEXT);
 const showHelp = () => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); openHelp($("#helpDlg")); };
@@ -925,7 +1104,7 @@ const follow = () => { if ($("#eventDlg").open) { followUp = true; startVoice();
 
 async function startVoice() {
   if (!canListen()) {
-    return alert("Stembesturing werkt niet in deze browser. Gebruik Chrome op Android, of Safari op de iPhone (met Siri aan).");
+    return notify("Stembesturing werkt niet in deze browser. Gebruik Chrome op Android, of Safari op de iPhone (met Siri aan).");
   }
   stopSpeaking(); stopReading?.();
   voiceBox.classList.remove("hidden"); voiceBox.classList.add("listening"); $("#micBtn").classList.add("on");
@@ -975,7 +1154,7 @@ $("#pwForm").onsubmit = async e => {
   if ($("#pw1").value.length < 6) { $("#pwMsg").textContent = "Kies een wachtwoord van minstens 6 tekens."; return; }
   if ($("#pw1").value !== $("#pw2").value) { $("#pwMsg").textContent = "De wachtwoorden zijn niet gelijk."; return; }
   $("#pwMsg").classList.remove("ok");
-  try { await store.setPassword($("#pw1").value, $("#pw0").value); $("#pwDlg").close(); alert("Wachtwoord opgeslagen."); }
+  try { await store.setPassword($("#pw1").value, $("#pw0").value); $("#pwDlg").close(); notify("Wachtwoord opgeslagen."); }
   catch (err) {
     const c = err.code || "";
     if (c === "auth/requires-recent-login") {
@@ -996,7 +1175,7 @@ store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.
 const setSync = (s, msg) => {
   $("#syncDot").className = "sync " + (s || "");
   $("#syncDot").title = s === "on" ? "Gesynchroniseerd" : "Offline – wijzigingen worden later verstuurd";
-  if (msg && !setSync.shown) { setSync.shown = true; alert(msg); }
+  if (msg && !setSync.shown) { setSync.shown = true; notify(msg); }
 };
 
 $("#demoBadge").classList.toggle("hidden", !store.isDemo);

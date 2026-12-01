@@ -1,12 +1,18 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Beheerders hebben altijd toegang.
-    function beheerder() {
+    // Accounts die altijd toegang hebben.
+    function vasteToegang() {
       return request.auth.token.email in [
         'info@martinvandermeer.nl',
-        'martin@meerservices.nl'
+        'martin@meerservices.nl',
+        'meersamsung@gmail.com'
       ];
+    }
+    // Beheerder: mag gezinsleden toevoegen/verwijderen, hun verjaardag en e-mail
+    // wijzigen, uitnodigen/toegang intrekken en feestdagen aanpassen.
+    function admin() {
+      return request.auth != null && request.auth.token.email in ['meersamsung@gmail.com'];
     }
     // Gezinsleden die via de app zijn uitgenodigd (document in /toegang/<e-mail>).
     function uitgenodigd(gezin) {
@@ -14,15 +20,43 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/gezinnen/$(gezin)/toegang/$(request.auth.token.email));
     }
     function toegang(gezin) {
-      return request.auth != null && (beheerder() || uitgenodigd(gezin));
+      return request.auth != null && (vasteToegang() || uitgenodigd(gezin));
     }
     function ikBen(email) {
       return email == request.auth.token.email;
     }
+    function onveranderd(veld) {
+      return request.resource.data.get(veld, '') == resource.data.get(veld, '');
+    }
 
-    // Gezinsleden, toegangslijst, enz.
+    // Overige gegevens.
     match /gezinnen/{gezin}/{col}/{id} {
-      allow read, write: if toegang(gezin) && !(col in ['afspraken', 'prive']);
+      allow read, write: if toegang(gezin)
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen']);
+    }
+
+    // Gezinsleden: toevoegen/verwijderen alleen door de beheerder; anderen mogen
+    // naam, kleur en foto aanpassen, maar niet de verjaardag of het e-mailadres.
+    match /gezinnen/{gezin}/leden/{id} {
+      allow read: if toegang(gezin);
+      allow create, delete: if toegang(gezin) && admin();
+      allow update: if toegang(gezin)
+        && (admin() || (onveranderd('geboortedatum') && onveranderd('email')));
+    }
+
+    // Uitnodigingen/toegang: alleen de beheerder. Een uitgenodigde mag alleen
+    // zijn eigen 'actief'-tijdstip bijwerken.
+    match /gezinnen/{gezin}/toegang/{email} {
+      allow read: if toegang(gezin);
+      allow create, delete: if toegang(gezin) && admin();
+      allow update: if toegang(gezin) && (admin()
+        || (ikBen(email) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['actief'])));
+    }
+
+    // Instellingen (o.a. feestdagen): iedereen lezen, alleen de beheerder wijzigen.
+    match /gezinnen/{gezin}/instellingen/{id} {
+      allow read: if toegang(gezin);
+      allow write: if toegang(gezin) && admin();
     }
 
     // Afspraken: iedereen ziet het tijdvak. Een privé-afspraak ("bezet")
@@ -34,7 +68,7 @@ service cloud.firestore {
             || ikBen(resource.data.get('eigenaar', '')));
     }
 
-    // Titel en notitie van privé-afspraken: alleen leesbaar voor de eigenaar.
+    // Titel, notitie en bijlagen van privé-afspraken: alleen voor de eigenaar.
     match /gezinnen/{gezin}/prive/{id} {
       allow read, delete: if toegang(gezin) && ikBen(resource.data.eigenaar);
       allow update: if toegang(gezin) && ikBen(resource.data.eigenaar) && ikBen(request.resource.data.eigenaar);

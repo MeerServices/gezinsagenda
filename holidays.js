@@ -17,7 +17,12 @@ export function builtin(y) {
     [koning, "Koningsdag"], [E(39), "Hemelvaartsdag"], [E(49), "Eerste Pinksterdag"], [E(50), "Tweede Pinksterdag"],
     [k(y, 11, 25), "Eerste Kerstdag"], [k(y, 11, 26), "Tweede Kerstdag"]
   ];
-  if (y % 5 === 0) list.push([k(y, 4, 5), "Bevrijdingsdag"]);
+  // n-de zondag van een maand
+  const nthSunday = (m, n) => { const first = new Date(y, m, 1).getDay(); return k(y, m, 1 + ((7 - first) % 7) + (n - 1) * 7); };
+  list.push([k(y, 4, 5), y % 5 === 0 ? "Bevrijdingsdag (vrije dag)" : "Bevrijdingsdag"]);
+  list.push([k(y, 4, 4), "Dodenherdenking"]);
+  list.push([nthSunday(4, 2), "Moederdag"]);
+  list.push([nthSunday(5, 3), "Vaderdag"]);
   return list.map(([datum, naam]) => ({ datum, naam }));
 }
 
@@ -36,7 +41,10 @@ const leap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 /** Alle zichtbare feestdagen van jaar y, met herkomst. */
 export function holidaysOf(y, cfg = DEFAULT) {
   const hidden = cfg.hidden || [], renamed = cfg.renamed || {};
-  const out = builtin(y).map(x => ({ ...x, orig: x.naam, naam: renamed[x.naam] || x.naam, builtin: true, off: hidden.includes(x.naam) }));
+  const out = builtin(y).map(x => {
+    const base = x.naam.replace(/ \(.*\)$/, "");
+    return { ...x, orig: base, naam: renamed[base] || x.naam, builtin: true, off: hidden.includes(base) };
+  });
   for (const c of cfg.custom || []) {
     if (c.year && c.year !== y) continue;
     if (c.month === 2 && c.day === 29 && !leap(y)) continue;
