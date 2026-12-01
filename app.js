@@ -65,6 +65,10 @@ function visibleEvents() {
 }
 
 const VAC_KLEUR = "#e07b00";
+/** Privé-afspraak van iemand anders: alleen het tijdvak is zichtbaar. */
+const isBusy = ev => ev.zichtbaarheid === "bezet" && !ev._eigen && store.normEmail(ev.eigenaar) !== state.me;
+const isPrivate = ev => ev.zichtbaarheid === "bezet";
+const ownerName = email => state.leden.find(m => m.email && m.email === store.normEmail(email))?.naam || (email ? String(email).split("@")[0] : "iemand");
 const colorOf = ev => ev.type === "verjaardag" ? BDAY_KLEUR : ev.type === "vakantie" ? VAC_KLEUR : (lid(ev.leden?.[0])?.kleur || GEZIN_KLEUR);
 const whoOf = ev => {
   const n = (ev.leden || []).map(id => lid(id)?.naam).filter(Boolean);
@@ -76,6 +80,7 @@ const labelOf = (o) => {
     const a = ageOn(ev, start);
     return `${ev.titel}${a !== null && a >= 0 ? ` wordt ${a}` : ""}`;
   }
+  if (isBusy(ev)) return "Bezet";
   return ev.titel;
 };
 const timeOf = o => {
@@ -87,9 +92,9 @@ const timeOf = o => {
 
 function itemHtml(o) {
   const { ev } = o;
-  return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
+  return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
-    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : ""}${esc(labelOf(o))}</span>
+    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : isPrivate(ev) ? ic("lock", "lock-ic") : ""}${esc(labelOf(o))}</span>
     <span class="who">${esc(whoOf(ev))}${ev.notitie ? " · " + esc(ev.notitie) : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? " · " + ic("repeat", "mini-ic") : ""}</span></span>
   </button>`;
 }
@@ -126,7 +131,7 @@ function render(keep = false) {
 }
 
 function renderDay() {
-  const d = state.cursor;
+  const c0 = state.cursor, d = new Date(c0.getFullYear(), c0.getMonth(), c0.getDate());
   $("#periodTitle").textContent = fmt(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const list = expand(visibleEvents(), d, d).get(key(d)) || [];
   const allDay = list.filter(o => o.ev.type === "verjaardag" || o.ev.heleDag || o.multi);
@@ -168,9 +173,9 @@ function renderDay() {
     const top = (b.s - h0 * 60) / 60 * HOUR;
     const height = Math.max(26, (b.e - b.s) / 60 * HOUR - 2);
     const w = 100 / b.cols;
-    html += `<button class="block" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
+    html += `<button class="block ${isBusy(b.o.ev) ? "busy" : ""}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
       style="--c:${colorOf(b.o.ev)};top:${top}px;height:${height}px;left:calc(${b.col * w}% + 3px);width:calc(${w}% - 6px)">
-      <b>${esc(b.o.ev.titel)}</b>${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")} · ${esc(whoOf(b.o.ev))}</button>`;
+      <b>${isPrivate(b.o.ev) ? ic("lock", "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b>${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")} · ${esc(whoOf(b.o.ev))}</button>`;
   }
   const now = new Date();
   if (sameDay(now, d)) {
@@ -219,7 +224,7 @@ function renderMonth() {
     const d = addDays(gridStart, i), list = map.get(key(d)) || [];
     html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${sameDay(d, today) ? "today" : ""}" data-day="${key(d)}">
       <span class="n">${d.getDate()}</span>
-      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + o.ev.titel)}</span>`).join("")}
+      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
       ${list.length > max ? `<span class="more">+${list.length - max} meer</span>` : ""}
     </button>`;
   }
@@ -293,7 +298,9 @@ $("#view").addEventListener("click", e => {
   if (ev) {
     const id = ev.dataset.ev;
     if (id.startsWith("lid-")) return openMember(lid(id.slice(4)));
-    return openEvent(state.afspraken.find(x => x.id === id));
+    const found = state.afspraken.find(x => x.id === id);
+    if (found && isBusy(found)) return alert(`Privé-afspraak van ${ownerName(found.eigenaar)}.\nJe ziet alleen dat ${whoOf(found) === "Hele gezin" ? "het gezin" : whoOf(found)} dan bezet is.`);
+    return openEvent(found);
   }
   const day = e.target.closest("[data-day]");
   if (day) { state.cursor = parse(day.dataset.day); state.view = "dag"; rememberUi(); return render(); }
@@ -326,6 +333,13 @@ const setType = t => {
   $("#ledenHint").textContent = t === "verjaardag" ? "Bijv. opa van Sanne: kies Sanne. Leeg laten mag." : "Niemand gekozen = hele gezin";
 };
 document.querySelectorAll("#typeSeg button").forEach(b => b.onclick = () => setType(b.dataset.type));
+let vis = "alles";
+const setVis = v => {
+  vis = v;
+  document.querySelectorAll("#visSeg button").forEach(b => b.classList.toggle("on", b.dataset.vis === v));
+  $("#visHint").textContent = v === "bezet" ? "De anderen zien alleen het tijdvak als \"Bezet\". Titel en notitie zie alleen jij." : "Iedereen ziet de titel en notitie.";
+};
+document.querySelectorAll("#visSeg button").forEach(b => b.onclick = () => setVis(b.dataset.vis));
 $("#fHeleDag").onchange = () => $("#timeRow").classList.toggle("hidden", $("#fHeleDag").checked);
 $("#fHerhaling").onchange = () => $("#totLabel").classList.toggle("hidden", $("#fHerhaling").value === "geen");
 
@@ -355,6 +369,7 @@ function openEvent(ev, dateKey, type) {
   $("#fHerhaling").value = ev?.herhaling && ev.type !== "verjaardag" ? ev.herhaling : "geen";
   $("#fTot").value = ev?.tot || "";
   $("#fNotitie").value = ev?.notitie || "";
+  setVis(ev?.zichtbaarheid === "bezet" ? "bezet" : "alles");
   chosen = new Set(ev ? ev.leden || [] : state.tab !== "alle" ? [state.tab] : []);
   renderChips();
   $("#fHeleDag").onchange(); $("#fHerhaling").onchange();
@@ -381,7 +396,10 @@ $("#eventForm").onsubmit = async e => {
     titel: $("#fTitel").value.trim(),
     datum: $("#fDatum").value,
     leden: [...chosen],
-    notitie: $("#fNotitie").value.trim()
+    notitie: $("#fNotitie").value.trim(),
+    eigenaar: editing?.eigenaar || state.me,
+    _eigen: editing?._eigen,
+    zichtbaarheid: evType === "afspraak" ? vis : "alles"
   };
   if (bday) {
     Object.assign(ev, { herhaling: "jaarlijks", heleDag: true, jaarOnbekend: $("#fJaarOnbekend").checked });
@@ -519,8 +537,10 @@ $("#deleteMemberBtn").onclick = async () => {
   try {
     for (const ev of state.afspraken.filter(x => x.leden?.includes(m.id))) {
       const rest = ev.leden.filter(id => id !== m.id);
-      if (rest.length) await store.saveEvent({ ...ev, leden: rest });
-      else await store.deleteEvent(ev.id);
+      try {
+        if (rest.length) await store.saveEvent({ ...ev, leden: rest });
+        else await store.deleteEvent(ev.id);
+      } catch (e) { console.warn("Overgeslagen (privé van iemand anders):", ev.id, e); }
     }
     await store.deleteMember(m.id);
     if (m.email && toegangOf(m.email)) await store.revoke(m.email);
@@ -670,7 +690,7 @@ store.start((user, info = {}) => {
   if (!user && store.isLinkVisit()) setLinkMode(true);
   $("#login").classList.toggle("hidden", !!user);
   $("#app").classList.toggle("hidden", !user);
-  $("#accountInfo").textContent = user ? "Ingelogd als " + user.email : "";
+  $("#accountInfo").textContent = !user ? "" : store.isDemo ? "Demomodus: alles staat alleen op dit toestel" : "Ingelogd als " + user.email;
   $("#logoutBtn").classList.toggle("hidden", store.isDemo);
   $("#pwBtn").classList.toggle("hidden", store.isDemo);
   if (user) render();

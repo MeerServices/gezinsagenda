@@ -7,6 +7,16 @@ const APP_URL = () => location.origin + location.pathname;
 const LINK_MAIL = "ga-link-email";
 
 let data = { leden: [], afspraken: [], toegang: [] };
+let raw = { afspraken: [], prive: [] };   // Firestore-ruwe data; afspraken worden samengevoegd met eigen privé-details
+let me = "";
+const PRIV_FIELDS = ["titel", "notitie"];
+function mergePrivate() {
+  const p = new Map(raw.prive.map(x => [x.id, x]));
+  data = { ...data, afspraken: raw.afspraken.map(e => {
+    const d = p.get(e.id);
+    return d ? { ...e, titel: d.titel ?? e.titel, notitie: d.notitie ?? "", _eigen: true } : e;
+  }) };
+}
 let listeners = [];
 const emit = () => listeners.forEach(fn => fn(data));
 export const onData = fn => { listeners.push(fn); fn(data); };
@@ -57,9 +67,16 @@ let unsubs = [];
 function fbSubscribe(onStatus) {
   unsubs.forEach(u => u()); unsubs = [];
   const opts = { includeMetadataChanges: true };
-  for (const name of ["leden", "afspraken", "toegang"]) {
-    unsubs.push(fb.fs.onSnapshot(col(name), opts, snap => {
-      data = { ...data, [name]: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+  me = normEmail(fb.auth.currentUser?.email);
+  const sources = [
+    ["leden", col("leden")], ["afspraken", col("afspraken")], ["toegang", col("toegang")],
+    ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))]
+  ];
+  for (const [name, ref] of sources) {
+    unsubs.push(fb.fs.onSnapshot(ref, opts, snap => {
+      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (name === "afspraken" || name === "prive") { raw[name] = docs; mergePrivate(); }
+      else data = { ...data, [name]: docs };
       onStatus?.(snap.metadata.fromCache ? "off" : "on");
       emit();
     }, err => {
@@ -81,7 +98,7 @@ export const storedLinkEmail = () => { try { return localStorage.getItem(LINK_MA
 
 /** Start; roept onAuth(user|null, {viaLink}) aan. In demomodus direct een nep-gebruiker. */
 export async function start(onAuth, onStatus) {
-  if (isDemo) { demoLoad(); emit(); onAuth({ email: "demomodus (alleen op dit toestel)" }, {}); return; }
+  if (isDemo) { demoLoad(); me = "demo@demo"; emit(); onAuth({ email: "demo@demo" }, {}); return; }
   await fbInit();
   let viaLink = false;
   if (isLinkVisit() && storedLinkEmail()) {
@@ -89,7 +106,7 @@ export async function start(onAuth, onStatus) {
   }
   fb.au.onAuthStateChanged(fb.auth, user => {
     if (user) fbSubscribe(onStatus);
-    else { unsubs.forEach(u => u()); unsubs = []; data = { leden: [], afspraken: [], toegang: [] }; emit(); }
+    else { unsubs.forEach(u => u()); unsubs = []; raw = { afspraken: [], prive: [] }; data = { leden: [], afspraken: [], toegang: [] }; emit(); }
     onAuth(user, { viaLink });
     viaLink = false;
   });
@@ -169,7 +186,30 @@ async function remove(name, id) {
   await fb.fs.deleteDoc(fb.fs.doc(col(name), id));
 }
 
-export const saveEvent = ev => save("afspraken", ev);
-export const deleteEvent = id => remove("afspraken", id);
+/**
+ * Afspraak opslaan. Bij zichtbaarheid "bezet" gaan titel en notitie naar een
+ * afgeschermd document (alleen de eigenaar kan dat lezen); de rest ziet "Bezet".
+ */
+export async function saveEvent(ev) {
+  const { _eigen, ...e } = ev;
+  e.eigenaar ||= me;
+  if (isDemo || e.zichtbaarheid !== "bezet") {
+    const id = await save("afspraken", e);
+    if (!isDemo && _eigen) await fb.fs.deleteDoc(fb.fs.doc(col("prive"), id)).catch(() => { });
+    return id;
+  }
+  const pub = { ...e, titel: "Bezet", notitie: "" };
+  const id = await save("afspraken", pub);
+  await fb.fs.setDoc(fb.fs.doc(col("prive"), id), {
+    titel: e.titel, notitie: e.notitie || "", eigenaar: e.eigenaar
+  });
+  return id;
+}
+export async function deleteEvent(id) {
+  const ev = data.afspraken.find(x => x.id === id);
+  await remove("afspraken", id);
+  if (!isDemo && ev?._eigen) await fb.fs.deleteDoc(fb.fs.doc(col("prive"), id)).catch(() => { });
+}
+export const myEmail = () => me;
 export const saveMember = m => save("leden", m);
 export const deleteMember = id => remove("leden", id);

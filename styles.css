@@ -322,3 +322,11 @@ body:not(.type-verjaardag) .only-verjaardag { display: none !important; }
 .vac-table .nr { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vac-table .empty-row td { color: var(--muted); text-align: center; padding: 16px; }
 .small-check { font-size: .85rem !important; }
+
+/* ---------- Privé / bezet ---------- */
+.seg.seg2 { grid-template-columns: 1fr 1fr; }
+.lock-ic { width: 15px; height: 15px; margin-right: 4px; vertical-align: -2px; color: var(--muted); }
+.item.busy { background: repeating-linear-gradient(135deg, var(--card) 0 8px, var(--bg) 8px 16px); }
+.item.busy .t { color: var(--muted); }
+.block.busy { background: repeating-linear-gradient(135deg, var(--c) 0 8px, color-mix(in srgb, var(--c) 75%, #000) 8px 16px); }
+.bar .mini-ic.lk { width: 10px; height: 10px; }

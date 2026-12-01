@@ -13,8 +13,32 @@ service cloud.firestore {
       return request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/gezinnen/$(gezin)/toegang/$(request.auth.token.email));
     }
-    match /gezinnen/{gezin}/{document=**} {
-      allow read, write: if request.auth != null && (beheerder() || uitgenodigd(gezin));
+    function toegang(gezin) {
+      return request.auth != null && (beheerder() || uitgenodigd(gezin));
+    }
+    function ikBen(email) {
+      return email == request.auth.token.email;
+    }
+
+    // Gezinsleden, toegangslijst, enz.
+    match /gezinnen/{gezin}/{col}/{id} {
+      allow read, write: if toegang(gezin) && !(col in ['afspraken', 'prive']);
+    }
+
+    // Afspraken: iedereen ziet het tijdvak. Een privé-afspraak ("bezet")
+    // kan alleen door de eigenaar worden gewijzigd of verwijderd.
+    match /gezinnen/{gezin}/afspraken/{id} {
+      allow read, create: if toegang(gezin);
+      allow update, delete: if toegang(gezin)
+        && (resource.data.get('zichtbaarheid', 'alles') != 'bezet'
+            || ikBen(resource.data.get('eigenaar', '')));
+    }
+
+    // Titel en notitie van privé-afspraken: alleen leesbaar voor de eigenaar.
+    match /gezinnen/{gezin}/prive/{id} {
+      allow read, delete: if toegang(gezin) && ikBen(resource.data.eigenaar);
+      allow update: if toegang(gezin) && ikBen(resource.data.eigenaar) && ikBen(request.resource.data.eigenaar);
+      allow create: if toegang(gezin) && ikBen(request.resource.data.eigenaar);
     }
   }
 }
