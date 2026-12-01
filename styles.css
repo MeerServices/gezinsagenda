@@ -679,3 +679,12 @@ body.alleen-lezen #addBtn, body.alleen-lezen .quick-add, body.alleen-lezen #fabM
 .navbar .period small { display: block; font-size: .72rem; font-weight: 600; color: var(--muted); }
 .task .atts { display: flex; gap: 4px; margin-top: 5px; }
 .task .atts .att-thumb { width: 40px; height: 40px; border-radius: 7px; }
+
+/* ---------- Inspreken in tekstvelden ---------- */
+.dict-wrap { position: relative; display: block; flex: 1 1 auto; min-width: 0; }
+.dict-wrap > input, .dict-wrap > textarea { width: 100%; padding-right: 42px; }
+.dict-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; }
+.dict-wrap.ta .dict-btn { top: 6px; transform: none; }
+.dict-btn .ic { width: 19px; height: 19px; }
+.dict-btn.on { background: #e5484d; color: #fff; animation: pulse 1.2s infinite; }
+.luistert { border-color: #e5484d !important; }

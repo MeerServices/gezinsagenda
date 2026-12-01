@@ -83,6 +83,7 @@ export const CHAPTERS = [
     "Vragen: zeg wat staat er vandaag, wat staat er morgen, wat staat er deze week, wie is er binnenkort jarig, of wanneer is Jack jarig.",
     "Lijstjes: zeg zet melk en brood op de boodschappenlijst, wat staat er op de boodschappenlijst, taak stofzuigen voor Jack zaterdag, of welke taken.",
     "Verder: uitleg, instellingen, opslaan en sluiten.",
+    "Inspreken in tekstvelden: in elk tekstveld, zoals een titel, notitie, taak of boodschap, staat rechts een klein microfoontje. Tik erop en spreek; de tekst komt in het veld en wat er al stond blijft staan. Tik nog een keer om te stoppen.",
     "Op een iPhone werkt stembesturing in Safari; Siri moet dan aan staan. Op Android gebruikt de app de spraakherkenning van Google."
   ]],
   ["Op je beginscherm", [

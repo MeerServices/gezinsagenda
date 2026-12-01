@@ -1519,6 +1519,50 @@ $("#userForm").onsubmit = async e => {
     notify("Account aanmaken mislukt: " + ({ "auth/invalid-email": "ongeldig e-mailadres.", "auth/weak-password": "het wachtwoord is te zwak.", "auth/operation-not-allowed": "inloggen met e-mail en wachtwoord staat uit in Firebase." }[err.code] || err.code || err.message));
   } finally { btn.disabled = false; }
 };
+// ------------------------------------------------------------ inspreken in tekstvelden
+const DICT_SEL = 'textarea, input[type="text"]:not([data-geen-dicteer]), input:not([type]):not([data-geen-dicteer])';
+let dictActief = null;
+function dicteerKnop(el) {
+  if (el.dataset.dict || el.closest(".dict-wrap") || el.closest("#loginForm") || el.readOnly) return;
+  el.dataset.dict = "1";
+  const wrap = document.createElement("span");
+  wrap.className = "dict-wrap" + (el.tagName === "TEXTAREA" ? " ta" : "");
+  el.parentNode.insertBefore(wrap, el);
+  wrap.appendChild(el);
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "dict-btn"; b.setAttribute("aria-label", "Inspreken"); b.title = "Inspreken";
+  b.innerHTML = ic("mic");
+  b.onclick = e => { e.preventDefault(); e.stopPropagation(); dicteer(el, b); };
+  wrap.appendChild(b);
+}
+async function dicteer(el, b) {
+  if (dictActief) { stopListening(); return; }
+  if (!canListen()) return notify("Inspreken werkt niet in deze browser. Gebruik Chrome op Android, of Safari op de iPhone (met Siri aan).");
+  if (el.disabled) return;
+  stopSpeaking();
+  const voor = el.value, sep = voor && !/\s$/.test(voor) ? " " : "";
+  const max = +el.maxLength > 0 ? +el.maxLength : 5000;
+  dictActief = el; b.classList.add("on"); el.classList.add("luistert");
+  try {
+    const tekst = await listen(p => { el.value = (voor + sep + p).slice(0, max); });
+    let nieuw = tekst ? tekst.charAt(0).toUpperCase() + tekst.slice(1) : "";
+    if (!voor && el.tagName === "TEXTAREA" && nieuw && !/[.!?]$/.test(nieuw)) nieuw += ".";
+    el.value = (nieuw ? voor + sep + (voor ? tekst : nieuw) : voor).slice(0, max);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  } catch (err) {
+    el.value = voor;
+    if (!/no-speech|aborted/.test(err.message)) notify(/not-allowed|service-not-allowed/.test(err.message) ? "Geef de app toestemming voor de microfoon (in de browserinstellingen)." : "Inspreken lukte niet: " + err.message);
+  } finally { dictActief = null; b.classList.remove("on"); el.classList.remove("luistert"); el.focus(); }
+}
+document.querySelectorAll(DICT_SEL).forEach(dicteerKnop);
+new MutationObserver(ms => {
+  for (const m of ms) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    if (n.matches?.(DICT_SEL)) dicteerKnop(n);
+    n.querySelectorAll?.(DICT_SEL).forEach(dicteerKnop);
+  }
+}).observe(document.body, { childList: true, subtree: true });
+
 // ------------------------------------------------------------ uitklapbare instellingen
 /** Maakt van elke <h3> in de instellingen een uitklapbaar blok (stand wordt onthouden). */
 function accordion(root) {
