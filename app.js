@@ -269,13 +269,19 @@ function renderDayList(d, list) {
   if (!nuGezet) html += nuLijn();
   return html + `</div>`;
 }
+/** Kleine plaatjes (foto's en krabbels) bij een afspraak; tik opent ze schermvullend. */
+function thumbsHtml(ev, max = 3, size = 0) {
+  if (!ev.bijlagen?.length || isBusy(ev)) return "";
+  const st = size ? `width:${size}px;height:${size}px;` : "";
+  return `<span class="mthumbs">${ev.bijlagen.slice(0, max).map((b, i) => `<span class="att-thumb" data-att="${esc(ev.id)}" data-i="${i}" style="${st}background-image:url('${b.data}')"></span>`).join("")}${ev.bijlagen.length > max ? `<span class="att-more">+${ev.bijlagen.length - max}</span>` : ""}</span>`;
+}
 function compactHtml(o) {
   const { ev } = o, l = ledenOf(ev);
   const t = timeOf(o) === "hele dag" ? "hele dag" : `${esc(timeOf(o))}${!ev.heleDag && ev.eind && !(o.multi && !o.first) ? `–${esc(ev.eind)}` : ""}`;
   const icn = ev.type === "verjaardag" ? ic("cake", "mini-ic") : ev.type === "vakantie" ? ic("sun", "mini-ic") : ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(ev) ? visIc(ev, "mini-ic") : "";
   return `<button class="crow ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="ct">${t}</span><span class="cdot"></span><span class="cti">${icn}${esc(labelOf(o))}</span>
-    <span class="cav">${l.map(m => avHtml(m, "xs")).join("")}</span></button>`;
+    ${thumbsHtml(ev, 2)}<span class="cav">${l.map(m => avHtml(m, "xs")).join("")}</span></button>`;
 }
 
 function renderDay() {
@@ -326,9 +332,12 @@ function renderDay() {
     const top = (b.s - h0 * 60) / 60 * HOUR;
     const height = Math.max(26, (b.e - b.s) / 60 * HOUR - 2);
     const w = 100 / b.cols;
-    html += `<button class="block ${isBusy(b.o.ev) ? "busy" : ""} ${canDrag(b.o.ev) ? "drag" : ""} ${ledenOf(b.o.ev).length > 1 ? "multi" : ""}" data-h0="${h0}" data-dur="${b.e - b.s}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
-      style="--c:${colorOf(b.o.ev)};${stripeOf(b.o.ev)}top:${top}px;height:${height}px;left:calc(${b.col * w}% + 3px);width:calc(${w}% - 6px)">
-      <b>${isPrivate(b.o.ev) ? visIc(b.o.ev, "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b><span class="btime">${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}</span><span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span></button>`;
+    const tsz = Math.max(18, Math.min(44, height - 8));
+    const th = b.cols <= 2 ? thumbsHtml(b.o.ev, b.cols > 1 ? 1 : 3, tsz) : "";
+    const thN = th ? Math.min(b.o.ev.bijlagen.length, b.cols > 1 ? 1 : 3) : 0;
+    html += `<button class="block ${th ? "has-th" : ""} ${isBusy(b.o.ev) ? "busy" : ""} ${canDrag(b.o.ev) ? "drag" : ""} ${ledenOf(b.o.ev).length > 1 ? "multi" : ""}" data-h0="${h0}" data-dur="${b.e - b.s}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
+      style="--c:${colorOf(b.o.ev)};${stripeOf(b.o.ev)}${thN ? `padding-right:${thN * (tsz + 3) + 8}px;` : ""}top:${top}px;height:${height}px;left:calc(${b.col * w}% + 3px);width:calc(${w}% - 6px)">
+      <b>${isPrivate(b.o.ev) ? visIc(b.o.ev, "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b><span class="btime">${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}</span><span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span>${th}</button>`;
   }
   const now = new Date();
   if (sameDay(now, d)) {

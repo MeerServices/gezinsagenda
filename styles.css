@@ -720,3 +720,11 @@ dialog.crop .viewer-bar .btn:not(.primary) { background: #2b313a; color: #fff; b
 .bg-kleuren { display: flex; gap: 8px; }
 .bg-kleuren button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #3d4450; background: var(--c); padding: 0; }
 .bg-kleuren button.on { border-color: #fff; box-shadow: 0 0 0 2px #1b1f25 inset; }
+
+/* kleine foto's en krabbels in de dagweergave */
+.mthumbs { display: flex; gap: 3px; align-items: center; flex: none; }
+.mthumbs .att-thumb { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0,0,0,.12); box-shadow: 0 0 0 1.5px #fff; cursor: zoom-in; }
+.mthumbs .att-more { font-size: .7rem; font-weight: 700; color: var(--muted); }
+.block .mthumbs { position: absolute; top: 3px; right: 4px; }
+.block .mthumbs .att-more { color: #fff; }
+.crow .mthumbs .att-thumb { width: 24px; height: 24px; }
