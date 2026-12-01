@@ -2556,7 +2556,7 @@ function renderKoppelingen() {
   const lijst = state.koppelingen || [];
   ul.innerHTML = lijst.map(k => {
     const voor = lid(kopLid(k))?.naam || "?";
-    const st = kopBezig.has(k.id) ? "bezig met ophalen…" : k.fout ? "fout: " + k.fout : k.laatst ? `bijgewerkt ${fmt(new Date(k.laatst), { day: "numeric", month: "short" })} ${pad(new Date(k.laatst).getHours())}:${pad(new Date(k.laatst).getMinutes())} · ${k.aantal || 0} afspraken` : "nog niet opgehaald";
+    const st = kopBezig.has(k.id) ? "bezig met ophalen…" : k.fout ? "fout: " + k.fout : k.laatst ? `bijgewerkt ${fmt(new Date(k.laatst), { day: "numeric", month: "short" })} ${pad(new Date(k.laatst).getHours())}:${pad(new Date(k.laatst).getMinutes())} · ${k.aantal || 0} ${k.aantal === 1 ? "afspraak" : "afspraken"}` : "nog niet opgehaald";
     const vanAnder = store.normEmail(k.eigenaar) !== state.me;
     return `<li class="kop-row"><button type="button" class="li-main lnk-row" data-kop="${esc(k.id)}"><b>${esc(k.naam)}</b><small class="muted ${k.fout ? "kop-fout" : ""}">van ${esc(voor)}${vanAnder ? " · van " + esc(wieNaam(k.eigenaar)) : ""} · ${esc(st)}</small></button>
       <button type="button" class="icon-btn" data-kopsync="${esc(k.id)}" aria-label="Nu bijwerken" title="Nu bijwerken" ${kopBezig.has(k.id) ? "disabled" : ""}>${ic("repeat")}</button></li>`;

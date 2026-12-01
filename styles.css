@@ -787,3 +787,9 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
 .tabvink .ic { width: 14px; height: 14px; stroke-width: 3; }
 .tabcol.uit .tab { opacity: .4; filter: grayscale(.6); }
 .tabs { align-items: flex-end; }
+/* gekoppelde agenda's: tekst links, bijwerk-knop klein rechts */
+.list li.kop-row { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px 4px 12px; }
+.list li.kop-row > button.lnk-row { flex: 1 1 auto; min-width: 0; width: auto; display: grid; gap: 2px; justify-items: start; text-align: left; background: none; border: 0; padding: 6px 0; }
+.list li.kop-row > button.lnk-row b, .list li.kop-row > button.lnk-row small { display: block; max-width: 100%; white-space: normal; }
+.list li.kop-row > button.icon-btn { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; border-radius: 10px; }
+#kopList { margin-bottom: 8px; }
