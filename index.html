@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>GA Gezinsagenda</title>
-  <meta name="theme-color" content="#2f5d8a">
+  <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,11 +21,15 @@
   <div class="login-card">
     <img src="icons/icon-192.png" alt="" class="login-logo">
     <h1>GA Gezinsagenda</h1>
+    <p id="loginIntro" class="muted hidden">Welkom! Vul het e-mailadres in waarop je de uitnodiging kreeg.</p>
     <form id="loginForm">
       <label>E-mail<input type="email" id="loginEmail" autocomplete="username" required></label>
-      <label>Wachtwoord<input type="password" id="loginPass" autocomplete="current-password" required></label>
-      <button type="submit" class="btn primary">Inloggen</button>
-      <button type="button" id="forgotBtn" class="btn link">Wachtwoord vergeten?</button>
+      <label id="passWrap">Wachtwoord<input type="password" id="loginPass" autocomplete="current-password"></label>
+      <button type="submit" id="loginSubmit" class="btn primary">Inloggen</button>
+      <div class="login-alt" id="loginAlt">
+        <button type="button" id="linkBtn" class="btn link"><i data-ic="mail"></i>Stuur mij een inloglink</button>
+        <button type="button" id="forgotBtn" class="btn link">Wachtwoord vergeten?</button>
+      </div>
       <p id="loginMsg" class="msg"></p>
     </form>
   </div>
@@ -38,21 +42,25 @@
       <h1>Gezinsagenda</h1>
       <span id="demoBadge" class="badge hidden">Demo</span>
       <span id="syncDot" class="sync" title="Verbinding"></span>
-      <button id="settingsBtn" class="icon-btn" aria-label="Instellingen">⚙︎</button>
+      <button id="settingsBtn" class="icon-btn" aria-label="Instellingen"><i data-ic="settings"></i></button>
     </div>
     <nav id="memberTabs" class="tabs" role="tablist"></nav>
   </header>
 
   <div class="navbar">
-    <button id="prevBtn" class="icon-btn" aria-label="Vorige">‹</button>
+    <button id="prevBtn" class="icon-btn" aria-label="Vorige"><i data-ic="prev"></i></button>
     <button id="periodTitle" class="period"></button>
-    <button id="nextBtn" class="icon-btn" aria-label="Volgende">›</button>
+    <button id="nextBtn" class="icon-btn" aria-label="Volgende"><i data-ic="next"></i></button>
     <button id="todayBtn" class="btn small">Vandaag</button>
   </div>
 
   <main id="view" class="view"></main>
 
-  <button id="addBtn" class="fab" aria-label="Nieuwe afspraak">+</button>
+  <div id="fabMenu" class="fab-menu hidden">
+    <button data-new="afspraak"><i data-ic="calendar"></i>Afspraak</button>
+    <button data-new="verjaardag"><i data-ic="cake"></i>Verjaardag</button>
+  </div>
+  <button id="addBtn" class="fab" aria-label="Toevoegen"><i data-ic="plus"></i></button>
 
   <footer class="viewbar" role="tablist">
     <button data-view="dag">Dag</button>
@@ -67,11 +75,11 @@
   <form id="eventForm" method="dialog">
     <div class="sheet-head">
       <h2 id="eventDlgTitle">Nieuwe afspraak</h2>
-      <button type="button" class="icon-btn" data-close aria-label="Sluiten">✕</button>
+      <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
     </div>
     <div class="seg" id="typeSeg">
-      <button type="button" data-type="afspraak" class="on">📅 Afspraak</button>
-      <button type="button" data-type="verjaardag">🎂 Verjaardag</button>
+      <button type="button" data-type="afspraak" class="on"><i data-ic="calendar"></i>Afspraak</button>
+      <button type="button" data-type="verjaardag"><i data-ic="cake"></i>Verjaardag</button>
     </div>
     <label><span id="titelLabel">Titel</span><input id="fTitel" required maxlength="80"></label>
 
@@ -103,9 +111,9 @@
     </div>
 
     <fieldset>
-      <legend>Voor wie?</legend>
+      <legend id="ledenLegend">Voor wie?</legend>
       <div id="fLeden" class="chips"></div>
-      <small class="hint">Niemand gekozen = hele gezin</small>
+      <small class="hint" id="ledenHint">Niemand gekozen = hele gezin</small>
     </fieldset>
 
     <label>Notitie<textarea id="fNotitie" rows="2" maxlength="500"></textarea></label>
@@ -124,10 +132,18 @@
   <form id="memberForm" method="dialog">
     <div class="sheet-head">
       <h2 id="memberDlgTitle">Gezinslid</h2>
-      <button type="button" class="icon-btn" data-close aria-label="Sluiten">✕</button>
+      <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
     </div>
     <label>Naam<input id="mNaam" required maxlength="30"></label>
     <label>Verjaardag (optioneel)<input type="date" id="mGeboorte"></label>
+    <label>E-mailadres (voor toegang tot de app)<input type="email" id="mEmail" autocomplete="off" placeholder="naam@voorbeeld.nl"></label>
+    <div id="mInvite" class="invite-box hidden">
+      <div class="invite-status"><span id="mInviteIcon"></span><span id="mInviteText"></span></div>
+      <div class="invite-actions">
+        <button type="button" id="inviteBtn" class="btn primary small"><i data-ic="send"></i><span>Uitnodigen</span></button>
+        <button type="button" id="revokeBtn" class="btn small hidden">Toegang intrekken</button>
+      </div>
+    </div>
     <fieldset>
       <legend>Kleur</legend>
       <div id="mKleuren" class="colors"></div>
@@ -145,18 +161,42 @@
 <dialog id="settingsDlg" class="sheet">
   <div class="sheet-head">
     <h2>Instellingen</h2>
-    <button type="button" class="icon-btn" data-close aria-label="Sluiten">✕</button>
+    <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
   </div>
-  <h3>Gezinsleden</h3>
+  <h3><i data-ic="users"></i>Gezinsleden</h3>
   <ul id="memberList" class="list"></ul>
-  <button id="addMemberBtn" class="btn">+ Gezinslid toevoegen</button>
-  <h3>Account</h3>
+  <button id="addMemberBtn" class="btn"><i data-ic="plus"></i>Gezinslid toevoegen</button>
+  <h3><i data-ic="cake"></i>Verjaardagen</h3>
+  <p class="muted small">Familie, vrienden en anderen die geen tabblad hebben.</p>
+  <ul id="bdayList" class="list"></ul>
+  <button id="addBdayBtn" class="btn"><i data-ic="plus"></i>Verjaardag toevoegen</button>
+  <h3><i data-ic="user"></i>Account</h3>
   <p id="accountInfo" class="muted"></p>
+  <button id="pwBtn" class="btn"><i data-ic="key"></i>Wachtwoord instellen</button>
   <div class="sheet-actions">
-    <button id="logoutBtn" class="btn">Uitloggen</button>
+    <button id="logoutBtn" class="btn"><i data-ic="logout"></i>Uitloggen</button>
     <span class="spacer"></span>
     <button class="btn primary" data-close>Klaar</button>
   </div>
+</dialog>
+
+<!-- Wachtwoord -->
+<dialog id="pwDlg" class="sheet">
+  <form id="pwForm" method="dialog">
+    <div class="sheet-head">
+      <h2>Kies een wachtwoord</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
+    </div>
+    <p class="muted" id="pwIntro">Met een wachtwoord kun je ook inloggen in de app op je beginscherm en op andere toestellen.</p>
+    <label>Nieuw wachtwoord<input type="password" id="pw1" autocomplete="new-password" minlength="6" required></label>
+    <label>Herhaal wachtwoord<input type="password" id="pw2" autocomplete="new-password" minlength="6" required></label>
+    <p id="pwMsg" class="msg"></p>
+    <div class="sheet-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Later</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
 </dialog>
 
 <script type="module" src="app.js"></script>

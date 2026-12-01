@@ -1,4 +1,5 @@
 import * as store from "./store.js";
+import { ic, hydrateIcons } from "./icons.js";
 import { key, parse, addDays, dim, sameDay, startOfWeek, toMin, pad, expand, ageOn } from "./dates.js";
 
 // ------------------------------------------------------------ hulpjes
@@ -9,6 +10,26 @@ const KLEUREN = ["#2f6fb5", "#c2416b", "#2e9e5b", "#e07b00", "#7b4fc9", "#0f9aa8
 const GEZIN_KLEUR = "#5f6b7a";
 const BDAY_KLEUR = "#d6336c";
 const HOUR = 56;
+hydrateIcons();
+
+/** Huidige leeftijd in jaren, of null als onbekend. */
+function ageNow(datum, jaarOnbekend) {
+  if (!datum || jaarOnbekend) return null;
+  const b = parse(datum), t = new Date();
+  let a = t.getFullYear() - b.getFullYear();
+  if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
+  return a >= 0 ? a : null;
+}
+/** Eerstvolgende verjaardag (vandaag telt mee) + leeftijd die dan bereikt wordt. */
+function nextBirthday(datum, jaarOnbekend) {
+  const b = parse(datum), t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  let y = t.getFullYear();
+  const at = yy => new Date(yy, b.getMonth(), Math.min(b.getDate(), dim(yy, b.getMonth())));
+  let d = at(y); if (d < today) d = at(++y);
+  return { date: d, days: Math.round((d - today) / 86400000), age: jaarOnbekend ? null : y - b.getFullYear() };
+}
+const jaar = n => n === 1 ? "1 jaar" : n + " jaar";
+const whenText = days => days === 0 ? "vandaag!" : days === 1 ? "morgen" : `over ${days} dagen`;
 
 function isoWeek(d) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -23,7 +44,9 @@ const state = {
   tab: saved.tab || "alle",
   cursor: new Date(),
   leden: [],
-  afspraken: []
+  afspraken: [],
+  toegang: [],
+  me: ""
 };
 const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab })); } catch { } };
 
@@ -50,7 +73,7 @@ const labelOf = (o) => {
   const { ev, start } = o;
   if (ev.type === "verjaardag") {
     const a = ageOn(ev, start);
-    return `🎂 ${ev.titel}${a !== null && a >= 0 ? ` (${a})` : ""}`;
+    return `${ev.titel}${a !== null && a >= 0 ? ` wordt ${a}` : ""}`;
   }
   return ev.titel;
 };
@@ -65,8 +88,8 @@ function itemHtml(o) {
   const { ev } = o;
   return `<button class="item ${ev.type === "verjaardag" ? "bday" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
-    <span class="body"><span class="t">${esc(labelOf(o))}</span>
-    <span class="who">${esc(whoOf(ev))}${ev.notitie ? " · " + esc(ev.notitie) : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? " · 🔁" : ""}</span></span>
+    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ""}${esc(labelOf(o))}</span>
+    <span class="who">${esc(whoOf(ev))}${ev.notitie ? " · " + esc(ev.notitie) : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? " · " + ic("repeat", "mini-ic") : ""}</span></span>
   </button>`;
 }
 
@@ -76,8 +99,9 @@ function renderTabs() {
   if (state.tab !== "alle" && !lid(state.tab)) state.tab = "alle";
   $("#memberTabs").innerHTML = tabs.map(t => `
     <button class="tab ${state.tab === t.id ? "on" : ""}" style="--tabc:${t.kleur}" data-tab="${esc(t.id)}" role="tab">
-      ${t.id !== "alle" ? `<span class="dot" style="background:${t.kleur}"></span>` : ""}${esc(t.naam)}
-    </button>`).join("") + `<button class="tab add" data-tab="+">+ Lid</button>`;
+      ${t.id === "alle" ? ic("users") : `<span class="av" style="background:${t.kleur}">${esc(t.naam.charAt(0).toUpperCase())}</span>`}${esc(t.naam)}
+      ${ageNow(t.geboortedatum) !== null ? `<span class="age">${ageNow(t.geboortedatum)}</span>` : ""}
+    </button>`).join("") + `<button class="tab add" data-tab="+" aria-label="Gezinslid toevoegen">${ic("plus")}</button>`;
 }
 
 $("#memberTabs").addEventListener("click", e => {
@@ -194,7 +218,7 @@ function renderMonth() {
     const d = addDays(gridStart, i), list = map.get(key(d)) || [];
     html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${sameDay(d, today) ? "today" : ""}" data-day="${key(d)}">
       <span class="n">${d.getDate()}</span>
-      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${esc(o.ev.type === "verjaardag" ? labelOf(o) : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + o.ev.titel)}</span>`).join("")}
+      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + o.ev.titel)}</span>`).join("")}
       ${list.length > max ? `<span class="more">+${list.length - max} meer</span>` : ""}
     </button>`;
   }
@@ -228,7 +252,7 @@ function renderYear() {
   for (const [k, list] of map) for (const o of list) if (o.ev.type === "verjaardag" && o.first) bdays.push({ k, o });
   bdays.sort((a, b) => a.k.localeCompare(b.k));
   if (bdays.length) {
-    html += `<div class="bdlist"><h3>🎂 Verjaardagen in ${y}</h3>` +
+    html += `<div class="bdlist"><h3>${ic("cake")}Verjaardagen in ${y}</h3>` +
       bdays.map(({ k, o }) => itemHtml({ ...o, start: parse(k) }).replace(`<span class="time">hele dag`, `<span class="time">${fmt(parse(k), { day: "numeric", month: "short" })}`)).join("") +
       `</div>`;
   }
@@ -293,6 +317,8 @@ const setType = t => {
   document.querySelectorAll("#typeSeg button").forEach(b => b.classList.toggle("on", b.dataset.type === t));
   $("#titelLabel").textContent = t === "verjaardag" ? "Naam" : "Titel";
   $("#datumLabel").textContent = t === "verjaardag" ? "Geboortedatum" : "Datum";
+  $("#ledenLegend").textContent = t === "verjaardag" ? "Familie van (optioneel)" : "Voor wie?";
+  $("#ledenHint").textContent = t === "verjaardag" ? "Bijv. opa van Sanne: kies Sanne. Leeg laten mag." : "Niemand gekozen = hele gezin";
 };
 document.querySelectorAll("#typeSeg button").forEach(b => b.onclick = () => setType(b.dataset.type));
 $("#fHeleDag").onchange = () => $("#timeRow").classList.toggle("hidden", $("#fHeleDag").checked);
@@ -301,7 +327,7 @@ $("#fHerhaling").onchange = () => $("#totLabel").classList.toggle("hidden", $("#
 function renderChips() {
   $("#fLeden").innerHTML = sortedLeden().map(m =>
     `<button type="button" class="chip ${chosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${esc(m.naam)}</button>`
-  ).join("") || `<span class="muted">Voeg eerst gezinsleden toe via ⚙︎</span>`;
+  ).join("") || `<span class="muted">Voeg eerst gezinsleden toe via de instellingen</span>`;
 }
 $("#fLeden").onclick = e => {
   const b = e.target.closest("[data-id]"); if (!b) return;
@@ -309,13 +335,13 @@ $("#fLeden").onclick = e => {
   renderChips();
 };
 
-function openEvent(ev, dateKey) {
+function openEvent(ev, dateKey, type) {
   editing = ev || null;
   const d = dateKey || key(state.view === "dag" || state.view === "week" ? state.cursor : new Date());
-  $("#eventDlgTitle").textContent = ev ? (ev.type === "verjaardag" ? "Verjaardag" : "Afspraak") : "Nieuw";
-  setType(ev?.type || "afspraak");
+  $("#eventDlgTitle").textContent = ev ? (ev.type === "verjaardag" ? "Verjaardag" : "Afspraak") : type === "verjaardag" ? "Nieuwe verjaardag" : "Nieuwe afspraak";
+  setType(ev?.type || type || "afspraak");
   $("#fTitel").value = ev?.titel || "";
-  $("#fDatum").value = ev?.datum || d;
+  $("#fDatum").value = ev?.datum || (type === "verjaardag" ? "" : d);
   $("#fEinde").value = ev?.einde || "";
   $("#fJaarOnbekend").checked = !!ev?.jaarOnbekend;
   $("#fHeleDag").checked = !!ev?.heleDag;
@@ -331,7 +357,15 @@ function openEvent(ev, dateKey) {
   $("#eventDlg").showModal();
   if (!ev) setTimeout(() => $("#fTitel").focus(), 50);
 }
-$("#addBtn").onclick = () => openEvent(null);
+// + knop: keuzemenu afspraak / verjaardag
+const fabMenu = $("#fabMenu");
+const toggleFab = open => { fabMenu.classList.toggle("hidden", !open); $("#addBtn").classList.toggle("open", open); };
+$("#addBtn").onclick = e => { e.stopPropagation(); toggleFab(fabMenu.classList.contains("hidden")); };
+fabMenu.onclick = e => {
+  const b = e.target.closest("[data-new]"); if (!b) return;
+  toggleFab(false); openEvent(null, null, b.dataset.new);
+};
+document.addEventListener("click", e => { if (!e.target.closest("#fabMenu")) toggleFab(false); });
 
 $("#eventForm").onsubmit = async e => {
   e.preventDefault();
@@ -384,6 +418,8 @@ function openMember(m) {
   $("#memberDlgTitle").textContent = m ? m.naam : "Nieuw gezinslid";
   $("#mNaam").value = m?.naam || "";
   $("#mGeboorte").value = m?.geboortedatum || "";
+  $("#mEmail").value = m?.email || "";
+  renderInvite();
   const used = new Set(state.leden.map(x => x.kleur));
   memberColor = m?.kleur || KLEUREN.find(k => !used.has(k)) || KLEUREN[0];
   renderColors();
@@ -391,18 +427,81 @@ function openMember(m) {
   if ($("#settingsDlg").open) $("#settingsDlg").close();
   $("#memberDlg").showModal();
 }
-$("#memberForm").onsubmit = async e => {
-  e.preventDefault();
-  const m = {
+// --- e-mail & uitnodigen
+const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const toegangOf = email => email ? state.toegang.find(t => t.id === store.normEmail(email)) : null;
+const tsDate = t => !t ? null : t.toDate ? t.toDate() : new Date(t);
+function inviteStatus(email) {
+  email = store.normEmail(email);
+  if (!email) return { s: "geen", text: "" };
+  if (email === state.me) return { s: "actief", text: "Dit ben jij – je hebt toegang" };
+  const t = toegangOf(email);
+  if (!t) return { s: "niet", text: "Nog niet uitgenodigd" };
+  if (t.actief) return { s: "actief", text: `Heeft toegang · laatst actief ${fmt(tsDate(t.actief), { day: "numeric", month: "short" })}` };
+  const d = tsDate(t.uitgenodigd);
+  return { s: "uitgenodigd", text: `Uitgenodigd${d ? " op " + fmt(d, { day: "numeric", month: "short" }) : ""} · wacht op aanmelding` };
+}
+function renderInvite() {
+  const email = store.normEmail($("#mEmail").value);
+  const box = $("#mInvite");
+  box.classList.toggle("hidden", !validEmail(email));
+  if (!validEmail(email)) return;
+  const st = inviteStatus(email);
+  box.dataset.s = st.s;
+  $("#mInviteIcon").innerHTML = ic(st.s === "actief" ? "check" : st.s === "uitgenodigd" ? "send" : "mail");
+  $("#mInviteText").textContent = st.text;
+  $("#inviteBtn").classList.toggle("hidden", email === state.me);
+  $("#inviteBtn").querySelector("span").textContent = st.s === "niet" ? "Uitnodigen" : "Opnieuw sturen";
+  $("#revokeBtn").classList.toggle("hidden", !toegangOf(email));
+}
+$("#mEmail").addEventListener("input", renderInvite);
+
+function memberFromForm() {
+  return {
     id: editingMember?.id,
     naam: $("#mNaam").value.trim(),
     geboortedatum: $("#mGeboorte").value || "",
+    email: store.normEmail($("#mEmail").value),
     kleur: memberColor,
     volgorde: editingMember?.volgorde ?? state.leden.length
   };
-  if (!m.naam) return;
-  try { await store.saveMember(m); $("#memberDlg").close(); }
+}
+async function saveMemberForm() {
+  const m = memberFromForm();
+  if (!m.naam) { $("#mNaam").focus(); throw new Error("Vul eerst een naam in."); }
+  if (m.email && !validEmail(m.email)) throw new Error("Dat e-mailadres klopt niet.");
+  const old = editingMember?.email;
+  m.id = await store.saveMember(m);
+  // e-mailadres gewijzigd? Dan oude toegang intrekken.
+  if (old && old !== m.email && toegangOf(old)) await store.revoke(old);
+  editingMember = { ...editingMember, ...m };
+  return m;
+}
+$("#memberForm").onsubmit = async e => {
+  e.preventDefault();
+  try { await saveMemberForm(); $("#memberDlg").close(); }
   catch (err) { alert("Opslaan mislukt: " + err.message); }
+};
+$("#inviteBtn").onclick = async () => {
+  const btn = $("#inviteBtn");
+  try {
+    const m = await saveMemberForm();
+    if (!m.email) return;
+    if (!confirm(`Uitnodiging sturen naar ${m.email}?\n\n${m.naam} krijgt een e-mail met een link om in de gezinsagenda in te loggen en krijgt toegang tot alle afspraken.`)) return;
+    btn.disabled = true;
+    await store.invite(m.email, { lidId: m.id, naam: m.naam });
+    $("#mInviteText").textContent = store.isDemo ? "Demomodus: er is geen e-mail verstuurd" : `Uitnodiging verstuurd naar ${m.email} ✓`;
+    $("#memberDlgTitle").textContent = m.naam;
+    $("#deleteMemberBtn").classList.remove("hidden");
+  } catch (err) {
+    alert("Uitnodigen mislukt: " + (err.code === "auth/quota-exceeded" ? "dagelijks maximum aantal e-mails bereikt, probeer morgen opnieuw." : err.code || err.message));
+  } finally { btn.disabled = false; }
+};
+$("#revokeBtn").onclick = async () => {
+  const email = store.normEmail($("#mEmail").value);
+  if (!confirm(`Toegang voor ${email} intrekken?\nDeze persoon kan de agenda daarna niet meer openen.`)) return;
+  try { await store.revoke(email); renderInvite(); }
+  catch (err) { alert("Intrekken mislukt: " + (err.code || err.message)); }
 };
 $("#deleteMemberBtn").onclick = async () => {
   const m = editingMember; if (!m) return;
@@ -414,19 +513,36 @@ $("#deleteMemberBtn").onclick = async () => {
       else await store.deleteEvent(ev.id);
     }
     await store.deleteMember(m.id);
+    if (m.email && toegangOf(m.email)) await store.revoke(m.email);
     if (state.tab === m.id) state.tab = "alle";
     $("#memberDlg").close();
   } catch (err) { alert("Verwijderen mislukt: " + err.message); }
 };
 
 // --- instellingen
-$("#settingsBtn").onclick = () => {
-  $("#memberList").innerHTML = sortedLeden().map(m =>
-    `<li><button data-id="${esc(m.id)}"><span class="dot" style="background:${m.kleur}"></span>${esc(m.naam)}
-     <span class="spacer"></span><span class="muted">${m.geboortedatum ? "🎂 " + fmt(parse(m.geboortedatum), { day: "numeric", month: "short" }) : ""}</span></button></li>`
-  ).join("") || `<li class="muted">Nog geen gezinsleden</li>`;
-  $("#settingsDlg").showModal();
+function renderSettings() {
+  $("#memberList").innerHTML = sortedLeden().map(m => {
+    const a = ageNow(m.geboortedatum);
+    return `<li><button data-id="${esc(m.id)}"><span class="av" style="background:${m.kleur}">${esc(m.naam.charAt(0).toUpperCase())}</span>
+     <span class="li-main"><b>${esc(m.naam)}</b><small class="muted">${m.geboortedatum ? `${a !== null ? jaar(a) + " · " : ""}jarig ${fmt(parse(m.geboortedatum), { day: "numeric", month: "long" })}` : "Geen verjaardag ingevuld"}</small></span>
+     ${m.email ? `<span class="acc ${inviteStatus(m.email).s}" title="${esc(inviteStatus(m.email).text)}">${ic(inviteStatus(m.email).s === "actief" ? "check" : inviteStatus(m.email).s === "uitgenodigd" ? "send" : "mail")}</span>` : ""}</button></li>`;
+  }).join("") || `<li class="muted">Nog geen gezinsleden</li>`;
+
+  const bdays = state.afspraken.filter(e => e.type === "verjaardag" && e.datum)
+    .map(e => ({ e, n: nextBirthday(e.datum, e.jaarOnbekend), a: ageNow(e.datum, e.jaarOnbekend) }))
+    .sort((x, y) => x.n.days - y.n.days);
+  $("#bdayList").innerHTML = bdays.map(({ e, n, a }) => `<li><button data-bd="${esc(e.id)}">
+     <span class="av bd">${ic("cake")}</span>
+     <span class="li-main"><b>${esc(e.titel)}</b><small class="muted">${a !== null ? jaar(a) + " · " : ""}${fmt(n.date, { day: "numeric", month: "long" })}${e.leden?.length ? " · " + esc(whoOf(e)) : ""}</small></span>
+     <span class="when ${n.days <= 7 ? "soon" : ""}">${n.age !== null ? `wordt ${n.age}<br>` : ""}${whenText(n.days)}</span></button></li>`
+  ).join("") || `<li class="muted">Nog geen losse verjaardagen</li>`;
+}
+$("#settingsBtn").onclick = () => { renderSettings(); $("#settingsDlg").showModal(); };
+$("#bdayList").onclick = e => {
+  const b = e.target.closest("[data-bd]"); if (!b) return;
+  $("#settingsDlg").close(); openEvent(state.afspraken.find(x => x.id === b.dataset.bd));
 };
+$("#addBdayBtn").onclick = () => { $("#settingsDlg").close(); openEvent(null, null, "verjaardag"); };
 $("#memberList").onclick = e => { const b = e.target.closest("[data-id]"); if (b) openMember(lid(b.dataset.id)); };
 $("#addMemberBtn").onclick = () => openMember(null);
 $("#logoutBtn").onclick = async () => { await store.logout(); $("#settingsDlg").close(); };
@@ -434,12 +550,40 @@ $("#logoutBtn").onclick = async () => { await store.logout(); $("#settingsDlg").
 // ------------------------------------------------------------ inloggen
 $("#loginForm").onsubmit = async e => {
   e.preventDefault();
-  $("#loginMsg").textContent = "";
+  $("#loginMsg").textContent = ""; $("#loginMsg").classList.remove("ok");
+  if (linkMode) {
+    try { await store.completeLink($("#loginEmail").value); state.nieuw = true; setLinkMode(false); }
+    catch (err) {
+      $("#loginMsg").textContent = /invalid-email|mismatch/.test(err.code || "") ? "Dit is niet het e-mailadres waarop de uitnodiging is verstuurd."
+        : /expired|invalid-action/.test(err.code || "") ? "Deze link is verlopen of al gebruikt. Vraag een nieuwe uitnodiging of inloglink aan."
+        : "Mislukt: " + (err.code || err.message);
+    }
+    return;
+  }
+  if (!$("#loginPass").value) { $("#loginMsg").textContent = "Vul je wachtwoord in, of laat je een inloglink sturen."; return; }
   try { await store.login($("#loginEmail").value.trim(), $("#loginPass").value); }
   catch (err) {
     $("#loginMsg").textContent = /invalid|wrong|not-found|credential/.test(err.code || "")
       ? "E-mail of wachtwoord klopt niet." : "Inloggen mislukt: " + (err.code || err.message);
   }
+};
+// inloggen via e-maillink (zonder wachtwoord) en uitnodigingslinks
+let linkMode = false;
+function setLinkMode(on) {
+  linkMode = on;
+  $("#loginIntro").classList.toggle("hidden", !on);
+  $("#passWrap").classList.toggle("hidden", on);
+  $("#loginAlt").classList.toggle("hidden", on);
+  $("#loginSubmit").textContent = on ? "Uitnodiging accepteren" : "Inloggen";
+}
+$("#linkBtn").onclick = async () => {
+  const email = $("#loginEmail").value.trim();
+  if (!validEmail(email)) { $("#loginMsg").textContent = "Vul eerst je e-mailadres in."; return; }
+  try {
+    await store.sendLoginLink(email);
+    $("#loginMsg").textContent = "Inloglink verstuurd! Open de e-mail op dit toestel en tik op de link (kijk ook in spam).";
+    $("#loginMsg").classList.add("ok");
+  } catch (err) { $("#loginMsg").textContent = "Mislukt: " + (err.code || err.message); }
 };
 $("#forgotBtn").onclick = async () => {
   const email = $("#loginEmail").value.trim();
@@ -449,21 +593,45 @@ $("#forgotBtn").onclick = async () => {
 };
 
 // ------------------------------------------------------------ start
-store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; if (!$("#app").classList.contains("hidden")) render(true); });
+// --- wachtwoord
+$("#pwBtn").onclick = () => { $("#settingsDlg").close(); openPw(false); };
+function openPw(welcome) {
+  $("#pwIntro").textContent = welcome
+    ? "Welkom in de gezinsagenda! Kies een wachtwoord, dan kun je ook inloggen in de app op je beginscherm en op andere toestellen."
+    : "Met een wachtwoord kun je ook inloggen in de app op je beginscherm en op andere toestellen.";
+  $("#pw1").value = $("#pw2").value = ""; $("#pwMsg").textContent = "";
+  $("#pwDlg").showModal();
+}
+$("#pwForm").onsubmit = async e => {
+  e.preventDefault();
+  if ($("#pw1").value !== $("#pw2").value) { $("#pwMsg").textContent = "De wachtwoorden zijn niet gelijk."; return; }
+  try { await store.setPassword($("#pw1").value); $("#pwDlg").close(); alert("Wachtwoord opgeslagen."); }
+  catch (err) {
+    $("#pwMsg").textContent = err.code === "auth/requires-recent-login"
+      ? "Log voor de zekerheid even uit en opnieuw in (of via een inloglink), en probeer het dan nog eens."
+      : err.code === "auth/weak-password" ? "Kies een wachtwoord van minstens 6 tekens." : "Mislukt: " + (err.code || err.message);
+  }
+};
+
+store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
 
 const setSync = (s, msg) => {
   $("#syncDot").className = "sync " + (s || "");
   $("#syncDot").title = s === "on" ? "Gesynchroniseerd" : "Offline – wijzigingen worden later verstuurd";
-  if (msg) alert(msg);
+  if (msg && !setSync.shown) { setSync.shown = true; alert(msg); }
 };
 
 $("#demoBadge").classList.toggle("hidden", !store.isDemo);
-store.start(user => {
+store.start((user, info = {}) => {
+  state.me = store.normEmail(user?.email);
+  if (!user && store.isLinkVisit()) setLinkMode(true);
   $("#login").classList.toggle("hidden", !!user);
   $("#app").classList.toggle("hidden", !user);
   $("#accountInfo").textContent = user ? "Ingelogd als " + user.email : "";
   $("#logoutBtn").classList.toggle("hidden", store.isDemo);
+  $("#pwBtn").classList.toggle("hidden", store.isDemo);
   if (user) render();
+  if (user && (info.viaLink || state.nieuw)) { state.nieuw = false; setTimeout(() => openPw(true), 400); }
 }, setSync).catch(err => {
   console.error(err);
   $("#login").classList.remove("hidden");

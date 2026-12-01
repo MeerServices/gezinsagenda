@@ -1,7 +1,7 @@
 // Service worker: app werkt ook offline. Verhoog VERSIE na elke update.
-const VERSIE = "ga-v2";
+const VERSIE = "ga-v3";
 const BESTANDEN = ["./", "index.html", "styles.css", "app.js", "store.js", "dates.js",
-  "firebase-config.js", "manifest.json", "icons/icon-192.png", "icons/apple-touch-icon.png"];
+  "firebase-config.js", "icons.js", "manifest.json", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSIE).then(c => c.addAll(BESTANDEN)).then(() => self.skipWaiting()));

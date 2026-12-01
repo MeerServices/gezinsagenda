@@ -4,8 +4,8 @@
   --ink: #1f2933;
   --muted: #6b7682;
   --line: #e3dfd6;
-  --accent: #2f5d8a;
-  --accent-soft: #e4edf6;
+  --accent: #2563eb;
+  --accent-soft: #e6eeff;
   --danger: #c0392b;
   --today: #fff4d6;
   --radius: 14px;
@@ -230,3 +230,74 @@ legend { font-size: .85rem; font-weight: 600; color: var(--muted); margin-bottom
 .list .dot { width: 14px; height: 14px; border-radius: 50%; }
 body.type-verjaardag .only-afspraak { display: none !important; }
 body:not(.type-verjaardag) .only-verjaardag { display: none !important; }
+
+/* ---------- Iconen & v2-opmaak ---------- */
+.ic { width: 22px; height: 22px; flex: 0 0 auto; vertical-align: middle; }
+.icon-btn .ic { width: 24px; height: 24px; }
+.btn, .seg button, .fab-menu button, .sheet h3 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sheet h3 { justify-content: flex-start; }
+.sheet h3 .ic { width: 18px; height: 18px; color: var(--accent); }
+.btn .ic { width: 18px; height: 18px; }
+.small { font-size: .85rem; margin: -6px 0 0; }
+.mini-ic { width: 13px; height: 13px; vertical-align: -2px; }
+.bd-ic { width: 17px; height: 17px; color: #d6336c; margin-right: 5px; vertical-align: -3px; }
+.bar .mini-ic { width: 11px; height: 11px; margin-right: 2px; vertical-align: -1px; }
+.bdlist h3 { display: flex; align-items: center; gap: 8px; }
+.bdlist h3 .ic { color: #d6336c; }
+
+.tab { padding: .3em .8em .3em .3em; }
+.tab:first-child { padding-left: .7em; }
+.tab .ic { width: 18px; height: 18px; }
+.tab.add { padding: .3em .55em; }
+.av {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font-size: .8rem; font-weight: 700; flex: 0 0 auto;
+}
+.av.bd { background: #fde4ec; color: #d6336c; }
+.av.bd .ic { width: 16px; height: 16px; }
+@media (prefers-color-scheme: dark) { .av.bd { background: #4a2433; color: #ff8fb1; } }
+.tab.on .av { background: rgba(255,255,255,.25) !important; }
+.age {
+  font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent);
+}
+.tab.on .age { background: rgba(255,255,255,.25); color: #fff; }
+
+.list li button { gap: 12px; }
+.list .av { width: 34px; height: 34px; font-size: .95rem; }
+.li-main { display: grid; flex: 1; min-width: 0; }
+.li-main small { font-size: .8rem; }
+.when { text-align: right; font-size: .75rem; color: var(--muted); line-height: 1.25; }
+.when.soon { color: #d6336c; font-weight: 700; }
+
+.fab { display: grid; place-items: center; transition: transform .2s; }
+.fab .ic { width: 28px; height: 28px; stroke-width: 2.4; }
+.fab.open { transform: rotate(45deg); }
+.fab-menu {
+  position: fixed; right: 18px; bottom: calc(138px + var(--safe-b)); z-index: 6;
+  display: grid; gap: 8px; justify-items: end;
+}
+.fab-menu button {
+  border: 0; background: var(--card); color: var(--ink); font-weight: 600;
+  padding: .7em 1.1em; border-radius: 99px; box-shadow: 0 6px 20px rgba(0,0,0,.2);
+}
+.fab-menu button .ic { width: 20px; height: 20px; color: var(--accent); }
+.fab-menu button[data-new=verjaardag] .ic { color: #d6336c; }
+
+/* ---------- Uitnodigen & inloglinks ---------- */
+.invite-box { background: var(--bg); border-radius: 12px; padding: 10px 12px; display: grid; gap: 10px; border: 1px solid var(--line); }
+.invite-status { display: flex; align-items: center; gap: 8px; font-size: .88rem; }
+.invite-status .ic { width: 20px; height: 20px; color: var(--muted); }
+.invite-box[data-s=actief] .invite-status .ic { color: #2e9e5b; }
+.invite-box[data-s=uitgenodigd] .invite-status .ic { color: #e07b00; }
+.invite-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn:disabled { opacity: .5; }
+.acc { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--card); color: var(--muted); }
+.acc .ic { width: 16px; height: 16px; }
+.acc.actief { color: #2e9e5b; }
+.acc.uitgenodigd { color: #e07b00; }
+.login-alt { display: grid; gap: 2px; justify-items: center; }
+.login-alt .btn { display: inline-flex; gap: 6px; align-items: center; }
+.login-alt .ic { width: 18px; height: 18px; }
+#loginIntro { margin: 8px 0 0; }
+.msg.ok { color: #2e9e5b; }
