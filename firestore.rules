@@ -62,11 +62,12 @@ service cloud.firestore {
       function ziet() {
         return resource.data.get('iedereen', false) == true || mijnEmail() in resource.data.get('lezers', []);
       }
-      allow read: if toegang(gezin) && (ziet() || !('eigenaar' in resource.data));
-      allow create: if schrijven(gezin) && ikBen(request.resource.data.eigenaar);
-      allow delete: if schrijven(gezin) && (ikBen(resource.data.get('eigenaar', '')) || !('eigenaar' in resource.data));
+      allow read: if toegang(gezin) && (superBeheerder() || ziet() || !('eigenaar' in resource.data));
+      allow create: if schrijven(gezin) && (ikBen(request.resource.data.eigenaar) || superBeheerder());
+      allow delete: if schrijven(gezin) && (superBeheerder() || ikBen(resource.data.get('eigenaar', '')) || !('eigenaar' in resource.data));
       allow update: if schrijven(gezin) && (
-        (ikBen(resource.data.get('eigenaar', '')) && ikBen(request.resource.data.eigenaar))
+        superBeheerder()
+        || (ikBen(resource.data.get('eigenaar', '')) && ikBen(request.resource.data.eigenaar))
         || !('eigenaar' in resource.data)
         || (ziet() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['klaar', 'afgerond', 'datum', 'laatstGedaan', 'gewijzigd'])));
     }
@@ -115,17 +116,18 @@ service cloud.firestore {
       allow create: if schrijven(gezin);
       allow update, delete: if schrijven(gezin)
         && (!(resource.data.get('zichtbaarheid', 'alles') in ['bezet', 'betrokkenen'])
-            || ikBen(resource.data.get('eigenaar', '')));
+            || ikBen(resource.data.get('eigenaar', '')) || superBeheerder());
     }
 
+    // De hoofdbeheerder (superBeheerder) mag alles zien en aanpassen.
     // Afgeschermde details en helemaal privé-afspraken: lezen door de maker en
     // de 'lezers' (betrokkenen); wijzigen en verwijderen alleen door de maker.
     match /gezinnen/{gezin}/prive/{id} {
       allow read: if toegang(gezin)
-        && (ikBen(resource.data.eigenaar) || mijnEmail() in resource.data.get('lezers', []));
-      allow delete: if toegang(gezin) && ikBen(resource.data.eigenaar);
-      allow update: if schrijven(gezin) && ikBen(resource.data.eigenaar) && ikBen(request.resource.data.eigenaar);
-      allow create: if schrijven(gezin) && ikBen(request.resource.data.eigenaar);
+        && (superBeheerder() || ikBen(resource.data.eigenaar) || mijnEmail() in resource.data.get('lezers', []));
+      allow delete: if toegang(gezin) && (ikBen(resource.data.eigenaar) || superBeheerder());
+      allow update: if schrijven(gezin) && ((ikBen(resource.data.eigenaar) && ikBen(request.resource.data.eigenaar)) || superBeheerder());
+      allow create: if schrijven(gezin) && (ikBen(request.resource.data.eigenaar) || superBeheerder());
     }
   }
 }
