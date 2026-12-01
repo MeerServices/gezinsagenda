@@ -34,6 +34,7 @@
       </div>
       <p id="loginMsg" class="msg"></p>
     </form>
+    <small class="version-text muted" data-version></small>
   </div>
 </section>
 
@@ -44,6 +45,8 @@
       <h1>Gezinsagenda</h1>
       <span id="demoBadge" class="badge hidden">Demo</span>
       <span id="syncDot" class="sync" title="Verbinding"></span>
+      <button id="micBtn" class="icon-btn" aria-label="Stembesturing"><i data-ic="mic"></i></button>
+      <button id="helpBtn" class="icon-btn" aria-label="Uitleg"><i data-ic="help"></i></button>
       <button id="settingsBtn" class="icon-btn" aria-label="Instellingen"><i data-ic="settings"></i></button>
     </div>
     <nav id="memberTabs" class="tabs" role="tablist"></nav>
@@ -146,6 +149,13 @@
       <h2 id="memberDlgTitle">Gezinslid</h2>
       <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
     </div>
+    <div class="photo-row">
+      <span id="mFotoPrev" class="av big"></span>
+      <div class="photo-btns">
+        <label class="btn small"><i data-ic="camera"></i>Pasfoto kiezen<input type="file" id="mFotoIn" accept="image/*" hidden></label>
+        <button type="button" id="mFotoDel" class="btn link small hidden">Foto verwijderen</button>
+      </div>
+    </div>
     <label>Naam<input id="mNaam" required maxlength="30"></label>
     <label>Verjaardag (optioneel)<input type="date" id="mGeboorte"></label>
     <label>E-mailadres (voor toegang tot de app)<input type="email" id="mEmail" autocomplete="off" placeholder="naam@voorbeeld.nl"></label>
@@ -175,6 +185,7 @@
     <h2>Instellingen</h2>
     <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
   </div>
+  <button id="helpBtn2" class="btn"><i data-ic="help"></i>Uitleg</button>
   <h3><i data-ic="users"></i>Gezinsleden</h3>
   <ul id="memberList" class="list"></ul>
   <button id="addMemberBtn" class="btn"><i data-ic="plus"></i>Gezinslid toevoegen</button>
@@ -197,12 +208,33 @@
   <h3><i data-ic="user"></i>Account</h3>
   <p id="accountInfo" class="muted"></p>
   <button id="pwBtn" class="btn"><i data-ic="key"></i>Wachtwoord instellen</button>
+  <small class="version-text muted" data-version></small>
   <div class="sheet-actions">
     <button id="logoutBtn" class="btn"><i data-ic="logout"></i>Uitloggen</button>
     <span class="spacer"></span>
     <button class="btn primary" data-close>Klaar</button>
   </div>
 </dialog>
+
+<!-- Uitleg -->
+<dialog id="helpDlg" class="sheet full">
+  <div class="help-bar">
+    <button type="button" class="icon-btn" data-close aria-label="Terug"><i data-ic="prev"></i></button>
+    <h2>Uitleg</h2>
+    <button type="button" id="helpPrevCh" class="icon-btn hidden"></button>
+    <button type="button" id="helpPrev" class="icon-btn" aria-label="Vorig hoofdstuk"><i data-ic="skipBack"></i></button>
+    <button type="button" id="helpPlay" class="btn small primary"></button>
+    <button type="button" id="helpNext" class="icon-btn" aria-label="Volgend hoofdstuk"><i data-ic="skipFwd"></i></button>
+  </div>
+  <div id="helpBody" class="help-body"></div>
+</dialog>
+
+<!-- Stembesturing -->
+<div id="voiceBox" class="voice-box hidden" role="status">
+  <div class="voice-pulse"><i data-ic="mic"></i></div>
+  <div class="voice-text"><b id="voiceState">Luisteren…</b><span id="voiceHeard">Zeg bijvoorbeeld: afspraak tandarts morgen om 10 uur</span></div>
+  <button type="button" id="voiceStop" class="icon-btn" aria-label="Stoppen"><i data-ic="close"></i></button>
+</div>
 
 <!-- Wachtwoord -->
 <dialog id="pwDlg" class="sheet">

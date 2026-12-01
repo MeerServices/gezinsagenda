@@ -1,0 +1,125 @@
+// Uitleg met voorlezen (zoals in Fold Manager / X-RDP).
+// Houd deze tekst bij bij elke nieuwe functie.
+import { speak, stopSpeaking, canSpeak } from "./voice.js";
+import { VERSION_TEXT } from "./version.js";
+import { ic } from "./icons.js";
+
+export const CHAPTERS = [
+  ["Welkom", [
+    "Welkom in de GA Gezinsagenda: één agenda voor het hele gezin, op je telefoon, tablet en computer.",
+    "Alles wat je toevoegt, zien de andere gezinsleden meteen. De app werkt ook zonder internet; wijzigingen worden verstuurd zodra je weer verbinding hebt. Het bolletje rechtsboven is groen als alles is bijgewerkt.",
+    "Tik bij een alinea om vanaf daar te laten voorlezen. Met de knoppen bovenin start of stop je het voorlezen en spring je naar het vorige of volgende hoofdstuk."
+  ]],
+  ["Inloggen", [
+    "Je kunt op drie manieren inloggen: met je e-mailadres en wachtwoord, met de knop Inloggen met Google, of met een inloglink die je per e-mail krijgt.",
+    "Met het oogje naast een wachtwoordveld zie je wat je typt. Tik nog een keer om het weer te verbergen.",
+    "Wachtwoord vergeten? Vul je e-mailadres in en tik op Wachtwoord vergeten. De mail komt van noreply op het adres van de gezinsagenda en belandt soms in de spam.",
+    "Een wachtwoord instellen of wijzigen doe je via Instellingen, Wachtwoord instellen. Firebase vraagt dan soms je huidige wachtwoord ter bevestiging. Heb je nog geen wachtwoord, laat je dan een bevestigingslink sturen."
+  ]],
+  ["De overzichten", [
+    "Onderaan kies je Dag, Week, Maand of Jaar. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de titel om terug te gaan naar vandaag.",
+    "In het dagoverzicht staan afspraken op een tijdlijn; een rode lijn geeft het huidige tijdstip aan. Afspraken die tegelijk vallen, staan naast elkaar.",
+    "In het maand- en weekoverzicht tik je op een dag om die dag te openen. In het jaaroverzicht tik je op een maand. Gekleurde dagen in het jaaroverzicht hebben iets op de planning: roze is een verjaardag, oranje een vakantie, en een roze onderstreping een feestdag."
+  ]],
+  ["Gezinsleden", [
+    "Bovenaan staat een tabblad per gezinslid, met een rondje in de eigen kleur en de leeftijd. Kies Iedereen om alles te zien, of een gezinslid om alleen diens afspraken en de gezinsafspraken te zien.",
+    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, verjaardag, e-mailadres en kleur. Met het plusje voeg je iemand toe. Je vindt alle gezinsleden ook onder Instellingen."
+  ]],
+  ["Afspraken", [
+    "Tik op de blauwe plusknop en kies Afspraak. Vul een titel en datum in, en een begin- en eindtijd, of vink Hele dag aan. Met t/m maak je een afspraak van meerdere dagen.",
+    "Bij Herhalen kies je elke dag, elke week, om de week, elke maand of elk jaar, eventueel tot een bepaalde datum.",
+    "Bij Voor wie kies je de gezinsleden. Kies je niemand, dan is de afspraak voor het hele gezin.",
+    "Bij Zichtbaar voor de anderen kies je Alles of Alleen Bezet. Bij Alleen Bezet zien de anderen alleen een gestreept blok met het tijdvak; de titel en notitie zie alleen jij, en alleen jij kunt de afspraak wijzigen. Privé-afspraken hebben een slotje.",
+    "Tik op een afspraak om hem te wijzigen of te verwijderen."
+  ]],
+  ["Verjaardagen", [
+    "Vul bij een gezinslid de geboortedatum in; de verjaardag staat dan elk jaar automatisch in de agenda, met de leeftijd die diegene wordt.",
+    "Voor opa, oma, familie en vrienden tik je op de plusknop en kies je Verjaardag, of je gaat naar Instellingen, Verjaardagen. Je kunt aangeven bij wie iemand hoort, bijvoorbeeld opa van Jack. Weet je het geboortejaar niet, vink dan Geboortejaar onbekend aan.",
+    "Onder Instellingen staat de lijst gesorteerd op wie het eerst jarig is."
+  ]],
+  ["Vakanties", [
+    "Tik op de plusknop en kies Vakantie. Vul de bestemming in, de begin- en einddatum, en wie er gaat. Kies je niemand, dan geldt de vakantie voor het hele gezin.",
+    "Onder Instellingen, Vakanties staat de vakantietabel met wie, periode, aantal dagen en bestemming. Een lopende vakantie heeft een oranje streep. Vink Ook afgelopen vakanties tonen aan om oude vakanties te zien."
+  ]],
+  ["Feestdagen", [
+    "De Nederlandse feestdagen worden elk jaar automatisch berekend, zoals Pasen, Koningsdag, Hemelvaart, Pinksteren en Kerst. Sinterklaas en Oudejaarsavond zijn overgenomen uit de Weekplanner.",
+    "Onder Instellingen, Feestdagen kun je een feestdag verbergen, een eigen feestdag toevoegen voor elk jaar of één jaar, of een eigen feestdag verwijderen."
+  ]],
+  ["Uitnodigen", [
+    "Open een gezinslid en vul het e-mailadres in. Tik op Uitnodigen: diegene krijgt een e-mail met een inloglink en heeft daarna toegang tot de gezinsagenda.",
+    "Je ziet bij het gezinslid of de uitnodiging is verstuurd en of iemand al heeft ingelogd. Met Toegang intrekken blokkeer je iemand weer."
+  ]],
+  ["Stembesturing", [
+    "Tik bovenin op de microfoon en spreek je opdracht in. De app voert hem uit en antwoordt hardop.",
+    "Afspraak maken: zeg bijvoorbeeld afspraak tandarts morgen om 10 uur, of zwemles voor Jack woensdag om half 4. Het formulier opent ingevuld; controleer het en zeg opslaan of tik op Opslaan.",
+    "Verjaardag of vakantie: zeg verjaardag van oma 12 maart 1948, of vakantie naar Frankrijk van 19 tot 26 december.",
+    "Bladeren: zeg vandaag, morgen, volgende week, vorige maand, dagoverzicht, weekoverzicht, maandoverzicht of jaaroverzicht. Zeg toon Sabine of toon iedereen om van tabblad te wisselen.",
+    "Vragen: zeg wat staat er vandaag, wat staat er morgen, wat staat er deze week, wie is er binnenkort jarig, of wanneer is Jack jarig.",
+    "Verder: uitleg, instellingen, opslaan en sluiten.",
+    "Op een iPhone werkt stembesturing in Safari; Siri moet dan aan staan. Op Android gebruikt de app de spraakherkenning van Google."
+  ]],
+  ["Op je beginscherm", [
+    "Zet de gezinsagenda op je beginscherm, dan opent hij als een gewone app. Op de iPhone: open de site in Safari, tik op de deelknop en kies Zet op beginscherm. Op Android: open de site in Chrome, tik op de drie puntjes en kies App installeren.",
+    "Na een update de app één keer helemaal sluiten en opnieuw openen, dan heb je de nieuwste versie."
+  ]],
+  ["Over deze app", [
+    VERSION_TEXT + ".",
+    "Bedankt voor het gebruiken van de gezinsagenda. Heb je een idee of loop je ergens tegenaan? Stuur dan feedback met de knop hieronder."
+  ]]
+];
+
+let reading = false, idx = 0, paras = [];
+
+function mark(i) {
+  paras.forEach((p, n) => p.classList.toggle("reading", n === i));
+  paras[i]?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function setBtn() {
+  const b = document.querySelector("#helpPlay");
+  if (b) b.innerHTML = reading ? `${ic("stop")}<span>Stop</span>` : `${ic("play")}<span>Voorlezen</span>`;
+}
+async function readFrom(i) {
+  stopSpeaking(); reading = true; setBtn();
+  const token = (readFrom.token = (readFrom.token || 0) + 1);
+  for (idx = i; idx < paras.length; idx++) {
+    if (!reading || token !== readFrom.token) return;
+    mark(idx);
+    await speak(paras[idx].dataset.say || paras[idx].textContent);
+  }
+  if (token === readFrom.token) stopReading();
+}
+export function stopReading() {
+  reading = false; stopSpeaking(); setBtn();
+  paras.forEach(p => p.classList.remove("reading"));
+}
+const chapterStart = c => paras.findIndex(p => +p.dataset.ch === c);
+function jump(dir) {
+  const cur = +(paras[idx]?.dataset.ch ?? 0);
+  const c = Math.min(CHAPTERS.length - 1, Math.max(0, cur + dir));
+  idx = chapterStart(c);
+  if (reading) readFrom(idx); else { mark(idx); setTimeout(() => paras[idx]?.classList.remove("reading"), 1200); }
+}
+
+/** Vult en opent het uitlegvenster. */
+export function openHelp(dlg) {
+  const body = dlg.querySelector("#helpBody");
+  body.innerHTML = `<nav class="toc">${CHAPTERS.map(([t], c) => `<button type="button" data-ch="${c}">${c + 1}. ${t}</button>`).join("")}</nav>` +
+    CHAPTERS.map(([t, ps], c) => `<section><h3>${c + 1}. ${t}</h3>${ps.map(p => `<p data-ch="${c}">${p}</p>`).join("")}</section>`).join("") +
+    `<div class="help-foot"><a class="btn" href="mailto:?subject=${encodeURIComponent("Feedback GA Gezinsagenda")}">${ic("mail")}Feedback sturen</a><small>${VERSION_TEXT}</small></div>`;
+  paras = [...body.querySelectorAll("p")];
+  idx = 0;
+  body.onclick = e => {
+    const t = e.target.closest(".toc [data-ch]");
+    if (t) { idx = chapterStart(+t.dataset.ch); paras[idx].scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const p = e.target.closest("p[data-ch]");
+    if (p && canSpeak()) readFrom(paras.indexOf(p));
+  };
+  dlg.querySelector("#helpPlay").onclick = () => reading ? stopReading() : readFrom(idx);
+  dlg.querySelector("#helpPrev").onclick = () => jump(-1);
+  dlg.querySelector("#helpNext").onclick = () => jump(1);
+  dlg.querySelector("#helpPlay").classList.toggle("hidden", !canSpeak());
+  dlg.addEventListener("close", stopReading, { once: true });
+  setBtn();
+  dlg.showModal();
+  body.scrollTop = 0;
+}

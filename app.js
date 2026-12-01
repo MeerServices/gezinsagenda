@@ -1,6 +1,9 @@
 import * as store from "./store.js";
 import { ic, hydrateIcons } from "./icons.js";
 import { holidaysOf, DEFAULT as FD_DEFAULT } from "./holidays.js";
+import { VERSION_TEXT } from "./version.js";
+import { openHelp, stopReading } from "./help.js";
+import { canListen, listen, stopListening, speak, stopSpeaking, parseWhen } from "./voice.js";
 import { key, parse, addDays, dim, sameDay, startOfWeek, toMin, pad, expand, ageOn } from "./dates.js";
 
 // ------------------------------------------------------------ hulpjes
@@ -98,6 +101,24 @@ const isBusy = ev => ev.zichtbaarheid === "bezet" && !ev._eigen && store.normEma
 const isPrivate = ev => ev.zichtbaarheid === "bezet";
 const ownerName = email => state.leden.find(m => m.email && m.email === store.normEmail(email))?.naam || (email ? String(email).split("@")[0] : "iemand");
 const colorOf = ev => ev.type === "verjaardag" ? BDAY_KLEUR : ev.type === "vakantie" ? VAC_KLEUR : ev.type === "feestdag" ? FD_KLEUR : (lid(ev.leden?.[0])?.kleur || GEZIN_KLEUR);
+/** Rondje met pasfoto of beginletter in de eigen kleur. */
+const avHtml = (m, cls = "") => m.foto
+  ? `<span class="av photo ${cls}" style="--c:${m.kleur};background-image:url('${m.foto}')" title="${esc(m.naam)}"></span>`
+  : `<span class="av ${cls}" style="background:${m.kleur}" title="${esc(m.naam)}">${esc(m.naam.charAt(0).toUpperCase())}</span>`;
+const ledenOf = ev => (ev.leden || []).map(lid).filter(Boolean);
+/** Alle personen van een afspraak, elk met eigen kleur (en foto). */
+const whoHtml = ev => {
+  const l = ledenOf(ev);
+  if (!l.length) return ev.type === "feestdag" ? "" : `<span class="pchip gezin">Hele gezin</span>`;
+  return l.map(m => `<span class="pchip" style="--c:${m.kleur}">${avHtml(m, "xs")}${esc(m.naam)}</span>`).join("");
+};
+/** Kleurstreep links: één kleur, of meerdere kleuren onder elkaar bij meer personen. */
+const stripeOf = ev => {
+  const l = ledenOf(ev);
+  if (l.length < 2 || ev.type === "verjaardag" || ev.type === "vakantie") return "";
+  const n = l.length;
+  return `--stripe:linear-gradient(to bottom, ${l.map((m, i) => `${m.kleur} ${i / n * 100}% ${(i + 1) / n * 100}%`).join(", ")});`;
+};
 const whoOf = ev => {
   const n = (ev.leden || []).map(id => lid(id)?.naam).filter(Boolean);
   return n.length ? n.join(", ") : "Hele gezin";
@@ -120,10 +141,10 @@ const timeOf = o => {
 
 function itemHtml(o) {
   const { ev } = o;
-  return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ev.type === "feestdag" ? "hol" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
+  return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ev.type === "feestdag" ? "hol" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)};${stripeOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
     <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? ic("lock", "lock-ic") : ""}${esc(labelOf(o))}</span>
-    <span class="who">${esc(whoOf(ev))}${ev.notitie ? " · " + esc(ev.notitie) : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? " · " + ic("repeat", "mini-ic") : ""}</span></span>
+    <span class="who">${whoHtml(ev)}${ev.notitie ? `<span class="note">${esc(ev.notitie)}</span>` : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? ic("repeat", "mini-ic") : ""}</span></span>
   </button>`;
 }
 
@@ -133,7 +154,7 @@ function renderTabs() {
   if (state.tab !== "alle" && !lid(state.tab)) state.tab = "alle";
   $("#memberTabs").innerHTML = tabs.map(t => `
     <button class="tab ${state.tab === t.id ? "on" : ""}" style="--tabc:${t.kleur}" data-tab="${esc(t.id)}" role="tab">
-      ${t.id === "alle" ? ic("users") : `<span class="av" style="background:${t.kleur}">${esc(t.naam.charAt(0).toUpperCase())}</span>`}${esc(t.naam)}
+      ${t.id === "alle" ? ic("users") : avHtml(t)}${esc(t.naam)}
       ${ageNow(t.geboortedatum) !== null ? `<span class="age">${ageNow(t.geboortedatum)}</span>` : ""}
     </button>`).join("") + `<button class="tab add" data-tab="+" aria-label="Gezinslid toevoegen">${ic("plus")}</button>`;
 }
@@ -201,9 +222,9 @@ function renderDay() {
     const top = (b.s - h0 * 60) / 60 * HOUR;
     const height = Math.max(26, (b.e - b.s) / 60 * HOUR - 2);
     const w = 100 / b.cols;
-    html += `<button class="block ${isBusy(b.o.ev) ? "busy" : ""}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
-      style="--c:${colorOf(b.o.ev)};top:${top}px;height:${height}px;left:calc(${b.col * w}% + 3px);width:calc(${w}% - 6px)">
-      <b>${isPrivate(b.o.ev) ? ic("lock", "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b>${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")} · ${esc(whoOf(b.o.ev))}</button>`;
+    html += `<button class="block ${isBusy(b.o.ev) ? "busy" : ""} ${ledenOf(b.o.ev).length > 1 ? "multi" : ""}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
+      style="--c:${colorOf(b.o.ev)};${stripeOf(b.o.ev)}top:${top}px;height:${height}px;left:calc(${b.col * w}% + 3px);width:calc(${w}% - 6px)">
+      <b>${isPrivate(b.o.ev) ? ic("lock", "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b>${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}<span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span></button>`;
   }
   const now = new Date();
   if (sameDay(now, d)) {
@@ -252,7 +273,7 @@ function renderMonth() {
     const d = addDays(gridStart, i), list = map.get(key(d)) || [];
     html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${sameDay(d, today) ? "today" : ""}" data-day="${key(d)}">
       <span class="n">${d.getDate()}</span>
-      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : o.ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
+      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${ledenOf(o.ev).length > 1 ? `<span class="bdots">${ledenOf(o.ev).map(m => `<i style="background:${m.kleur}"></i>`).join("")}</span>` : ""}${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : o.ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
       ${list.length > max ? `<span class="more">+${list.length - max} meer</span>` : ""}
     </button>`;
   }
@@ -375,7 +396,7 @@ $("#fHerhaling").onchange = () => $("#totLabel").classList.toggle("hidden", $("#
 
 function renderChips() {
   $("#fLeden").innerHTML = sortedLeden().map(m =>
-    `<button type="button" class="chip ${chosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${esc(m.naam)}</button>`
+    `<button type="button" class="chip ${chosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${avHtml(m, "xs")}${esc(m.naam)}</button>`
   ).join("") || `<span class="muted">Voeg eerst gezinsleden toe via de instellingen</span>`;
 }
 $("#fLeden").onclick = e => {
@@ -465,11 +486,43 @@ $("#deleteEventBtn").onclick = async () => {
 };
 
 // --- gezinslid
-let editingMember = null, memberColor = KLEUREN[0];
+let editingMember = null, memberColor = KLEUREN[0], memberFoto = "";
+function renderFotoPrev() {
+  const naam = $("#mNaam").value.trim() || "?";
+  const el = $("#mFotoPrev");
+  el.style.background = memberFoto ? "" : memberColor;
+  el.style.backgroundImage = memberFoto ? `url('${memberFoto}')` : "";
+  el.classList.toggle("photo", !!memberFoto);
+  el.textContent = memberFoto ? "" : naam.charAt(0).toUpperCase();
+  $("#mFotoDel").classList.toggle("hidden", !memberFoto);
+}
+/** Foto verkleinen tot een vierkante pasfoto van 192×192 (klein genoeg voor de database). */
+function resizePhoto(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const S = 192, c = document.createElement("canvas"); c.width = c.height = S;
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - s) / 2, sy = Math.max(0, (img.naturalHeight - s) / 2 - s * 0.08); // iets hoger: gezicht
+      c.getContext("2d").drawImage(img, sx, sy, s, s, 0, 0, S, S);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Deze afbeelding kan niet worden geopend.")); };
+    img.src = url;
+  });
+}
+$("#mFotoIn").onchange = async e => {
+  const f = e.target.files?.[0]; e.target.value = "";
+  if (!f) return;
+  try { memberFoto = await resizePhoto(f); renderFotoPrev(); } catch (err) { alert(err.message); }
+};
+$("#mFotoDel").onclick = () => { memberFoto = ""; renderFotoPrev(); };
+$("#mNaam").addEventListener("input", renderFotoPrev);
 function renderColors() {
   $("#mKleuren").innerHTML = KLEUREN.map(k => `<button type="button" style="--c:${k}" class="${k === memberColor ? "on" : ""}" data-k="${k}" aria-label="kleur ${k}"></button>`).join("");
 }
-$("#mKleuren").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { memberColor = b.dataset.k; renderColors(); } };
+$("#mKleuren").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { memberColor = b.dataset.k; renderColors(); renderFotoPrev(); } };
 
 function openMember(m) {
   editingMember = m || null;
@@ -477,10 +530,11 @@ function openMember(m) {
   $("#mNaam").value = m?.naam || "";
   $("#mGeboorte").value = m?.geboortedatum || "";
   $("#mEmail").value = m?.email || "";
+  memberFoto = m?.foto || "";
   renderInvite();
   const used = new Set(state.leden.map(x => x.kleur));
   memberColor = m?.kleur || KLEUREN.find(k => !used.has(k)) || KLEUREN[0];
-  renderColors();
+  renderColors(); renderFotoPrev();
   $("#deleteMemberBtn").classList.toggle("hidden", !m);
   if ($("#settingsDlg").open) $("#settingsDlg").close();
   $("#memberDlg").showModal();
@@ -521,6 +575,7 @@ function memberFromForm() {
     geboortedatum: $("#mGeboorte").value || "",
     email: store.normEmail($("#mEmail").value),
     kleur: memberColor,
+    foto: memberFoto || "",
     volgorde: editingMember?.volgorde ?? state.leden.length
   };
 }
@@ -585,7 +640,7 @@ function renderSettings() {
   renderFeestdagen();
   $("#memberList").innerHTML = sortedLeden().map(m => {
     const a = ageNow(m.geboortedatum);
-    return `<li><button data-id="${esc(m.id)}"><span class="av" style="background:${m.kleur}">${esc(m.naam.charAt(0).toUpperCase())}</span>
+    return `<li><button data-id="${esc(m.id)}">${avHtml(m)}
      <span class="li-main"><b>${esc(m.naam)}</b><small class="muted">${m.geboortedatum ? `${a !== null ? jaar(a) + " · " : ""}jarig ${fmt(parse(m.geboortedatum), { day: "numeric", month: "long" })}` : "Geen verjaardag ingevuld"}</small></span>
      ${m.email ? `<span class="acc ${inviteStatus(m.email).s}" title="${esc(inviteStatus(m.email).text)}">${ic(inviteStatus(m.email).s === "actief" ? "check" : inviteStatus(m.email).s === "uitgenodigd" ? "send" : "mail")}</span>` : ""}</button></li>`;
   }).join("") || `<li class="muted">Nog geen gezinsleden</li>`;
@@ -673,7 +728,7 @@ function renderVacs() {
       const w = who(v.e);
       const st = v.tot < t ? "past" : v.van <= t ? "now" : "";
       return `<tr data-vac="${esc(v.e.id)}" class="${st}">
-        <td><span class="who-cell">${w.length ? w.map(m => `<span class="av" style="background:${m.kleur}" title="${esc(m.naam)}">${esc(m.naam.charAt(0).toUpperCase())}</span>`).join("") : `<span class="muted">Gezin</span>`}</span></td>
+        <td><span class="who-cell">${w.length ? w.map(m => avHtml(m)).join("") : `<span class="muted">Gezin</span>`}</span></td>
         <td class="nr">${per(v)}</td><td class="nr">${days(v)}</td>
         <td>${esc(v.e.titel)}${st === "now" ? ` <span class="age">nu</span>` : ""}</td></tr>`;
     }).join("") || `<tr class="empty-row"><td colspan="4">${all.length ? "Geen komende vakanties" : "Nog geen vakanties"}</td></tr>`) + `</tbody>`;
@@ -736,6 +791,163 @@ $("#forgotBtn").onclick = async () => {
   try { await store.resetPassword(email); $("#loginMsg").textContent = "Herstelmail verstuurd (kijk ook in spam)."; }
   catch (err) { $("#loginMsg").textContent = "Mislukt: " + (err.code || err.message); }
 };
+
+// ------------------------------------------------------------ uitleg & versie
+document.querySelectorAll("[data-version]").forEach(el => el.textContent = VERSION_TEXT);
+const showHelp = () => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); openHelp($("#helpDlg")); };
+$("#helpBtn").onclick = showHelp;
+$("#helpBtn2").onclick = showHelp;
+
+// ------------------------------------------------------------ stembesturing
+const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+const voiceBox = $("#voiceBox");
+const vState = (state_, heard) => { $("#voiceState").textContent = state_; if (heard != null) $("#voiceHeard").textContent = heard; };
+function voiceHide(delay = 0) { setTimeout(() => { voiceBox.classList.add("hidden"); $("#micBtn").classList.remove("on"); }, delay); }
+async function say(text) { vState("Antwoord", text); await speak(text); }
+
+/** Gezinsleden die in de zin genoemd worden. */
+function membersIn(t) {
+  return state.leden.filter(m => new RegExp(`(^|\\s)${m.naam.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`).test(t));
+}
+function stripNames(t, ms) {
+  for (const m of ms) t = t.replace(new RegExp(`\\b(voor|met|van|en)?\\s*${m.naam.toLowerCase()}\\b`, "g"), " ");
+  return t.replace(/\b(voor|met|en)\s*$/, "").replace(/\s+/g, " ").trim();
+}
+function describeDay(d) {
+  const list = expand(visibleEvents(), d, d).get(key(d)) || [];
+  if (!list.length) return "niets gepland";
+  return list.map(o => {
+    const ev = o.ev, who = ledenOf(ev).map(m => m.naam).join(" en ");
+    const tijd = ev.type === "verjaardag" || ev.heleDag || o.multi ? "" : `om ${ev.start.replace(":00", " uur").replace(/^0/, "")} `;
+    return `${tijd}${labelOf(o)}${who && ev.type !== "verjaardag" ? " voor " + who : ""}`;
+  }).join(", ");
+}
+const dayName = d => sameDay(d, new Date()) ? "Vandaag" : sameDay(d, addDays(new Date(), 1)) ? "Morgen" : cap(fmt(d, { weekday: "long", day: "numeric", month: "long" }));
+
+/** Opent het formulier, ingevuld vanuit een gesproken zin. */
+function prefill(type, w, titel, ms) {
+  openEvent(null, w.datum || key(new Date()), type);
+  $("#fTitel").value = cap(titel);
+  if (w.datum) $("#fDatum").value = w.datum;
+  if (w.einde) $("#fEinde").value = w.einde;
+  if (type === "afspraak") {
+    $("#fHeleDag").checked = !w.start; $("#fHeleDag").onchange();
+    if (w.start) { $("#fStart").value = w.start; $("#fEind").value = w.eind; }
+  }
+  chosen = new Set(ms.map(m => m.id)); renderChips();
+}
+
+async function handleCommand(raw) {
+  const t = " " + raw.toLowerCase().replace(/[.,!?]/g, "").replace(/\s+/g, " ").trim() + " ";
+  const tt = t.trim();
+  const go = (view, cursor) => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); state.view = view; if (cursor) state.cursor = cursor; rememberUi(); render(); };
+
+  if ($("#eventDlg").open && /\b(opslaan|bewaar|bewaren|sla op)\b/.test(t)) { $("#eventForm").requestSubmit(); return say("Opgeslagen."); }
+  if ($("#memberDlg").open && /\b(opslaan|bewaar|sla op)\b/.test(t)) { $("#memberForm").requestSubmit(); return say("Opgeslagen."); }
+  if (/^(sluit|sluiten|annuleer|annuleren|klaar|stop)\b/.test(tt)) { document.querySelectorAll("dialog[open]").forEach(d => d.close()); return say("Gesloten."); }
+  if (/\b(uitleg|help)\b/.test(t)) { showHelp(); return say("Hier is de uitleg."); }
+  if (/\binstellingen\b/.test(t)) { document.querySelectorAll("dialog[open]").forEach(d => d.close()); $("#settingsBtn").click(); return say("Instellingen geopend."); }
+
+  // vragen
+  let m;
+  if ((m = t.match(/wanneer is (.+?) jarig/))) {
+    const naam = m[1].trim();
+    const mem = state.leden.find(x => x.naam.toLowerCase() === naam);
+    const bd = mem?.geboortedatum ? { datum: mem.geboortedatum, n: mem.naam } :
+      (() => { const e = state.afspraken.find(x => x.type === "verjaardag" && x.titel.toLowerCase().includes(naam)); return e && { datum: e.datum, n: e.titel, onb: e.jaarOnbekend }; })();
+    if (!bd) return say(`Ik weet niet wanneer ${naam} jarig is.`);
+    const b = parse(bd.datum), today = new Date(); let y = today.getFullYear();
+    let next = new Date(y, b.getMonth(), b.getDate()); if (next < new Date(y, today.getMonth(), today.getDate())) next = new Date(++y, b.getMonth(), b.getDate());
+    return say(`${cap(bd.n)} is jarig op ${fmt(next, { weekday: "long", day: "numeric", month: "long" })}${bd.onb ? "" : ` en wordt dan ${y - b.getFullYear()}`}.`);
+  }
+  if (/wie (is|zijn) er (binnenkort |als eerste )?jarig|komende verjaardagen/.test(t)) {
+    const from = new Date(), to = addDays(from, 60);
+    const map = expand(visibleEvents().filter(e => e.type === "verjaardag"), new Date(from.getFullYear(), from.getMonth(), from.getDate()), to);
+    const list = [...map.entries()].sort().slice(0, 4).map(([k, os]) => `${os.map(o => labelOf(o)).join(" en ")} op ${fmt(parse(k), { weekday: "long", day: "numeric", month: "long" })}`);
+    return say(list.length ? "Binnenkort jarig: " + list.join(", ") + "." : "De komende twee maanden is er niemand jarig.");
+  }
+  if (/wat (staat|is) er|wat heb(ben)? (ik|we)|wat moet(en)? (ik|we)|agenda (van|voor)/.test(t)) {
+    const today = new Date(), t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (/(deze|volgende) week/.test(t)) {
+      const s0 = addDays(startOfWeek(t0), /volgende week/.test(t) ? 7 : 0);
+      go("week", s0);
+      const parts = [];
+      for (let i = 0; i < 7; i++) { const d = addDays(s0, i); const x = describeDay(d); if (x !== "niets gepland") parts.push(`${cap(fmt(d, { weekday: "long" }))}: ${x}`); }
+      return say(parts.length ? parts.join(". ") + "." : "Er staat die week niets gepland.");
+    }
+    const w = parseWhen(raw);
+    const d = w.datum ? parse(w.datum) : t0;
+    go("dag", d);
+    return say(`${dayName(d)}: ${describeDay(d)}.`);
+  }
+
+  // bladeren
+  const V = { dag: "dag", week: "week", maand: "maand", jaar: "jaar" };
+  if ((m = tt.match(/^(dag|week|maand|jaar)(overzicht)?$/))) { go(V[m[1]]); return say(cap(m[1]) + "overzicht."); }
+  if (tt === "vandaag") { go(state.view, new Date()); return say("Vandaag."); }
+  if (tt === "morgen") { go("dag", addDays(new Date(), 1)); return say("Morgen: " + describeDay(addDays(new Date(new Date().toDateString()), 1)) + "."); }
+  if ((m = tt.match(/^(volgende|vorige) (dag|week|maand|jaar)$/))) { go(V[m[2]]); move(m[1] === "volgende" ? 1 : -1); return say(cap(m[1]) + " " + m[2] + "."); }
+  if ((m = tt.match(/^(toon|laat|ga naar|kies|alleen)( zien)? (.+)$/))) {
+    const naam = m[3].replace(/^de agenda van /, "").trim();
+    if (/iedereen|alle|gezin/.test(naam)) { state.tab = "alle"; rememberUi(); render(); return say("Iedereen."); }
+    const mem = state.leden.find(x => x.naam.toLowerCase() === naam) || state.leden.find(x => naam.includes(x.naam.toLowerCase()));
+    if (mem) { state.tab = mem.id; rememberUi(); render(); return say(`De agenda van ${mem.naam}.`); }
+  }
+
+  // toevoegen
+  const ms = membersIn(t);
+  if (/\bverjaardag\b|\bjarig\b/.test(t)) {
+    const w = parseWhen(raw);
+    let naam = stripNames(w.rest.replace(/\b(nieuwe|zet|voeg toe|toevoegen|verjaardag|jarig|is|van|de|het)\b/g, " "), ms).trim();
+    if (!naam) return say("Van wie is de verjaardag? Zeg bijvoorbeeld: verjaardag van oma 12 maart 1948.");
+    prefill("verjaardag", w, naam, ms);
+    return say(`Verjaardag van ${naam} klaargezet${w.datum ? " op " + fmt(parse(w.datum), { day: "numeric", month: "long" }) : ""}. Zeg opslaan, of tik op Opslaan.`).then(() => follow());
+  }
+  if (/\bvakantie\b/.test(t)) {
+    const w = parseWhen(raw);
+    let titel = stripNames(w.rest.replace(/\b(nieuwe|zet|vakantie|naar|we gaan|gaan)\b/g, " "), ms).trim() || "Vakantie";
+    prefill("vakantie", w, titel, ms);
+    return say(`Vakantie ${titel} klaargezet${w.datum ? " vanaf " + fmt(parse(w.datum), { day: "numeric", month: "long" }) : ""}. Zeg opslaan, of tik op Opslaan.`).then(() => follow());
+  }
+  const w = parseWhen(raw);
+  if (w.datum || w.start || /^(afspraak|nieuwe afspraak|zet|plan|plannen)\b/.test(tt)) {
+    let titel = stripNames(w.rest.replace(/^(nieuwe )?(afspraak|zet|plan)\b/, " ").replace(/\b(in de agenda|op|om|een afspraak|afspraak)\b/g, " "), ms).trim();
+    if (!titel) return say("Wat voor afspraak? Zeg bijvoorbeeld: afspraak tandarts morgen om 10 uur.");
+    prefill("afspraak", w, titel, ms);
+    const wanneer = w.datum ? dayName(parse(w.datum)).toLowerCase() : "vandaag";
+    return say(`${cap(titel)} ${wanneer}${w.start ? " om " + w.start : ""}${ms.length ? " voor " + ms.map(x => x.naam).join(" en ") : ""}. Zeg opslaan, of tik op Opslaan.`).then(() => follow());
+  }
+  return say("Dat heb ik niet begrepen. Zeg bijvoorbeeld: wat staat er vandaag, of afspraak tandarts morgen om 10 uur.");
+}
+
+let followUp = false;
+const follow = () => { if ($("#eventDlg").open) { followUp = true; startVoice(); } };
+
+async function startVoice() {
+  if (!canListen()) {
+    return alert("Stembesturing werkt niet in deze browser. Gebruik Chrome op Android, of Safari op de iPhone (met Siri aan).");
+  }
+  stopSpeaking(); stopReading?.();
+  voiceBox.classList.remove("hidden"); voiceBox.classList.add("listening"); $("#micBtn").classList.add("on");
+  vState(followUp ? "Zeg opslaan of annuleren…" : "Luisteren…", followUp ? "" : "Zeg bijvoorbeeld: afspraak tandarts morgen om 10 uur");
+  followUp = false;
+  try {
+    const text = await listen(p => vState("Luisteren…", p));
+    voiceBox.classList.remove("listening");
+    if (!text) { vState("Niets gehoord", "Tik op de microfoon en probeer het nog eens."); return voiceHide(2500); }
+    vState("Je zei", text);
+    await handleCommand(text);
+    voiceHide(1800);
+  } catch (err) {
+    voiceBox.classList.remove("listening");
+    const msg = /not-allowed|service-not-allowed/.test(err.message) ? "Geef de app toestemming voor de microfoon (in de browserinstellingen)."
+      : /no-speech/.test(err.message) ? "Ik hoorde niets. Tik op de microfoon en probeer het nog eens."
+      : /network/.test(err.message) ? "Voor spraakherkenning is internet nodig." : "Spraak lukte niet: " + err.message;
+    vState("Oeps", msg); voiceHide(3500);
+  }
+}
+$("#micBtn").onclick = () => voiceBox.classList.contains("listening") ? stopListening() : startVoice();
+$("#voiceStop").onclick = () => { stopListening(); stopSpeaking(); voiceHide(); };
 
 // ------------------------------------------------------------ start
 // --- wachtwoord
@@ -816,3 +1028,4 @@ store.start((user, info = {}) => {
 setInterval(() => { if (!document.querySelector("dialog[open]")) render(true); }, 60000);
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+window.gaCommand = handleCommand; // voor testen
