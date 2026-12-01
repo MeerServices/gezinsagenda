@@ -87,6 +87,8 @@ const notify = msg => ask(msg, { ok: "OK", danger: false, cancel: null });
 /** Beheerder mag gezinsleden, hun verjaardag/e-mail, uitnodigingen en feestdagen beheren. */
 const isAdmin = () => store.isDemo || (BEHEERDERS || []).map(store.normEmail).includes(state.me)
   || state.toegang.some(t => t.id === state.me && t.rol === "beheerder");
+/** Superbeheerder: het vaste beheeraccount (meersamsung@gmail.com); alleen die ziet het logboek. */
+const isSuper = () => store.isDemo || (BEHEERDERS || []).map(store.normEmail).includes(state.me);
 const alleenLezen = () => !store.isDemo && state.toegang.some(t => t.id === state.me && t.rol === "lezen");
 const ADMIN_MSG = "Alleen de beheerder kan dit wijzigen.";
 // ------------------------------------------------------------ status
@@ -1011,6 +1013,7 @@ $("#gezinsNaamSave").onclick = async () => {
 function renderSettings() {
   renderUsers();
   document.body.classList.toggle("not-admin", !isAdmin());
+  document.body.classList.toggle("super", isSuper());
   $("#gezinsNaamIn").value = state.algemeen?.gezinsnaam || "";
   $("#gezinsNaamIn").disabled = !isAdmin();
   $("#gezinsNaamSave").classList.toggle("hidden", !isAdmin());
@@ -1854,6 +1857,7 @@ function accordion(root) {
     if (h.tagName !== "H3") return;
     const det = document.createElement("details");
     det.className = "fold set-acc";
+    ["super-only", "admin-only"].forEach(c => h.classList.contains(c) && det.classList.add(c));
     const naam = h.textContent.trim().split(/\s+/)[0];
     det.open = !!saved[naam];
     const sum = document.createElement("summary");
@@ -2310,13 +2314,14 @@ $("#impGo").onclick = async () => {
   const leden = [...imp.chosen], lezers = leden.map(id => lid(id)?.email).filter(Boolean);
   const bar = $("#impProgress span"); $("#impProgress").classList.remove("hidden");
   let ok = 0, mis = 0;
-  for (let i = 0; i < todo.length; i += 10) {
+  await store.stil(async () => { for (let i = 0; i < todo.length; i += 10) {
     await Promise.all(todo.slice(i, i + 10).map(e => store.saveEvent({
       ...e, leden, zichtbaarheid: imp.vis, lezers, eigenaar: state.me,
       importId, importNaam: imp.naam, importDatum
     }).then(() => ok++, () => mis++)));
     bar.style.width = Math.round((i + 10) / todo.length * 100) + "%";
-  }
+  } });
+  store.log("geïmporteerd", "afspraak", `${ok} afspraken uit ${imp.naam || "agendabestand"}`, [`voor: ${leden.map(id => lid(id)?.naam).filter(Boolean).join(", ") || "hele gezin"}`, `wie mag zien: ${imp.vis}`, ...(mis ? [`${mis} mislukt`] : [])]);
   imp.busy = false; imp.events = [];
   renderImport();
   notify(`${ok} afspraken geïmporteerd.` + (mis ? ` ${mis} lukten niet.` : "") + ` Je kunt deze import later weer verwijderen via Instellingen → Agenda importeren.`);
@@ -2326,6 +2331,88 @@ $("#impHist").onclick = async e => {
   const ids = state.afspraken.filter(x => x.importId === b.dataset.undo && canEdit(x)).map(x => x.id);
   if (!await ask(`Alle ${ids.length} afspraken van deze import verwijderen?`)) return;
   b.disabled = true;
-  for (let i = 0; i < ids.length; i += 10) await Promise.all(ids.slice(i, i + 10).map(id => store.deleteEvent(id).catch(() => { })));
+  const naam = state.afspraken.find(x => x.importId === b.dataset.undo)?.importNaam || "agendabestand";
+  await store.stil(async () => { for (let i = 0; i < ids.length; i += 10) await Promise.all(ids.slice(i, i + 10).map(id => store.deleteEvent(id).catch(() => { }))); });
+  store.log("import verwijderd", "afspraak", `${ids.length} afspraken uit ${naam}`);
 };
 store.onData(() => { if ($("#importDlg").open && !imp.busy) renderImport(); });
+
+// ------------------------------------------------------------ logboek (superbeheerder)
+const LOG_IC = { aangemaakt: ["plus", "#1f9d55"], "account aangemaakt": ["user", "#1f9d55"], "toegang gegeven": ["key", "#1f9d55"], uitgenodigd: ["mail", "#1f9d55"],
+  gewijzigd: ["pen", "#2f6fb5"], "rechten gewijzigd": ["key", "#2f6fb5"], "wachtwoord gewijzigd": ["key", "#b7791f"], afgevinkt: ["check", "#1f9d55"], "weer open gezet": ["undo", "#2f6fb5"],
+  "in mandje": ["cart", "#1f9d55"], "uit mandje": ["cart", "#2f6fb5"], verwijderd: ["trash", "#d64545"], "toegang ingetrokken": ["lock", "#d64545"], "inlogaccount verwijderd": ["trash", "#d64545"],
+  "import verwijderd": ["trash", "#d64545"], "geïmporteerd": ["calendar", "#1f9d55"], ingelogd: ["user", "#6b7280"], uitgelogd: ["logout", "#6b7280"] };
+const SOORT_TXT = { afspraak: "afspraak", gezinslid: "gezinslid", taak: "taak", boodschap: "boodschap", account: "account", instelling: "instelling", inloggen: "" };
+let logRegels = [], logEinde = false, logLaden = false;
+function wieNaam(email) {
+  email = store.normEmail(email);
+  const m = state.leden.find(x => x.email && store.normEmail(x.email) === email) || lid(toegangOf(email)?.lidId);
+  return m?.naam || toegangOf(email)?.naam || email || "onbekend";
+}
+function logZin(r) {
+  const wie = `<b>${esc(wieNaam(r.wie))}</b>`;
+  const wat = SOORT_TXT[r.soort] ?? r.soort;
+  if (r.soort === "inloggen") return `${wie} is ${esc(r.actie)}${r.titel ? " " + esc(r.titel) : ""}`;
+  if (r.actie === "wachtwoord gewijzigd") return r.titel === "eigen wachtwoord" ? `${wie} heeft het eigen wachtwoord gewijzigd` : `${wie} heeft het wachtwoord van <b>${esc(r.titel)}</b> gewijzigd`;
+  if (r.actie === "in mandje" || r.actie === "uit mandje") return `${wie} heeft <b>${esc(r.titel)}</b> ${r.actie === "in mandje" ? "in het mandje gelegd" : "uit het mandje gehaald"}`;
+  if (r.soort === "account") {
+    const w = `<b>${esc(wieNaam(r.titel))}</b>${wieNaam(r.titel) !== r.titel ? ` (${esc(r.titel)})` : ""}`;
+    const zin = { "account aangemaakt": `een account aangemaakt voor ${w}`, "toegang gegeven": `${w} toegang gegeven`, uitgenodigd: `${w} uitgenodigd`,
+      "rechten gewijzigd": `de rechten van ${w} gewijzigd`, "toegang ingetrokken": `de toegang van ${w} ingetrokken`, "inlogaccount verwijderd": `het inlogaccount van ${w} verwijderd` }[r.actie];
+    if (zin) return `${wie} heeft ${zin}`;
+  }
+  if (r.soort === "instelling") return `${wie} heeft ${r.titel === "logboek" ? "het logboek opgeschoond" : `de ${esc(r.titel)} gewijzigd`}`;
+  if (r.actie === "geïmporteerd" || r.actie === "import verwijderd") return `${wie} heeft ${esc(r.titel)} ${r.actie === "geïmporteerd" ? "geïmporteerd" : "weer verwijderd"}`;
+  return `${wie} heeft ${wat ? wat + " " : ""}<b>${esc(r.titel || "")}</b> ${esc(r.actie)}`;
+}
+function logGefilterd() {
+  const z = $("#logZoek").value.trim().toLowerCase(), wie = $("#logWie").value, soort = $("#logSoort").value, actie = $("#logActie").value;
+  return logRegels.filter(r => (!wie || r.wie === wie) && (!soort || r.soort === soort)
+    && (!actie || (actie === "aangemaakt" ? /aangemaakt|gegeven|uitgenodigd|geïmporteerd/.test(r.actie) : actie === "verwijderd" ? /verwijderd|ingetrokken/.test(r.actie) : /gewijzigd|afgevinkt|open gezet|mandje/.test(r.actie)))
+    && (!z || [wieNaam(r.wie), r.wie, r.titel, r.actie, r.soort, ...(r.details || [])].join(" ").toLowerCase().includes(z)));
+}
+function renderLog() {
+  const wieSel = $("#logWie"), cur = wieSel.value;
+  const mensen = [...new Set(logRegels.map(r => r.wie))].sort((a, b) => wieNaam(a).localeCompare(wieNaam(b)));
+  wieSel.innerHTML = `<option value="">Iedereen</option>` + mensen.map(e => `<option value="${esc(e)}">${esc(wieNaam(e))}</option>`).join("");
+  wieSel.value = mensen.includes(cur) ? cur : "";
+  const lijst = logGefilterd();
+  let html = "", dag = "";
+  for (const r of lijst) {
+    const d = new Date(r.ms), k = key(d);
+    if (k !== dag) { dag = k; html += `<div class="log-day">${esc(fmt(d, { weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) }))}</div>`; }
+    const [icn, kl] = LOG_IC[r.actie] || ["pen", "#6b7280"];
+    html += `<div class="log-row"><span class="lt">${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="la" style="--k:${kl}">${ic(icn)}</span>
+      <span class="lm"><span class="lw">${logZin(r)}</span>${r.details?.length ? `<span class="ld">${r.details.map(esc).join("<br>")}</span>` : ""}<span class="lx">${esc(r.wie)}${r.toestel ? " · " + esc(r.toestel) : ""}</span></span></div>`;
+  }
+  $("#logBody").innerHTML = html || `<p class="log-leeg">${logRegels.length ? "Niets gevonden met deze filters." : logLaden ? "Laden…" : "Nog niets in het logboek."}</p>`;
+  $("#logMeer").classList.toggle("hidden", logEinde || !logRegels.length);
+}
+async function laadLog(meer = false) {
+  if (logLaden) return;
+  logLaden = true; if (!meer) { logRegels = []; logEinde = false; } renderLog();
+  try {
+    const na = meer && logRegels.length ? logRegels[logRegels.length - 1].ms : 0;
+    const nieuw = await store.loadLog({ na, aantal: 300 });
+    logRegels = [...logRegels, ...nieuw]; logEinde = nieuw.length < 300;
+  } catch (err) {
+    notify("Logboek laden mislukt: " + (err.code === "permission-denied" ? "geen toegang. Alleen de superbeheerder kan het logboek lezen." : (err.code || err.message)));
+  } finally { logLaden = false; renderLog(); }
+}
+$("#logBtn").onclick = () => { if (!isSuper()) return notify("Alleen de superbeheerder kan het logboek bekijken."); $("#settingsDlg").close(); $("#logDlg").showModal(); laadLog(); };
+["#logZoek", "#logWie", "#logSoort", "#logActie"].forEach(s => $(s).addEventListener("input", renderLog));
+$("#logMeer").onclick = () => laadLog(true);
+$("#logWis").onclick = async () => {
+  const grens = new Date(); grens.setFullYear(grens.getFullYear() - 1);
+  if (!await ask(`Alle logregels van vóór ${fmt(grens, { day: "numeric", month: "long", year: "numeric" })} wissen?`, { ok: "Wissen" })) return;
+  try { const n = await store.clearLog(grens.getTime()); store.log("logboek opgeschoond", "instelling", "logboek", [`${n || 0} regels ouder dan een jaar gewist`]); laadLog(); }
+  catch (err) { notify("Wissen mislukt: " + (err.code || err.message)); }
+};
+$("#logCsv").onclick = () => {
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rijen = [["Datum", "Tijd", "Wie", "E-mail", "Actie", "Soort", "Wat", "Details", "Toestel"].join(";")]
+    .concat(logGefilterd().map(r => { const d = new Date(r.ms); return [key(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, wieNaam(r.wie), r.wie, r.actie, r.soort, r.titel, (r.details || []).join(" | "), r.toestel].map(q).join(";"); }));
+  const blob = new Blob(["\ufeff" + rijen.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `logboek-gezinsagenda-${key(new Date())}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};

@@ -287,6 +287,9 @@
     <button type="submit" class="btn">Opslaan</button>
   </form>
   <p id="codeState" class="muted small"></p>
+  <h3 class="super-only"><i data-ic="clock"></i>Logboek</h3>
+  <p class="muted small super-only">Alleen voor de superbeheerder: alles wat er is aangemaakt, gewijzigd en verwijderd, door wie en wanneer.</p>
+  <button id="logBtn" class="btn super-only"><i data-ic="clock"></i>Logboek openen</button>
   <h3><i data-ic="user"></i>Account</h3>
   <p id="accountInfo" class="muted"></p>
   <p id="adminInfo" class="muted small"></p>
@@ -502,6 +505,42 @@
     <button type="button" id="helpNext" class="icon-btn" aria-label="Volgend hoofdstuk"><i data-ic="skipFwd"></i></button>
   </div>
   <div id="helpBody" class="help-body"></div>
+</dialog>
+
+<!-- Logboek (superbeheerder) -->
+<dialog id="logDlg" class="sheet full">
+  <div class="help-bar">
+    <button type="button" class="icon-btn" data-close aria-label="Terug"><i data-ic="prev"></i></button>
+    <h2>Logboek</h2>
+    <button type="button" id="logCsv" class="btn small"><i data-ic="share"></i>Exporteren</button>
+  </div>
+  <div class="log-filters">
+    <input id="logZoek" type="search" placeholder="Zoeken (naam, titel, wijziging…)" aria-label="Zoeken" data-geen-dicteer>
+    <div class="row">
+      <select id="logWie" aria-label="Wie"><option value="">Iedereen</option></select>
+      <select id="logSoort" aria-label="Soort">
+        <option value="">Alles</option>
+        <option value="afspraak">Afspraken</option>
+        <option value="gezinslid">Gezinsleden</option>
+        <option value="taak">Taken</option>
+        <option value="boodschap">Boodschappen</option>
+        <option value="account">Accounts en rechten</option>
+        <option value="instelling">Instellingen</option>
+        <option value="inloggen">Inloggen</option>
+      </select>
+      <select id="logActie" aria-label="Actie">
+        <option value="">Alle acties</option>
+        <option value="aangemaakt">Aangemaakt</option>
+        <option value="gewijzigd">Gewijzigd</option>
+        <option value="verwijderd">Verwijderd</option>
+      </select>
+    </div>
+  </div>
+  <div id="logBody" class="log-body"></div>
+  <div class="log-foot">
+    <button type="button" id="logMeer" class="btn small hidden">Oudere laden</button>
+    <button type="button" id="logWis" class="btn small">Ouder dan 1 jaar wissen</button>
+  </div>
 </dialog>
 
 <!-- Stembesturing -->

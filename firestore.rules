@@ -47,9 +47,17 @@ service cloud.firestore {
     // Overige gegevens (taken, boodschappen, ...).
     match /gezinnen/{gezin}/{col}/{id} {
       allow read: if toegang(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek']);
       allow write: if schrijven(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek']);
+    }
+
+    // Logboek: iedereen met toegang schrijft er (alleen) eigen regels bij; niemand kan een regel wijzigen.
+    // Lezen en opschonen kan alleen de superbeheerder.
+    match /gezinnen/{gezin}/logboek/{id} {
+      allow read, delete: if toegang(gezin) && mijnEmail() in ['meersamsung@gmail.com'];
+      allow create: if toegang(gezin) && ikBen(request.resource.data.wie);
+      allow update: if false;
     }
 
     // Gezinsleden: toevoegen/verwijderen alleen door de beheerder; anderen mogen

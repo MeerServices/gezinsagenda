@@ -120,6 +120,104 @@ function fbSubscribe(onStatus) {
   actiefGezet = false;
 }
 
+// ---------------------------------------------------------------- LOGBOEK
+// Elke wijziging komt in /logboek (alleen-toevoegen). Alleen de superbeheerder kan het lezen.
+const SOORT = { afspraken: "afspraak", leden: "gezinslid", taken: "taak", boodschappen: "boodschap", toegang: "account", instellingen: "instelling", inloggen: "inloggen" };
+const VELD = {
+  titel: "titel", naam: "naam", datum: "datum", tot: "t/m", start: "begin", eind: "eind", heleDag: "hele dag", locatie: "locatie",
+  notitie: "notitie", herhaling: "herhalen", herhaalTot: "herhalen tot", leden: "voor wie", zichtbaarheid: "wie mag zien",
+  bijlagen: "foto's/krabbels", foto: "foto", kleur: "kleur", geboortedatum: "verjaardag", email: "e-mailadres", telefoon: "telefoon",
+  klaar: "klaar", aantal: "aantal", merk: "merk", inhoud: "inhoud", barcode: "barcode", rol: "rol", volgorde: "volgorde",
+  jaar: "geboortejaar", vanWie: "hoort bij", onbekendJaar: "jaar onbekend"
+};
+const STIL_VELD = new Set(["gewijzigd", "id", "eigenaar", "door", "gemaakt", "afgerond", "laatstGedaan", "lezers", "importId", "importNaam", "importDatum", "uid", "type", "_vorig", "_eigen", "_lezer", "actief", "uitgenodigd", "volgorde", "prijsCache", "prijzen"]);
+let logStil = 0;
+const kort = (v, n = 70) => { const t = String(v ?? ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+const naamVanLid = id => data.leden.find(m => m.id === id)?.naam || id;
+function waarde(k, v) {
+  if (v === undefined || v === null || v === "") return "–";
+  if (k === "leden") return Array.isArray(v) && v.length ? v.map(naamVanLid).join(", ") : "hele gezin";
+  if (k === "bijlagen") return `${(v || []).length}`;
+  if (k === "foto") return v ? "ja" : "–";
+  if (typeof v === "boolean") return v ? "ja" : "nee";
+  if (typeof v === "object") return kort(JSON.stringify(v));
+  return kort(v);
+}
+/** Wat is er veranderd tussen oud en nieuw? Geeft regels als "begin: 10:00 → 11:00". */
+function verschil(oud, nieuw) {
+  const uit = [];
+  for (const k of new Set([...Object.keys(oud || {}), ...Object.keys(nieuw || {})])) {
+    if (STIL_VELD.has(k) || k.startsWith("_")) continue;
+    const a = oud?.[k], b = nieuw?.[k];
+    if (JSON.stringify(a ?? "") === JSON.stringify(b ?? "")) continue;
+    if (k === "foto") { uit.push(b ? (a ? "foto vervangen" : "foto toegevoegd") : "foto verwijderd"); continue; }
+    uit.push(`${VELD[k] || k}: ${waarde(k, a)} → ${waarde(k, b)}`);
+  }
+  return uit;
+}
+/** Velden van iets nieuws, als "naam: Oma". */
+function velden(o, overslaan = []) {
+  const uit = [];
+  for (const [k, v] of Object.entries(o || {})) {
+    if (STIL_VELD.has(k) || k.startsWith("_") || overslaan.includes(k)) continue;
+    if (v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && !v.length && k !== "leden")) continue;
+    if (k === "klaar" || k === "aantal" && v === 1) continue;
+    uit.push(k === "foto" ? "met foto" : `${VELD[k] || k}: ${waarde(k, v)}`);
+  }
+  return uit;
+}
+const datumTxt = d => { try { const [y, m, dd] = String(d).split("-").map(Number); const x = new Date(y, m - 1, dd); return x.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short", ...(y !== new Date().getFullYear() ? { year: "numeric" } : {}) }); } catch { return d; } };
+const toestel = () => {
+  const u = navigator.userAgent;
+  const os = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : "Overig";
+  const br = /SamsungBrowser/.test(u) ? "Samsung Internet" : /Edg\//.test(u) ? "Edge" : /CriOS|Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : /Firefox/.test(u) ? "Firefox" : "";
+  const app = matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "app" : "browser";
+  return [os, br, app].filter(Boolean).join(" · ");
+};
+/** Schrijft een regel in het logboek. Faalt stil: het logboek mag nooit het werk tegenhouden. */
+export function log(actie, soort, titel, details = []) {
+  if (logStil && !/import/.test(actie)) return;
+  const entry = { ms: Date.now(), wie: me || normEmail(fb?.auth?.currentUser?.email), actie, soort, titel: kort(titel, 120), details: details.slice(0, 30).map(d => kort(d, 160)), toestel: toestel() };
+  if (!entry.wie) return;
+  if (isDemo) {
+    data.logboek = [{ id: uid(), ...entry }, ...(data.logboek || [])].slice(0, 1000);
+    demoSave(); return;
+  }
+  try { fb.fs.addDoc(col("logboek"), { ...entry, tijd: fb.fs.serverTimestamp() }).catch(e => console.warn("logboek", e.code || e)); }
+  catch (e) { console.warn("logboek", e); }
+}
+/** Voert fn uit zonder losse logregels (bijv. bij importeren) en schrijft daarna één samenvatting. */
+export async function stil(fn) { logStil++; try { return await fn(); } finally { logStil--; } }
+/** Logboek lezen (alleen superbeheerder). Nieuwste eerst; geef 'na' (ms) mee om verder te bladeren. */
+export async function loadLog({ na = 0, aantal = 200 } = {}) {
+  if (isDemo) return (data.logboek || []).filter(x => !na || x.ms < na).slice(0, aantal);
+  const q = [fb.fs.orderBy("ms", "desc")];
+  if (na) q.push(fb.fs.where("ms", "<", na));
+  q.push(fb.fs.limit(aantal));
+  const snap = await fb.fs.getDocs(fb.fs.query(col("logboek"), ...q));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+/** Logregels ouder dan een datum (ms) verwijderen (alleen superbeheerder). */
+export async function clearLog(voor) {
+  if (isDemo) { data.logboek = (data.logboek || []).filter(x => x.ms >= voor); demoSave(); return; }
+  let n = 0;
+  for (;;) {
+    const snap = await fb.fs.getDocs(fb.fs.query(col("logboek"), fb.fs.where("ms", "<", voor), fb.fs.limit(200)));
+    if (snap.empty) return n;
+    await Promise.all(snap.docs.map(d => fb.fs.deleteDoc(d.ref)));
+    n += snap.size;
+  }
+}
+const titelVan = (name, o) => o?.titel || o?.naam || o?.email || o?.id || "";
+const afgeschermd = e => e && e.zichtbaarheid && e.zichtbaarheid !== "alles";
+/** Logtekst voor een afspraak: bij afgeschermde afspraken van iemand anders geen inhoud. */
+function evTitel(e) {
+  const wanneer = [e.datum && datumTxt(e.datum), e.heleDag ? "hele dag" : [e.start, e.eind].filter(Boolean).join("–")].filter(Boolean).join(" ");
+  const soort = e.type === "verjaardag" ? "verjaardag " : e.type === "vakantie" ? "vakantie " : "";
+  const t = afgeschermd(e) ? "afgeschermde afspraak" : (e.titel || "(zonder titel)");
+  return `${soort}${t}${wanneer ? " · " + wanneer : ""}${afgeschermd(e) ? ` · ${{ betrokkenen: "alleen betrokkenen", bezet: "alleen bezet", prive: "privé" }[e.zichtbaarheid] || e.zichtbaarheid}` : ""}`;
+}
+
 // ---------------------------------------------------------------- PUBLIEKE API
 /** Is deze pagina geopend via een inlog-/uitnodigingslink? */
 export const isLinkVisit = () => !isDemo && !!fb && fb.au.isSignInWithEmailLink(fb.auth, location.href);
@@ -143,13 +241,15 @@ export async function start(onAuth, onStatus) {
 }
 
 export async function login(email, pass) {
-  return fb.au.signInWithEmailAndPassword(fb.auth, normEmail(email), pass);
+  const r = await fb.au.signInWithEmailAndPassword(fb.auth, normEmail(email), pass);
+  me = normEmail(r.user?.email); log("ingelogd", "inloggen", "met e-mail en wachtwoord");
+  return r;
 }
 /** Inloggen met een Google-account (pop-up; als die geblokkeerd wordt: doorsturen). */
 export async function loginGoogle() {
   const p = new fb.au.GoogleAuthProvider();
   p.setCustomParameters({ prompt: "select_account" });
-  try { return await fb.au.signInWithPopup(fb.auth, p); }
+  try { const r = await fb.au.signInWithPopup(fb.auth, p); me = normEmail(r.user?.email); log("ingelogd", "inloggen", "met Google"); return r; }
   catch (e) {
     if (/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code || "")) return fb.au.signInWithRedirect(fb.auth, p);
     throw e;
@@ -160,6 +260,7 @@ export async function resetPassword(email) {
 }
 export async function logout() {
   if (isDemo) return;
+  log("uitgelogd", "inloggen", "");
   return fb.au.signOut(fb.auth);
 }
 
@@ -171,7 +272,8 @@ export async function sendLoginLink(email) {
 }
 /** Rondt het inloggen via een link af. */
 export async function completeLink(email) {
-  await fb.au.signInWithEmailLink(fb.auth, normEmail(email), location.href);
+  const r = await fb.au.signInWithEmailLink(fb.auth, normEmail(email), location.href);
+  me = normEmail(r.user?.email); log("ingelogd", "inloggen", "met inloglink");
   try { localStorage.removeItem(LINK_MAIL); } catch { }
   history.replaceState(null, "", APP_URL());
 }
@@ -183,7 +285,8 @@ export async function setPassword(pw, current) {
     const cred = fb.au.EmailAuthProvider.credential(u.email, current);
     await fb.au.reauthenticateWithCredential(u, cred);
   }
-  return fb.au.updatePassword(u, pw);
+  await fb.au.updatePassword(u, pw);
+  log("wachtwoord gewijzigd", "account", "eigen wachtwoord");
 }
 /** Stuurt een link waarmee je opnieuw bevestigt wie je bent; daarna opent het wachtwoordvenster. */
 export async function sendConfirmLink() {
@@ -202,6 +305,7 @@ export async function invite(email, info, { mail = true } = {}) {
   await fb.fs.setDoc(fb.fs.doc(col("toegang"), email), {
     ...info, email, uitgenodigd: fb.fs.serverTimestamp(), door: fb.auth.currentUser?.email || ""
   }, { merge: true });
+  log("uitgenodigd", "account", email, [`rol: ${info?.rol || "lid"}`]);
   if (mail) await fb.au.sendSignInLinkToEmail(fb.auth, email, { url: APP_URL(), handleCodeInApp: true });
 }
 /**
@@ -223,7 +327,8 @@ export async function createAccount(email, password, info) {
       else throw e;
     }
   }
-  await setAccess(email, { ...info, account: true });
+  await setAccess(email, { ...info, account: true }, { stil: true });
+  log(nieuw ? "account aangemaakt" : "toegang gegeven", "account", email, [`rol: ${info?.rol || "lid"}`, ...(info?.naam ? [`gezinslid: ${info.naam}`] : []), ...(nieuw ? [] : ["account bestond al"])]);
   return nieuw;
 }
 // ---------------------------------------------------------------- beheer van accounts (wachtwoord, verwijderen)
@@ -266,6 +371,7 @@ export async function adminSetPassword(email, password) {
   const uid = await uidVan(email);
   if (!uid) throw new Error("Er bestaat (nog) geen account met dit e-mailadres.");
   await idt("accounts:update", { localId: uid, password });
+  log("wachtwoord gewijzigd", "account", email, ["door de beheerder"]);
 }
 /** Beheerder verwijdert een account helemaal (inloggen kan daarna niet meer). */
 export async function adminDeleteAccount(email) {
@@ -273,12 +379,14 @@ export async function adminDeleteAccount(email) {
   const uid = await uidVan(email);
   if (!uid) return false;
   await idt("accounts:delete", { localId: uid });
+  log("inlogaccount verwijderd", "account", email);
   return true;
 }
 
 /** Toegang/rol voor een e-mailadres zetten of wijzigen. */
-export async function setAccess(email, obj) {
+export async function setAccess(email, obj, { stil: zonderLog = false } = {}) {
   email = normEmail(email);
+  if (!zonderLog) { const oud = data.toegang.find(t => t.id === email); const d = verschil(oud ? { rol: oud.rol || "lid" } : {}, "rol" in obj ? { rol: obj.rol } : {}); if (d.length || !oud) log(oud ? "rechten gewijzigd" : "toegang gegeven", "account", email, d); }
   if (isDemo) {
     const cur = data.toegang.find(t => t.id === email) || { id: email, email };
     data = { ...data, toegang: [...data.toegang.filter(t => t.id !== email), { ...cur, ...obj }] };
@@ -290,12 +398,18 @@ export async function setAccess(email, obj) {
 export async function revoke(email) {
   email = normEmail(email);
   if (!email) return;
+  log("toegang ingetrokken", "account", email);
   if (isDemo) { data = { ...data, toegang: data.toegang.filter(t => t.id !== email) }; demoSave(); emit(); return; }
   await fb.fs.deleteDoc(fb.fs.doc(col("toegang"), email));
 }
 
-async function save(name, obj) {
+async function save(name, obj, { zonderLog = false } = {}) {
   const clean = Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
+  if (!zonderLog) {
+    const oud = clean.id && data[name]?.find(x => x.id === clean.id);
+    if (oud) { const d = verschil(oud, clean); if (d.length) log(name === "taken" && oud.klaar !== clean.klaar ? (clean.klaar ? "afgevinkt" : "weer open gezet") : name === "boodschappen" && oud.klaar !== clean.klaar && d.length === 1 ? (clean.klaar ? "in mandje" : "uit mandje") : "gewijzigd", SOORT[name] || name, titelVan(name, clean), d); }
+    else log("aangemaakt", SOORT[name] || name, titelVan(name, clean), velden(clean, ["titel", "naam"]));
+  }
   if (isDemo) {
     const list = data[name];
     if (!clean.id) clean.id = uid();
@@ -311,7 +425,8 @@ async function save(name, obj) {
   return ref.id;
 }
 
-async function remove(name, id) {
+async function remove(name, id, { zonderLog = false } = {}) {
+  if (!zonderLog) { const oud = data[name]?.find(x => x.id === id); log("verwijderd", SOORT[name] || name, titelVan(name, oud) || id); }
   if (isDemo) {
     data = { ...data, [name]: data[name].filter(x => x.id !== id) };
     demoSave(); emit(); return;
@@ -329,7 +444,11 @@ export async function saveEvent(ev) {
   const { _eigen, _lezer, _vorig, lezers: lz, ...e } = ev;
   e.eigenaar ||= me;
   const vis = e.zichtbaarheid || "alles";
-  if (isDemo) return save("afspraken", e);
+  { const oud = e.id && data.afspraken.find(x => x.id === e.id);
+    const geheim = x => afgeschermd(e) || afgeschermd(oud) ? !/^(titel|notitie|locatie|foto's\/krabbels):/.test(x) : true;
+    if (oud) { const d = verschil(oud, e).filter(geheim); if (d.length) log("gewijzigd", "afspraak", evTitel(e), d); }
+    else log("aangemaakt", "afspraak", evTitel(e), velden(e, ["titel", "datum", "start", "eind", "heleDag"]).filter(geheim)); }
+  if (isDemo) return save("afspraken", e, { zonderLog: true });
   const lezers = [...new Set([normEmail(e.eigenaar), ...(vis === "betrokkenen" ? (lz || []).map(normEmail) : [])].filter(Boolean))];
   const priveDoc = id => fb.fs.doc(col("prive"), id);
   const wasPrive = _vorig === "prive";
@@ -342,13 +461,13 @@ export async function saveEvent(ev) {
     return id;
   }
   if (vis === "alles") {
-    const id = await save("afspraken", e);
+    const id = await save("afspraken", e, { zonderLog: true });
     if (_eigen) await fb.fs.deleteDoc(priveDoc(id)).catch(() => { });
     return id;
   }
   // "betrokkenen" of "bezet"
   const pub = { ...e, titel: "Bezet", notitie: "", bijlagen: [], locatie: "" };
-  const id = await save("afspraken", pub);
+  const id = await save("afspraken", pub, { zonderLog: true });
   await fb.fs.setDoc(priveDoc(id), {
     titel: e.titel, notitie: e.notitie || "", bijlagen: e.bijlagen || [], locatie: e.locatie || "",
     eigenaar: e.eigenaar, lezers
@@ -357,8 +476,9 @@ export async function saveEvent(ev) {
 }
 export async function deleteEvent(id) {
   const ev = data.afspraken.find(x => x.id === id);
+  log("verwijderd", "afspraak", ev ? evTitel(ev) : id);
   if (!isDemo && ev?.zichtbaarheid === "prive") return fb.fs.deleteDoc(fb.fs.doc(col("prive"), id));
-  await remove("afspraken", id);
+  await remove("afspraken", id, { zonderLog: true });
   if (!isDemo && ev?._eigen) await fb.fs.deleteDoc(fb.fs.doc(col("prive"), id)).catch(() => { });
 }
 export const myEmail = () => me;
@@ -367,10 +487,12 @@ export const myEmail = () => me;
 /** Algemene instellingen, zoals de naam van het gezin. */
 export async function saveAlgemeen(obj) {
   const cur = data.algemeen || {};
+  { const d = verschil(Object.fromEntries(Object.keys(obj).map(k => [k, cur[k]])), obj); if (d.length) log("gewijzigd", "instelling", "algemene instellingen", d.map(x => x.replace(/^gezinsnaam/, "naam van het gezin"))); }
   if (isDemo) { data = { ...data, algemeen: { ...cur, ...obj } }; demoSave(); emit(); return; }
   await fb.fs.setDoc(fb.fs.doc(col("instellingen"), "algemeen"), obj, { merge: true });
 }
 export async function saveFeestdagen(cfg) {
+  log("gewijzigd", "instelling", "feestdagen", verschil(data.feestdagen || {}, cfg).map(x => x.replace(/^verborgen/, "verborgen feestdagen").replace(/^eigen/, "eigen feestdagen")));
   if (isDemo) { data = { ...data, feestdagen: cfg }; demoSave(); emit(); return; }
   await fb.fs.setDoc(fb.fs.doc(col("instellingen"), "feestdagen"), cfg);
 }

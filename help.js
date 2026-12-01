@@ -69,6 +69,13 @@ export const CHAPTERS = [
     "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag, het e-mailadres en het telefoonnummer van een gezinslid wijzigen, de naam van het gezin aanpassen, accounts aanmaken en verwijderen, rollen kiezen, wachtwoorden wijzigen en feestdagen aanpassen.",
     "Andere gezinsleden kunnen wel de naam, kleur en pasfoto van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen, vakanties, taken en boodschappen toevoegen. Onder Instellingen, Account staat of je beheerder bent."
   ]],
+  ["Logboek", [
+    "Alleen de superbeheerder, het beheeraccount meersamsung@gmail.com, heeft een logboek. Je vindt het onder Instellingen, Logboek, Logboek openen.",
+    "Het logboek houdt alles bij: afspraken, verjaardagen, vakanties, taken, boodschappen en gezinsleden die worden aangemaakt, gewijzigd of verwijderd, accounts die worden aangemaakt of verwijderd, rollen die veranderen, wachtwoorden die worden gewijzigd, de naam van het gezin en de feestdagen, en wie er in- en uitlogt. Bij elke regel staat wie het deed, wanneer, met welk toestel, en bij een wijziging precies wat er veranderde, bijvoorbeeld begin: 10:00 naar 11:00.",
+    "Bovenin zoek je op een naam, titel of wijziging, en kies je een persoon, een soort, zoals afspraken of accounts, of een actie, zoals verwijderd. Onderaan laad je oudere regels. Met Exporteren download je wat je ziet als bestand voor Excel.",
+    "Afgeschermde afspraken, dus alleen betrokkenen, alleen bezet of privé, blijven ook in het logboek afgeschermd: je ziet dat er iets is aangemaakt of gewijzigd en wanneer, maar niet de titel, notitie of locatie.",
+    "Niemand kan een regel in het logboek aanpassen. Alleen de superbeheerder kan regels die ouder zijn dan een jaar wissen; ook dat komt dan in het logboek."
+  ]],
   ["Taken", [
     "Tik onderaan op Taken. Typ bovenin een taak en tik op het plusje. Tik op het rondje als een taak klaar is.",
     "Tik op een taak om hem voor iemand te maken, een datum te geven of te laten herhalen, bijvoorbeeld elke week. Vink je een herhalende taak af, dan schuift hij door naar de volgende keer.",
