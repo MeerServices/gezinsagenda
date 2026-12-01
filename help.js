@@ -8,7 +8,7 @@ export const CHAPTERS = [
   ["Welkom", [
     "Welkom in de GA Gezinsagenda: één agenda voor het hele gezin, op je telefoon, tablet en computer.",
     "Alles wat je toevoegt, zien de andere gezinsleden meteen. De app werkt ook zonder internet; wijzigingen worden verstuurd zodra je weer verbinding hebt. Het bolletje rechtsboven is groen als alles is bijgewerkt.",
-    "Tik bij een alinea om vanaf daar te laten voorlezen. Met de knoppen bovenin start of stop je het voorlezen en spring je naar het vorige of volgende hoofdstuk."
+    "Tik op een hoofdstuk om het uit of in te klappen; bovenaan kun je alles in één keer uit- of inklappen. Tik bij een alinea om vanaf daar te laten voorlezen. Met de knoppen bovenin start of stop je het voorlezen en spring je naar het vorige of volgende hoofdstuk."
   ]],
   ["Inloggen", [
     "Je kunt op drie manieren inloggen: met je e-mailadres en wachtwoord, met de knop Inloggen met Google, of met een inloglink die je per e-mail krijgt.",
@@ -79,7 +79,9 @@ export const CHAPTERS = [
 
 let reading = false, idx = 0, paras = [];
 
+const openCh = i => { const d = paras[i]?.closest("details"); if (d && !d.open) d.open = true; };
 function mark(i) {
+  openCh(i);
   paras.forEach((p, n) => p.classList.toggle("reading", n === i));
   paras[i]?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -112,14 +114,14 @@ function jump(dir) {
 /** Vult en opent het uitlegvenster. */
 export function openHelp(dlg) {
   const body = dlg.querySelector("#helpBody");
-  body.innerHTML = `<nav class="toc">${CHAPTERS.map(([t], c) => `<button type="button" data-ch="${c}">${c + 1}. ${t}</button>`).join("")}</nav>` +
-    CHAPTERS.map(([t, ps], c) => `<section><h3>${c + 1}. ${t}</h3>${ps.map(p => `<p data-ch="${c}">${p}</p>`).join("")}</section>`).join("") +
+  body.innerHTML = `<div class="acc-tools"><button type="button" class="lnk" data-all="1">Alles uitklappen</button><button type="button" class="lnk" data-all="0">Alles inklappen</button></div>` +
+    CHAPTERS.map(([t, ps], c) => `<details class="fold help-ch" data-ch="${c}"${c === 0 ? " open" : ""}><summary><span>${c + 1}. ${t}</span></summary>${ps.map(p => `<p data-ch="${c}">${p}</p>`).join("")}</details>`).join("") +
     `<div class="help-foot"><a class="btn" href="mailto:?subject=${encodeURIComponent("Feedback GA Gezinsagenda")}">${ic("mail")}Feedback sturen</a><small>${VERSION_TEXT}</small></div>`;
   paras = [...body.querySelectorAll("p")];
   idx = 0;
   body.onclick = e => {
-    const t = e.target.closest(".toc [data-ch]");
-    if (t) { idx = chapterStart(+t.dataset.ch); paras[idx].scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const all = e.target.closest("[data-all]");
+    if (all) { body.querySelectorAll("details.help-ch").forEach(d => d.open = all.dataset.all === "1"); return; }
     const p = e.target.closest("p[data-ch]");
     if (p && canSpeak()) readFrom(paras.indexOf(p));
   };

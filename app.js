@@ -854,8 +854,8 @@ $("#vacPast").onchange = renderVacs;
 
 // --- feestdagen (zoals in de Weekplanner)
 let fdYear = null;
-$("#fdPrev").onclick = () => { fdYear = (fdYear ?? state.cursor.getFullYear()) - 1; renderFeestdagen(); };
-$("#fdNext").onclick = () => { fdYear = (fdYear ?? state.cursor.getFullYear()) + 1; renderFeestdagen(); };
+$("#fdPrev").onclick = e => { e.preventDefault(); fdYear = (fdYear ?? state.cursor.getFullYear()) - 1; renderFeestdagen(); };
+$("#fdNext").onclick = e => { e.preventDefault(); fdYear = (fdYear ?? state.cursor.getFullYear()) + 1; renderFeestdagen(); };
 function renderFeestdagen() {
   const y = fdYear ?? state.cursor.getFullYear(), cfg = fdCfg();
   $("#fdYear").textContent = y;
@@ -1114,6 +1114,39 @@ function openSketch() {
     });
   });
 }
+// ------------------------------------------------------------ uitklapbare instellingen
+/** Maakt van elke <h3> in de instellingen een uitklapbaar blok (stand wordt onthouden). */
+function accordion(root) {
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem("ga-open") || "{}"); } catch { }
+  const kids = [...root.children];
+  kids.forEach((h, i) => {
+    if (h.tagName !== "H3") return;
+    const det = document.createElement("details");
+    det.className = "fold set-acc";
+    const naam = h.textContent.trim().split(/\s+/)[0];
+    det.open = !!saved[naam];
+    const sum = document.createElement("summary");
+    while (h.firstChild) sum.appendChild(h.firstChild);
+    sum.className = h.className;
+    det.appendChild(sum);
+    // knoppen in de kop (bijv. jaar wisselen bij feestdagen) naar de inhoud verplaatsen
+    sum.querySelectorAll(".fd-nav").forEach(n => { const w = document.createElement("div"); w.className = "fold-tools"; w.appendChild(n); det.appendChild(w); });
+    h.replaceWith(det);
+    for (let j = i + 1; j < kids.length; j++) {
+      const n = kids[j];
+      if (n.tagName === "H3" || n.classList.contains("sheet-actions") || n.classList.contains("version-text")) break;
+      det.appendChild(n);
+    }
+    det.addEventListener("toggle", () => { saved[naam] = det.open; try { localStorage.setItem("ga-open", JSON.stringify(saved)); } catch { } });
+  });
+  const tools = document.createElement("div");
+  tools.className = "acc-tools";
+  tools.innerHTML = `<button type="button" class="lnk" data-all="1">Alles uitklappen</button><button type="button" class="lnk" data-all="0">Alles inklappen</button>`;
+  tools.onclick = e => { const b = e.target.closest("[data-all]"); if (b) root.querySelectorAll("details.set-acc").forEach(d => d.open = b.dataset.all === "1"); };
+  root.querySelector(".sheet-head")?.after(tools);
+}
+accordion($("#settingsDlg"));
+
 // ------------------------------------------------------------ uitleg & versie
 document.querySelectorAll("[data-version]").forEach(el => el.textContent = VERSION_TEXT);
 const showHelp = () => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); openHelp($("#helpDlg")); };

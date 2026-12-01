@@ -541,3 +541,24 @@ dialog.viewer::backdrop, dialog.sketch::backdrop { background: #000; }
 
 .code-form { display: flex; gap: 8px; }
 .code-form input { flex: 1; min-width: 0; }
+
+/* ---------- Uitklapbare blokken (uitleg & instellingen) ---------- */
+details.fold { border: 1px solid var(--line); border-radius: 14px; background: var(--card); margin: 0; }
+details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 13px 14px; font-weight: 700; font-size: 1rem; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: ""; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s; flex: 0 0 auto; }
+details.fold[open] > summary::after { transform: rotate(-135deg); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); }
+details.fold > summary .ic { width: 18px; height: 18px; color: var(--accent); }
+details.set-acc { display: grid; }
+details.set-acc[open] { display: grid; gap: 10px; padding-bottom: 12px; }
+details.set-acc[open] > *:not(summary) { margin-left: 12px; margin-right: 12px; }
+details.set-acc > summary.fd-head { display: flex !important; }
+.help-ch { margin-bottom: 8px; }
+.help-ch > summary { color: var(--accent); }
+.help-ch[open] { padding-bottom: 6px; }
+.help-ch p { margin: 8px 10px; }
+.acc-tools { display: flex; justify-content: flex-end; gap: 12px; padding: 6px 2px 2px; }
+.acc-tools .lnk { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: .85rem; padding: 4px; }
+.fold-tools { display: flex; justify-content: center; }
+.fold-tools .fd-nav { margin: 0; }
