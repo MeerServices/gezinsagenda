@@ -1,5 +1,6 @@
 import * as store from "./store.js";
 import { ic, hydrateIcons } from "./icons.js";
+import { holidaysOf, DEFAULT as FD_DEFAULT } from "./holidays.js";
 import { key, parse, addDays, dim, sameDay, startOfWeek, toMin, pad, expand, ageOn } from "./dates.js";
 
 // ------------------------------------------------------------ hulpjes
@@ -46,6 +47,7 @@ const state = {
   leden: [],
   afspraken: [],
   toegang: [],
+  feestdagen: null,
   me: ""
 };
 const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab })); } catch { } };
@@ -59,17 +61,24 @@ function visibleEvents() {
     id: "lid-" + m.id, lidId: m.id, virtual: true, type: "verjaardag", titel: m.naam,
     datum: m.geboortedatum, herhaling: "jaarlijks", heleDag: true, leden: [m.id]
   }));
-  const all = [...state.afspraken, ...virt];
+  const fd = [];
+  const y0 = state.cursor.getFullYear();
+  for (let y = y0 - 1; y <= y0 + 1; y++) for (const h of holidaysOf(y, fdCfg())) {
+    if (!h.off) fd.push({ id: "fd-" + h.datum, virtual: true, type: "feestdag", titel: h.naam, datum: h.datum, heleDag: true, herhaling: "geen", leden: [] });
+  }
+  const all = [...state.afspraken, ...virt, ...fd];
   if (state.tab === "alle") return all;
   return all.filter(e => !e.leden?.length || e.leden.includes(state.tab));
 }
 
 const VAC_KLEUR = "#e07b00";
+const FD_KLEUR = "#a8326e";
+const fdCfg = () => state.feestdagen || FD_DEFAULT;
 /** Privé-afspraak van iemand anders: alleen het tijdvak is zichtbaar. */
 const isBusy = ev => ev.zichtbaarheid === "bezet" && !ev._eigen && store.normEmail(ev.eigenaar) !== state.me;
 const isPrivate = ev => ev.zichtbaarheid === "bezet";
 const ownerName = email => state.leden.find(m => m.email && m.email === store.normEmail(email))?.naam || (email ? String(email).split("@")[0] : "iemand");
-const colorOf = ev => ev.type === "verjaardag" ? BDAY_KLEUR : ev.type === "vakantie" ? VAC_KLEUR : (lid(ev.leden?.[0])?.kleur || GEZIN_KLEUR);
+const colorOf = ev => ev.type === "verjaardag" ? BDAY_KLEUR : ev.type === "vakantie" ? VAC_KLEUR : ev.type === "feestdag" ? FD_KLEUR : (lid(ev.leden?.[0])?.kleur || GEZIN_KLEUR);
 const whoOf = ev => {
   const n = (ev.leden || []).map(id => lid(id)?.naam).filter(Boolean);
   return n.length ? n.join(", ") : "Hele gezin";
@@ -92,9 +101,9 @@ const timeOf = o => {
 
 function itemHtml(o) {
   const { ev } = o;
-  return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
+  return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ev.type === "feestdag" ? "hol" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
-    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : isPrivate(ev) ? ic("lock", "lock-ic") : ""}${esc(labelOf(o))}</span>
+    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? ic("lock", "lock-ic") : ""}${esc(labelOf(o))}</span>
     <span class="who">${esc(whoOf(ev))}${ev.notitie ? " · " + esc(ev.notitie) : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? " · " + ic("repeat", "mini-ic") : ""}</span></span>
   </button>`;
 }
@@ -224,7 +233,7 @@ function renderMonth() {
     const d = addDays(gridStart, i), list = map.get(key(d)) || [];
     html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${sameDay(d, today) ? "today" : ""}" data-day="${key(d)}">
       <span class="n">${d.getDate()}</span>
-      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
+      ${list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : o.ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
       ${list.length > max ? `<span class="more">+${list.length - max} meer</span>` : ""}
     </button>`;
   }
@@ -247,7 +256,8 @@ function renderYear() {
       const dt = new Date(y, m, d), list = map.get(key(dt)) || [];
       const bd = list.some(o => o.ev.type === "verjaardag");
       const vc = list.some(o => o.ev.type === "vakantie");
-      const cls = [bd ? "bd" : vc ? "vc" : list.length ? "has" : "", sameDay(dt, today) ? "td" : ""].join(" ");
+      const fdd = list.some(o => o.ev.type === "feestdag");
+      const cls = [bd ? "bd" : vc ? "vc" : list.some(o => o.ev.type !== "feestdag") ? "has" : "", fdd ? "fd" : "", sameDay(dt, today) ? "td" : ""].join(" ");
       cells += `<span class="${cls}">${d}</span>`;
     }
     html += `<button class="mini" data-month="${m}"><h4>${fmt(first, { month: "long" })}</h4><div class="g">${cells}</div></button>`;
@@ -298,6 +308,7 @@ $("#view").addEventListener("click", e => {
   if (ev) {
     const id = ev.dataset.ev;
     if (id.startsWith("lid-")) return openMember(lid(id.slice(4)));
+    if (id.startsWith("fd-")) return;
     const found = state.afspraken.find(x => x.id === id);
     if (found && isBusy(found)) return alert(`Privé-afspraak van ${ownerName(found.eigenaar)}.\nJe ziet alleen dat ${whoOf(found) === "Hele gezin" ? "het gezin" : whoOf(found)} dan bezet is.`);
     return openEvent(found);
@@ -552,6 +563,7 @@ $("#deleteMemberBtn").onclick = async () => {
 // --- instellingen
 function renderSettings() {
   renderVacs();
+  renderFeestdagen();
   $("#memberList").innerHTML = sortedLeden().map(m => {
     const a = ageNow(m.geboortedatum);
     return `<li><button data-id="${esc(m.id)}"><span class="av" style="background:${m.kleur}">${esc(m.naam.charAt(0).toUpperCase())}</span>
@@ -576,6 +588,47 @@ $("#bdayList").onclick = e => {
 $("#addBdayBtn").onclick = () => { $("#settingsDlg").close(); openEvent(null, null, "verjaardag"); };
 $("#addVacBtn").onclick = () => { $("#settingsDlg").close(); openEvent(null, null, "vakantie"); };
 $("#vacPast").onchange = renderVacs;
+
+// --- feestdagen (zoals in de Weekplanner)
+function renderFeestdagen() {
+  const y = state.cursor.getFullYear(), cfg = fdCfg();
+  $("#fdYear").textContent = y;
+  $("#fdList").innerHTML = holidaysOf(y, cfg).map(h => `<li class="${h.off ? "off" : ""}">
+    <span class="fdd">${fmt(parse(h.datum), { weekday: "short", day: "numeric", month: "short" })}</span>
+    <span class="fdn-name">${esc(h.naam)}</span>
+    ${h.custom ? `<span class="tag">${h.custom.year ? "alleen " + h.custom.year : "elk jaar"}</span>
+      <button type="button" class="lnk" data-fddel="${esc(h.custom.id)}">Verwijderen</button>`
+    : `<button type="button" class="lnk" data-fdtog="${esc(h.orig)}">${h.off ? "Tonen" : "Verbergen"}</button>`}
+  </li>`).join("");
+}
+const saveFd = async cfg => { try { await store.saveFeestdagen(cfg); } catch (err) { alert("Opslaan mislukt: " + (err.code || err.message)); } };
+$("#fdList").onclick = e => {
+  const cfg = JSON.parse(JSON.stringify(fdCfg()));
+  cfg.hidden ||= []; cfg.custom ||= []; cfg.renamed ||= {};
+  const t = e.target.closest("[data-fdtog]"), d = e.target.closest("[data-fddel]");
+  if (t) {
+    const n = t.dataset.fdtog;
+    cfg.hidden = cfg.hidden.includes(n) ? cfg.hidden.filter(x => x !== n) : [...cfg.hidden, n];
+  } else if (d) {
+    const c = cfg.custom.find(x => x.id === d.dataset.fddel);
+    if (!c || !confirm(`"${c.name}" verwijderen?`)) return;
+    cfg.custom = cfg.custom.filter(x => x.id !== c.id);
+  } else return;
+  state.feestdagen = cfg; renderFeestdagen(); render(true); saveFd(cfg);
+};
+$("#fdForm").onsubmit = e => {
+  e.preventDefault();
+  const naam = $("#fdNaam").value.trim(), dv = $("#fdDatum").value;
+  if (!naam || !dv) return alert("Vul een naam en een datum in.");
+  const [Y, M, D] = dv.split("-").map(Number);
+  const cfg = JSON.parse(JSON.stringify(fdCfg()));
+  cfg.custom ||= []; cfg.hidden ||= []; cfg.renamed ||= {};
+  const c = { id: "h" + Date.now().toString(36), name: naam, day: D, month: M };
+  if (!$("#fdJaarlijks").checked) c.year = Y;
+  cfg.custom.push(c);
+  $("#fdNaam").value = ""; $("#fdDatum").value = "";
+  state.feestdagen = cfg; renderFeestdagen(); render(true); saveFd(cfg);
+};
 $("#vacTable").onclick = e => {
   const r = e.target.closest("[data-vac]"); if (!r) return;
   $("#settingsDlg").close(); openEvent(state.afspraken.find(x => x.id === r.dataset.vac));
@@ -658,25 +711,46 @@ $("#forgotBtn").onclick = async () => {
 // ------------------------------------------------------------ start
 // --- wachtwoord
 $("#pwBtn").onclick = () => { $("#settingsDlg").close(); openPw(false); };
+$("#pwDlg").querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); $("#pwDlg").close(); }));
+$("#pwDlg").addEventListener("cancel", () => $("#pwDlg").close());
+$("#pwLinkBtn").onclick = async () => {
+  try {
+    await store.sendConfirmLink();
+    $("#pwMsg").textContent = "Bevestigingslink verstuurd naar " + state.me + ". Open de mail op dit toestel en tik op de link; daarna kun je direct je wachtwoord kiezen.";
+    $("#pwMsg").classList.add("ok"); $("#pwLinkBtn").classList.add("hidden");
+  } catch (err) { $("#pwMsg").textContent = "Versturen mislukt: " + (err.code || err.message); }
+};
 function openPw(welcome) {
   $("#pwIntro").textContent = welcome
     ? "Welkom in de gezinsagenda! Kies een wachtwoord, dan kun je ook inloggen in de app op je beginscherm en op andere toestellen."
     : "Met een wachtwoord kun je ook inloggen in de app op je beginscherm en op andere toestellen.";
-  $("#pw1").value = $("#pw2").value = ""; $("#pwMsg").textContent = "";
+  $("#pw0").value = $("#pw1").value = $("#pw2").value = ""; $("#pwMsg").textContent = ""; $("#pwMsg").classList.remove("ok");
+  $("#pw0Wrap").classList.toggle("hidden", !!welcome);
+  $("#pwLinkBtn").classList.add("hidden");
   $("#pwDlg").showModal();
 }
 $("#pwForm").onsubmit = async e => {
   e.preventDefault();
+  if ($("#pw1").value.length < 6) { $("#pwMsg").textContent = "Kies een wachtwoord van minstens 6 tekens."; return; }
   if ($("#pw1").value !== $("#pw2").value) { $("#pwMsg").textContent = "De wachtwoorden zijn niet gelijk."; return; }
-  try { await store.setPassword($("#pw1").value); $("#pwDlg").close(); alert("Wachtwoord opgeslagen."); }
+  $("#pwMsg").classList.remove("ok");
+  try { await store.setPassword($("#pw1").value, $("#pw0").value); $("#pwDlg").close(); alert("Wachtwoord opgeslagen."); }
   catch (err) {
-    $("#pwMsg").textContent = err.code === "auth/requires-recent-login"
-      ? "Log voor de zekerheid even uit en opnieuw in (of via een inloglink), en probeer het dan nog eens."
-      : err.code === "auth/weak-password" ? "Kies een wachtwoord van minstens 6 tekens." : "Mislukt: " + (err.code || err.message);
+    const c = err.code || "";
+    if (c === "auth/requires-recent-login") {
+      $("#pw0Wrap").classList.remove("hidden");
+      $("#pwLinkBtn").classList.remove("hidden");
+      $("#pwMsg").textContent = "Firebase vraagt om te bevestigen dat jij het bent. Vul je huidige wachtwoord in, of laat je een bevestigingslink sturen als je nog geen wachtwoord hebt.";
+    } else if (/wrong-password|invalid-credential|invalid-login/.test(c)) {
+      $("#pwMsg").textContent = "Je huidige wachtwoord klopt niet. Heb je er nog geen, of weet je het niet meer? Laat je dan een bevestigingslink sturen.";
+      $("#pwLinkBtn").classList.remove("hidden");
+    } else if (c === "auth/weak-password") $("#pwMsg").textContent = "Kies een wachtwoord van minstens 6 tekens.";
+    else if (c === "auth/too-many-requests") $("#pwMsg").textContent = "Te veel pogingen. Wacht even en probeer het opnieuw.";
+    else $("#pwMsg").textContent = "Mislukt: " + (c || err.message);
   }
 };
 
-store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
+store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.feestdagen = d.feestdagen || null; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
 
 const setSync = (s, msg) => {
   $("#syncDot").className = "sync " + (s || "");
@@ -694,7 +768,15 @@ store.start((user, info = {}) => {
   $("#logoutBtn").classList.toggle("hidden", store.isDemo);
   $("#pwBtn").classList.toggle("hidden", store.isDemo);
   if (user) render();
-  if (user && (info.viaLink || state.nieuw)) { state.nieuw = false; setTimeout(() => openPw(true), 400); }
+  let pwNaLink = false; try { pwNaLink = localStorage.getItem("ga-pw-na-link") === "1"; if (pwNaLink && info.viaLink) localStorage.removeItem("ga-pw-na-link"); } catch { }
+  // welkomstvraag voor een wachtwoord: maar één keer per account op dit toestel
+  const askKey = "ga-pw-gevraagd-" + state.me;
+  let asked = false; try { asked = localStorage.getItem(askKey) === "1"; } catch { }
+  if (user && !store.isDemo && (pwNaLink || ((info.viaLink || state.nieuw) && !asked))) {
+    state.nieuw = false;
+    try { localStorage.setItem(askKey, "1"); } catch { }
+    setTimeout(() => { if (!$("#pwDlg").open) openPw(!pwNaLink); }, 400);
+  }
 }, setSync).catch(err => {
   console.error(err);
   $("#login").classList.remove("hidden");

@@ -180,6 +180,14 @@
   <p class="muted small">Familie, vrienden en anderen die geen tabblad hebben.</p>
   <ul id="bdayList" class="list"></ul>
   <button id="addBdayBtn" class="btn"><i data-ic="plus"></i>Verjaardag toevoegen</button>
+  <h3><i data-ic="flag"></i>Feestdagen <span id="fdYear"></span></h3>
+  <ul id="fdList" class="list fd-list"></ul>
+  <form id="fdForm" class="fd-form">
+    <input id="fdNaam" maxlength="60" placeholder="Eigen feestdag, bijv. Moederdag" aria-label="Naam feestdag">
+    <input type="date" id="fdDatum" aria-label="Datum">
+    <label class="check small-check"><input type="checkbox" id="fdJaarlijks" checked> Elk jaar</label>
+    <button type="submit" class="btn"><i data-ic="plus"></i>Toevoegen</button>
+  </form>
   <h3><i data-ic="sun"></i>Vakanties</h3>
   <div class="vac-wrap"><table class="vac-table" id="vacTable"></table></div>
   <label class="check small-check"><input type="checkbox" id="vacPast"> Ook afgelopen vakanties tonen</label>
@@ -196,15 +204,17 @@
 
 <!-- Wachtwoord -->
 <dialog id="pwDlg" class="sheet">
-  <form id="pwForm" method="dialog">
+  <form id="pwForm" method="dialog" novalidate>
     <div class="sheet-head">
       <h2>Kies een wachtwoord</h2>
       <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
     </div>
     <p class="muted" id="pwIntro">Met een wachtwoord kun je ook inloggen in de app op je beginscherm en op andere toestellen.</p>
+    <label id="pw0Wrap">Huidig wachtwoord <small class="muted">(laat leeg als je nog geen wachtwoord hebt)</small><input type="password" id="pw0" autocomplete="current-password"></label>
     <label>Nieuw wachtwoord<input type="password" id="pw1" autocomplete="new-password" minlength="6" required></label>
     <label>Herhaal wachtwoord<input type="password" id="pw2" autocomplete="new-password" minlength="6" required></label>
     <p id="pwMsg" class="msg"></p>
+    <button type="button" id="pwLinkBtn" class="btn hidden"><i data-ic="mail"></i>Stuur mij een bevestigingslink</button>
     <div class="sheet-actions">
       <span class="spacer"></span>
       <button type="button" class="btn" data-close>Later</button>

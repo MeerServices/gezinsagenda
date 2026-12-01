@@ -72,6 +72,9 @@ function fbSubscribe(onStatus) {
     ["leden", col("leden")], ["afspraken", col("afspraken")], ["toegang", col("toegang")],
     ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))]
   ];
+  unsubs.push(fb.fs.onSnapshot(fb.fs.doc(col("instellingen"), "feestdagen"), snap => {
+    data = { ...data, feestdagen: snap.exists() ? snap.data() : null }; emit();
+  }, err => console.warn(err)));
   for (const [name, ref] of sources) {
     unsubs.push(fb.fs.onSnapshot(ref, opts, snap => {
       const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -136,9 +139,20 @@ export async function completeLink(email) {
   history.replaceState(null, "", APP_URL());
 }
 /** Wachtwoord instellen/wijzigen voor de ingelogde gebruiker. */
-export async function setPassword(pw) {
+export async function setPassword(pw, current) {
   if (isDemo) return;
-  return fb.au.updatePassword(fb.auth.currentUser, pw);
+  const u = fb.auth.currentUser;
+  if (current) {
+    const cred = fb.au.EmailAuthProvider.credential(u.email, current);
+    await fb.au.reauthenticateWithCredential(u, cred);
+  }
+  return fb.au.updatePassword(u, pw);
+}
+/** Stuurt een link waarmee je opnieuw bevestigt wie je bent; daarna opent het wachtwoordvenster. */
+export async function sendConfirmLink() {
+  const email = fb.auth.currentUser?.email;
+  try { localStorage.setItem(LINK_MAIL, normEmail(email)); localStorage.setItem("ga-pw-na-link", "1"); } catch { }
+  return fb.au.sendSignInLinkToEmail(fb.auth, email, { url: APP_URL(), handleCodeInApp: true });
 }
 
 /** Geeft een gezinslid toegang en mailt een uitnodigingslink. */
@@ -211,5 +225,11 @@ export async function deleteEvent(id) {
   if (!isDemo && ev?._eigen) await fb.fs.deleteDoc(fb.fs.doc(col("prive"), id)).catch(() => { });
 }
 export const myEmail = () => me;
+
+/** Feestdagen-instellingen (eigen feestdagen, verborgen standaarddagen). */
+export async function saveFeestdagen(cfg) {
+  if (isDemo) { data = { ...data, feestdagen: cfg }; demoSave(); emit(); return; }
+  await fb.fs.setDoc(fb.fs.doc(col("instellingen"), "feestdagen"), cfg);
+}
 export const saveMember = m => save("leden", m);
 export const deleteMember = id => remove("leden", id);

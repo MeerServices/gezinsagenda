@@ -330,3 +330,21 @@ body:not(.type-verjaardag) .only-verjaardag { display: none !important; }
 .item.busy .t { color: var(--muted); }
 .block.busy { background: repeating-linear-gradient(135deg, var(--c) 0 8px, color-mix(in srgb, var(--c) 75%, #000) 8px 16px); }
 .bar .mini-ic.lk { width: 10px; height: 10px; }
+
+/* ---------- Feestdagen ---------- */
+.fd-ic { width: 16px; height: 16px; color: #a8326e; margin-right: 5px; vertical-align: -3px; }
+.item.hol { background: linear-gradient(90deg, #fbe7f0, var(--card)); }
+@media (prefers-color-scheme: dark) { .item.hol { background: linear-gradient(90deg, #3a1f2c, var(--card)); } }
+.mini .g .fd { color: #a8326e; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+@media (prefers-color-scheme: dark) { .mini .g .fd { color: #f08bbd; } }
+.mcell .n.fdn { color: #a8326e; }
+.fd-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: .9rem; }
+.fd-list li.off { opacity: .45; }
+.fd-list li.off .fdn-name { text-decoration: line-through; }
+.fd-list .fdd { color: var(--muted); min-width: 4.6em; font-variant-numeric: tabular-nums; font-size: .82rem; }
+.fd-list .fdn-name { flex: 1; font-weight: 600; }
+.fd-list .tag { font-size: .72rem; color: #a8326e; }
+.fd-list .lnk { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: .82rem; padding: 4px; }
+.fd-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
+.fd-form #fdNaam { grid-column: 1 / -1; }
+.fd-form .btn { grid-column: 1 / -1; }
