@@ -2488,6 +2488,11 @@ renderTlUren();
 const KOP_TERUG = 14, KOP_VOORUIT = 400;    // dagen terug / vooruit die worden bijgehouden
 const KOP_ELKE = 30 * 60 * 1000;           // automatisch bijwerken: elk half uur
 let kopBezig = new Set(), kopEdit = null, kopChosen = new Set();
+/** Van welk gezinslid is deze gekoppelde agenda? (oude koppelingen: het gezinslid van wie hem maakte) */
+const kopLid = k => k.lidId && lid(k.lidId) ? k.lidId
+  : state.leden.find(m => m.email && store.normEmail(m.email) === store.normEmail(k.eigenaar))?.id || (k.leden || [])[0] || "";
+/** Wie mag (bij "Betrokkenen") ook meekijken, naast de eigenaar. */
+const kopDelen = k => (k.delen || k.leden || []).filter(id => id !== kopLid(k) && lid(id));
 const kopUrl = u => String(u || "").trim().replace(/^webcal:\/\//i, "https://");
 const KOP_VELDEN = ["titel", "datum", "einde", "start", "eind", "heleDag", "locatie", "notitie", "herhaling", "tot"];
 
@@ -2508,7 +2513,8 @@ async function syncKoppeling(k, { melden = false } = {}) {
     const { events } = parseIcs(tekst, k.naam);
     const van = key(addDays(new Date(), -KOP_TERUG)), tot = key(addDays(new Date(), KOP_VOORUIT));
     const nieuw = events.filter(e => (e.einde || e.datum) >= van && e.datum <= tot || (e.herhaling !== "geen" && (!e.tot || e.tot >= van)));
-    const lezers = (k.leden || []).map(id => lid(id)?.email).filter(Boolean);
+    const vanLid = kopLid(k);
+    const lezers = [vanLid, ...kopDelen(k)].map(id => lid(id)?.email).filter(Boolean);
     const bestaand = new Map(state.afspraken.filter(e => e.koppelingId === k.id).map(e => [e.importUid, e]));
     let erbij = 0, gewijzigd = 0, weg = 0;
     await store.stil(async () => {
@@ -2517,7 +2523,7 @@ async function syncKoppeling(k, { melden = false } = {}) {
       for (const e of nieuw) {
         if (gezien.has(e.importUid)) continue; gezien.add(e.importUid);
         const oud = bestaand.get(e.importUid);
-        const basis = { leden: k.leden || [], zichtbaarheid: k.vis || "alles", lezers, eigenaar: k.eigenaar, koppelingId: k.id, koppelingNaam: k.naam };
+        const basis = { leden: vanLid ? [vanLid] : [], zichtbaarheid: k.vis || "alles", lezers, eigenaar: k.eigenaar, koppelingId: k.id, koppelingNaam: k.naam };
         if (!oud) { taken.push(() => store.saveEvent({ ...e, ...basis })); erbij++; continue; }
         const anders = KOP_VELDEN.some(f => (oud[f] ?? "") !== (e[f] ?? ""))
           || (oud.zichtbaarheid || "alles") !== basis.zichtbaarheid || JSON.stringify(oud.leden || []) !== JSON.stringify(basis.leden);
@@ -2549,10 +2555,10 @@ function renderKoppelingen() {
   const ul = $("#kopList"); if (!ul) return;
   const lijst = state.koppelingen || [];
   ul.innerHTML = lijst.map(k => {
-    const voor = (k.leden || []).map(lid).filter(Boolean).map(m => m.naam).join(", ") || "hele gezin";
+    const voor = lid(kopLid(k))?.naam || "?";
     const st = kopBezig.has(k.id) ? "bezig met ophalen…" : k.fout ? "fout: " + k.fout : k.laatst ? `bijgewerkt ${fmt(new Date(k.laatst), { day: "numeric", month: "short" })} ${pad(new Date(k.laatst).getHours())}:${pad(new Date(k.laatst).getMinutes())} · ${k.aantal || 0} afspraken` : "nog niet opgehaald";
     const vanAnder = store.normEmail(k.eigenaar) !== state.me;
-    return `<li class="kop-row"><button type="button" class="li-main lnk-row" data-kop="${esc(k.id)}"><b>${esc(k.naam)}</b><small class="muted ${k.fout ? "kop-fout" : ""}">voor ${esc(voor)}${vanAnder ? " · van " + esc(wieNaam(k.eigenaar)) : ""} · ${esc(st)}</small></button>
+    return `<li class="kop-row"><button type="button" class="li-main lnk-row" data-kop="${esc(k.id)}"><b>${esc(k.naam)}</b><small class="muted ${k.fout ? "kop-fout" : ""}">van ${esc(voor)}${vanAnder ? " · van " + esc(wieNaam(k.eigenaar)) : ""} · ${esc(st)}</small></button>
       <button type="button" class="icon-btn" data-kopsync="${esc(k.id)}" aria-label="Nu bijwerken" title="Nu bijwerken" ${kopBezig.has(k.id) ? "disabled" : ""}>${ic("repeat")}</button></li>`;
   }).join("") || `<li class="muted small">Nog geen gekoppelde agenda's.</li>`;
 }
@@ -2563,7 +2569,8 @@ $("#kopList").onclick = e => {
   if (b) openKoppeling(state.koppelingen.find(x => x.id === b.dataset.kop));
 };
 function renderKopChips() {
-  $("#kLeden").innerHTML = sortedLeden().map(m => `<button type="button" class="chip ${kopChosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
+  const van = $("#kLid").value;
+  $("#kLeden").innerHTML = sortedLeden().filter(m => m.id !== van).map(m => `<button type="button" class="chip ${kopChosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
 }
 $("#kLeden").onclick = e => { const b = e.target.closest("[data-id]"); if (!b) return; kopChosen.has(b.dataset.id) ? kopChosen.delete(b.dataset.id) : kopChosen.add(b.dataset.id); renderKopChips(); };
 function openKoppeling(k) {
@@ -2572,7 +2579,10 @@ function openKoppeling(k) {
   $("#kopTitle").textContent = k ? k.naam : "Agenda koppelen";
   $("#kNaam").value = k?.naam || ""; $("#kUrl").value = k?.url || "";
   $("#kVis").value = k?.vis || "alles";
-  kopChosen = new Set(k ? k.leden || [] : state.tab !== "alle" ? [state.tab] : []); renderKopChips();
+  const ik = ikZelf();
+  $("#kLid").innerHTML = `<option value="">— kies het gezinslid —</option>` + sortedLeden().map(m => `<option value="${esc(m.id)}">${esc(m.naam)}</option>`).join("");
+  $("#kLid").value = k ? kopLid(k) : (state.tab !== "alle" ? state.tab : ik?.id || "");
+  kopChosen = new Set(k ? kopDelen(k) : []); renderKopChips();
   $("#kStatus").textContent = k ? (k.fout ? "Laatste keer mislukt: " + k.fout : k.laatst ? `Laatst bijgewerkt ${fmt(new Date(k.laatst), { weekday: "short", day: "numeric", month: "short" })}, ${k.aantal || 0} afspraken.` : "") : "";
   $("#kDel").classList.toggle("hidden", !k);
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
@@ -2586,9 +2596,11 @@ $("#kopForm").onsubmit = async e => {
   if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/localhost[:/]/.test(url)) return notify("Plak een geldige link die begint met https:// of webcal://.");
   const btn = $("#kopForm button[type=submit]"); btn.disabled = true;
   try {
-    const k = { ...(kopEdit || { eigenaar: state.me, gemaakt: Date.now() }), naam, url, leden: [...kopChosen], vis: $("#kVis").value, laatst: 0 };
+    const lidId = $("#kLid").value;
+    if (!lidId) { btn.disabled = false; $("#kLid").focus(); return notify("Kies van welk gezinslid deze agenda is."); }
+    const k = { ...(kopEdit || { eigenaar: state.me, gemaakt: Date.now() }), naam, url, lidId, delen: [...kopChosen].filter(id => id !== lidId), leden: [lidId], vis: $("#kVis").value, laatst: 0 };
     k.id = await store.saveKoppeling(k);
-    store.log(kopEdit ? "gewijzigd" : "aangemaakt", "instelling", `gekoppelde agenda ${naam}`, [`voor: ${k.leden.map(id => lid(id)?.naam).filter(Boolean).join(", ") || "hele gezin"}`, `wie mag zien: ${k.vis}`]);
+    store.log(kopEdit ? "gewijzigd" : "aangemaakt", "instelling", `gekoppelde agenda ${naam}`, [`van: ${lid(k.lidId)?.naam || "?"}`, `mag meekijken: ${k.delen.map(id => lid(id)?.naam).filter(Boolean).join(", ") || "–"}`, `wie mag zien: ${k.vis}`]);
     $("#kopDlg").close();
     await syncKoppeling(k, { melden: true });
   } catch (err) { notify("Koppelen mislukt: " + (err.code || err.message)); }
@@ -2606,3 +2618,4 @@ $("#kDel").onclick = async () => {
   } catch (err) { notify("Ontkoppelen mislukt: " + (err.code || err.message)); }
 };
 store.onData(() => { renderKoppelingen(); setTimeout(autoKoppelingen, 3000); });
+$("#kLid").onchange = () => { kopChosen.delete($("#kLid").value); renderKopChips(); };

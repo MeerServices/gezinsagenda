@@ -122,7 +122,9 @@ service cloud.firestore {
       allow create: if schrijven(gezin);
       allow update, delete: if schrijven(gezin)
         && (!(resource.data.get('zichtbaarheid', 'alles') in ['bezet', 'betrokkenen'])
-            || ikBen(resource.data.get('eigenaar', '')) || superBeheerder());
+            || ikBen(resource.data.get('eigenaar', '')) || superBeheerder())
+        // afspraken uit een gekoppelde agenda (iCal): alleen de eigenaar van de koppeling en de hoofdbeheerder
+        && (!('koppelingId' in resource.data) || ikBen(resource.data.get('eigenaar', '')) || superBeheerder());
     }
 
     // De hoofdbeheerder (superBeheerder) mag alles zien en aanpassen.
