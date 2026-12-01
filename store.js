@@ -80,6 +80,7 @@ async function fbInit() {
 
 const col = name => fb.fs.collection(fb.db, "gezinnen", GEZIN_ID, name);
 let unsubs = [];
+let actiefGezet = false;
 
 function fbSubscribe(onStatus) {
   unsubs.forEach(u => u()); unsubs = [];
@@ -98,6 +99,10 @@ function fbSubscribe(onStatus) {
       const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       if (name in raw) { raw[name] = docs; mergePrivate(); }
       else data = { ...data, [name]: docs };
+      if (name === "toegang" && !actiefGezet && me && docs.some(d => d.id === me)) {
+        actiefGezet = true;
+        fb.fs.updateDoc(fb.fs.doc(col("toegang"), me), { actief: fb.fs.serverTimestamp() }).catch(() => { });
+      }
       onStatus?.(snap.metadata.fromCache ? "off" : "on");
       emit();
     }, err => {
@@ -107,7 +112,8 @@ function fbSubscribe(onStatus) {
     }));
   }
   // laat zien dat een uitgenodigde persoon de uitnodiging heeft geaccepteerd
-  if (me) fb.fs.updateDoc(fb.fs.doc(col("toegang"), me), { actief: fb.fs.serverTimestamp() }).catch(() => { });
+  // 'actief' alleen bijwerken als er voor dit adres een uitnodiging bestaat (zie toegang-listener)
+  actiefGezet = false;
 }
 
 // ---------------------------------------------------------------- PUBLIEKE API
