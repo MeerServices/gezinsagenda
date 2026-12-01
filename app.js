@@ -788,7 +788,9 @@ function inviteStatus(email) {
 }
 function heeftAccount(email) {
   email = store.normEmail(email);
-  return !!toegangOf(email) || VASTE_ACCOUNTS.includes(email);
+  const t = toegangOf(email);
+  // Een oude uitnodiging zonder account telt niet: dan kan de beheerder alsnog een account aanmaken.
+  return !!(t && (t.account || t.actief)) || VASTE_ACCOUNTS.includes(email);
 }
 function renderInvite() {
   const email = store.normEmail($("#mEmail").value);
@@ -802,7 +804,7 @@ function renderInvite() {
   $("#mInviteIcon").innerHTML = ic(acc ? "check" : "user");
   $("#mInviteText").textContent = acc
     ? (hoofd ? "Hoofdbeheerder" : st.s === "niet" ? "Heeft vaste toegang" : st.text)
-    : "Heeft nog geen account";
+    : (toegangOf(email) ? "Uitgenodigd, maar nog geen account: maak er hieronder een aan" : "Heeft nog geen account");
   $("#mPassWrap").classList.toggle("hidden", !adm || acc);
   $("#mRolWrap").classList.toggle("hidden", !adm);
   if (acc || $("#mRol").dataset.email !== email) $("#mRol").value = hoofd ? "beheerder" : (toegangOf(email)?.rol || "lid");
