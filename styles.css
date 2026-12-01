@@ -775,3 +775,8 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
 .task .owner { display: inline-flex; align-items: center; gap: 3px; font-size: .75rem; color: var(--muted); font-weight: 600; }
 #taskForm.readonly input, #taskForm.readonly select, #taskForm.readonly textarea { opacity: .75; }
 .chip[disabled] { opacity: .6; }
+/* gekoppelde agenda's */
+.kop-row { display: flex; align-items: center; gap: 6px; }
+.kop-row .lnk-row { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 6px 0; display: grid; gap: 2px; }
+.kop-row small { overflow: hidden; text-overflow: ellipsis; }
+.kop-fout { color: #d64545 !important; }

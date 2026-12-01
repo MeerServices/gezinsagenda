@@ -287,6 +287,10 @@
   <h3><i data-ic="calendar"></i>Agenda importeren</h3>
   <p class="muted small">Haal afspraken over uit Google Agenda (Gmail), Outlook, Apple Agenda of een ander agendaprogramma.</p>
   <button id="importBtn" class="btn"><i data-ic="calendar"></i>Importeren…</button>
+  <h3><i data-ic="repeat"></i>Agenda koppelen</h3>
+  <p class="muted small">Koppel een agenda met een iCal-link, bijvoorbeeld het rooster uit Somtoday. De afspraken worden automatisch bijgewerkt zolang de link werkt.</p>
+  <ul id="kopList" class="list"></ul>
+  <button id="kopAddBtn" class="btn"><i data-ic="plus"></i>Agenda koppelen…</button>
   <h3><i data-ic="mic"></i>Stembediening</h3>
   <p class="muted small">Met een codewoord kun je afspraken verwijderen met je stem. Zeg bijvoorbeeld "verwijder tandarts morgen". De app noemt de afspraak en vraagt je codewoord. Kies een gewoon woord dat goed te verstaan is, bijv. "appelboom". Het codewoord geldt alleen op dit toestel.</p>
   <form id="codeForm" class="code-form">
@@ -307,6 +311,44 @@
     <span class="spacer"></span>
     <button class="btn primary" data-close>Klaar</button>
   </div>
+</dialog>
+
+<!-- Agenda koppelen (iCal-link) -->
+<dialog id="kopDlg" class="sheet">
+  <form id="kopForm" method="dialog">
+    <div class="sheet-head">
+      <h2 id="kopTitle">Agenda koppelen</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
+    </div>
+    <label>Naam<input id="kNaam" maxlength="40" placeholder="bijv. Somtoday Jack" required></label>
+    <label>iCal-link<textarea id="kUrl" rows="3" required placeholder="https://… of webcal://…" autocapitalize="off" spellcheck="false" data-geen-dicteer></textarea></label>
+    <details class="imp-how">
+      <summary>Waar vind ik de link van Somtoday?</summary>
+      <p>Open Somtoday in de browser en log in. Ga naar <b>Rooster</b> of <b>Agenda</b>, en kies bij de instellingen (het tandwieltje) <b>Agenda koppelen</b> of <b>iCalendar</b>. Kopieer de link die daar staat en plak hem hierboven.</p>
+      <p>In de Somtoday-app staat het soms onder <b>Instellingen › Agenda synchroniseren</b>. Elke leerling heeft een eigen link.</p>
+      <p>Ook links van Google Agenda ("Geheim adres in iCal-indeling"), Outlook ("ICS-koppeling") en andere agenda's werken.</p>
+    </details>
+    <fieldset>
+      <legend>Voor wie?</legend>
+      <div id="kLeden" class="chips"></div>
+      <small class="hint">Niemand gekozen = hele gezin</small>
+    </fieldset>
+    <label>Wie mag dit zien?
+      <select id="kVis">
+        <option value="alles">Hele gezin: iedereen ziet alles</option>
+        <option value="betrokkenen">Betrokkenen: de gekozen personen zien alles, de rest "bezet"</option>
+        <option value="bezet">Alleen bezet: de anderen zien alleen het tijdvak</option>
+        <option value="prive">Privé: alleen ik</option>
+      </select>
+    </label>
+    <p id="kStatus" class="muted small"></p>
+    <div class="sheet-actions">
+      <button type="button" id="kDel" class="btn danger hidden">Ontkoppelen</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan en ophalen</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- Agenda importeren -->

@@ -106,6 +106,7 @@ const state = {
   toegang: [],
   taken: [],
   boodschappen: [],
+  koppelingen: [],
   feestdagen: null,
   me: ""
 };
@@ -650,9 +651,11 @@ function openEvent(ev, dateKey, type) {
   chosen = new Set(ev ? ev.leden || [] : state.tab !== "alle" ? [state.tab] : []);
   renderChips();
   $("#fHeleDag").onchange(); $("#fHerhaling").onchange();
-  $("#deleteEventBtn").classList.toggle("hidden", !ev || !canEdit(ev));
-  $("#eventForm").classList.toggle("readonly", !canEdit(ev));
-  $("#roNote").textContent = canEdit(ev) ? "" : `Alleen ${ownerName(ev.eigenaar)} kan deze afspraak wijzigen.`;
+  const gekoppeld = !!ev?.koppelingId;
+  $("#deleteEventBtn").classList.toggle("hidden", !ev || !canEdit(ev) || gekoppeld);
+  $("#eventForm").classList.toggle("readonly", !canEdit(ev) || gekoppeld);
+  $("#roNote").textContent = gekoppeld ? `Deze afspraak komt uit de gekoppelde agenda ${ev.koppelingNaam || ""} en wordt daar vandaan bijgewerkt. Wijzigen doe je in die agenda zelf.`
+    : canEdit(ev) ? "" : `Alleen ${ownerName(ev.eigenaar)} kan deze afspraak wijzigen.`;
   $("#eventDlg").showModal();
   if (!ev) setTimeout(() => $("#fTitel").focus(), 50);
 }
@@ -673,6 +676,7 @@ document.addEventListener("click", e => { if (!e.target.closest("#fabMenu")) tog
 
 $("#eventForm").onsubmit = async e => {
   e.preventDefault();
+  if (editing?.koppelingId) return notify("Deze afspraak komt uit een gekoppelde agenda en kan hier niet worden gewijzigd.");
   const bday = evType === "verjaardag";
   const ev = {
     id: editing?.id,
@@ -2204,7 +2208,7 @@ $("#pwForm").onsubmit = async e => {
   }
 };
 
-store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.algemeen = d.algemeen || {}; state.taken = d.taken || []; state.boodschappen = d.boodschappen || []; state.feestdagen = d.feestdagen || null; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
+store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.algemeen = d.algemeen || {}; state.taken = d.taken || []; state.boodschappen = d.boodschappen || []; state.feestdagen = d.feestdagen || null; state.koppelingen = d.koppelingen || []; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
 
 const setSync = (s, msg) => {
   $("#syncDot").className = "sync " + (s || "");
@@ -2465,3 +2469,126 @@ $("#tlVan").onchange = () => zetTlUren(+$("#tlVan").value, Math.max(+$("#tlVan")
 $("#tlTot").onchange = () => zetTlUren(Math.min(state.tlVan, +$("#tlTot").value - 1), +$("#tlTot").value);
 $("#tl24").onchange = () => $("#tl24").checked ? zetTlUren(0, 24) : zetTlUren(7, 22);
 renderTlUren();
+
+// ------------------------------------------------------------ gekoppelde agenda's (iCal-link, bijv. Somtoday)
+const KOP_TERUG = 14, KOP_VOORUIT = 400;    // dagen terug / vooruit die worden bijgehouden
+const KOP_ELKE = 30 * 60 * 1000;           // automatisch bijwerken: elk half uur
+let kopBezig = new Set(), kopEdit = null, kopChosen = new Set();
+const kopUrl = u => String(u || "").trim().replace(/^webcal:\/\//i, "https://");
+const KOP_VELDEN = ["titel", "datum", "einde", "start", "eind", "heleDag", "locatie", "notitie", "herhaling", "tot"];
+
+/** Haalt de agenda van een koppeling op en zet de afspraken bij: nieuwe erbij, gewijzigde bijwerken, verdwenen weg. */
+async function syncKoppeling(k, { melden = false } = {}) {
+  if (kopBezig.has(k.id)) return;
+  kopBezig.add(k.id); renderKoppelingen();
+  try {
+    let tekst;
+    try {
+      const r = await fetch(kopUrl(k.url), { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status === 404 || r.status === 401 || r.status === 403 ? "de link werkt niet (meer). Kopieer hem opnieuw." : "de agenda gaf fout " + r.status);
+      tekst = await r.text();
+    } catch (err) {
+      throw new Error(err instanceof TypeError ? "de agenda kon niet worden opgehaald. Controleer de link en je internetverbinding." : err.message);
+    }
+    if (!/BEGIN:VCALENDAR/i.test(tekst)) throw new Error("dit is geen iCal-agenda. Controleer de link.");
+    const { events } = parseIcs(tekst, k.naam);
+    const van = key(addDays(new Date(), -KOP_TERUG)), tot = key(addDays(new Date(), KOP_VOORUIT));
+    const nieuw = events.filter(e => (e.einde || e.datum) >= van && e.datum <= tot || (e.herhaling !== "geen" && (!e.tot || e.tot >= van)));
+    const lezers = (k.leden || []).map(id => lid(id)?.email).filter(Boolean);
+    const bestaand = new Map(state.afspraken.filter(e => e.koppelingId === k.id).map(e => [e.importUid, e]));
+    let erbij = 0, gewijzigd = 0, weg = 0;
+    await store.stil(async () => {
+      const taken = [];
+      const gezien = new Set();
+      for (const e of nieuw) {
+        if (gezien.has(e.importUid)) continue; gezien.add(e.importUid);
+        const oud = bestaand.get(e.importUid);
+        const basis = { leden: k.leden || [], zichtbaarheid: k.vis || "alles", lezers, eigenaar: k.eigenaar, koppelingId: k.id, koppelingNaam: k.naam };
+        if (!oud) { taken.push(() => store.saveEvent({ ...e, ...basis })); erbij++; continue; }
+        const anders = KOP_VELDEN.some(f => (oud[f] ?? "") !== (e[f] ?? ""))
+          || (oud.zichtbaarheid || "alles") !== basis.zichtbaarheid || JSON.stringify(oud.leden || []) !== JSON.stringify(basis.leden);
+        if (anders) { taken.push(() => store.saveEvent({ ...oud, ...e, ...basis, id: oud.id, _vorig: oud.zichtbaarheid, bijlagen: oud.bijlagen || [] })); gewijzigd++; }
+      }
+      for (const [uid, oud] of bestaand) if (!gezien.has(uid) && (oud.einde || oud.datum) >= van) { taken.push(() => store.deleteEvent(oud.id)); weg++; }
+      for (let i = 0; i < taken.length; i += 10) await Promise.all(taken.slice(i, i + 10).map(f => f().catch(err => console.warn("koppeling", err))));
+    });
+    await store.koppelingStatus(k.id, { laatst: Date.now(), aantal: nieuw.length, fout: "" });
+    if (erbij || gewijzigd || weg) store.log("bijgewerkt", "afspraak", `gekoppelde agenda ${k.naam}`, [`${erbij} erbij`, `${gewijzigd} gewijzigd`, `${weg} verwijderd`]);
+    if (melden) notify(`${k.naam} is bijgewerkt: ${erbij} nieuw, ${gewijzigd} gewijzigd, ${weg} verwijderd. In totaal ${nieuw.length} afspraken.`);
+  } catch (err) {
+    await store.koppelingStatus(k.id, { laatst: Date.now(), fout: err.message }).catch(() => { });
+    if (melden) notify(`${k.naam} bijwerken lukte niet: ${err.message}`);
+  } finally { kopBezig.delete(k.id); renderKoppelingen(); }
+}
+/** Mijn koppelingen automatisch bijwerken (alleen op het toestel van de eigenaar). */
+function autoKoppelingen() {
+  if (!state.me) return;
+  for (const k of state.koppelingen || []) {
+    if (store.normEmail(k.eigenaar) !== state.me || kopBezig.has(k.id)) continue;
+    if (!k.laatst || Date.now() - k.laatst > KOP_ELKE) syncKoppeling(k);
+  }
+}
+setInterval(autoKoppelingen, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) autoKoppelingen(); });
+
+function renderKoppelingen() {
+  const ul = $("#kopList"); if (!ul) return;
+  const lijst = state.koppelingen || [];
+  ul.innerHTML = lijst.map(k => {
+    const voor = (k.leden || []).map(lid).filter(Boolean).map(m => m.naam).join(", ") || "hele gezin";
+    const st = kopBezig.has(k.id) ? "bezig met ophalen…" : k.fout ? "fout: " + k.fout : k.laatst ? `bijgewerkt ${fmt(new Date(k.laatst), { day: "numeric", month: "short" })} ${pad(new Date(k.laatst).getHours())}:${pad(new Date(k.laatst).getMinutes())} · ${k.aantal || 0} afspraken` : "nog niet opgehaald";
+    const vanAnder = store.normEmail(k.eigenaar) !== state.me;
+    return `<li class="kop-row"><button type="button" class="li-main lnk-row" data-kop="${esc(k.id)}"><b>${esc(k.naam)}</b><small class="muted ${k.fout ? "kop-fout" : ""}">voor ${esc(voor)}${vanAnder ? " · van " + esc(wieNaam(k.eigenaar)) : ""} · ${esc(st)}</small></button>
+      <button type="button" class="icon-btn" data-kopsync="${esc(k.id)}" aria-label="Nu bijwerken" title="Nu bijwerken" ${kopBezig.has(k.id) ? "disabled" : ""}>${ic("repeat")}</button></li>`;
+  }).join("") || `<li class="muted small">Nog geen gekoppelde agenda's.</li>`;
+}
+$("#kopList").onclick = e => {
+  const s = e.target.closest("[data-kopsync]");
+  if (s) { const k = state.koppelingen.find(x => x.id === s.dataset.kopsync); if (k) syncKoppeling(k, { melden: true }); return; }
+  const b = e.target.closest("[data-kop]");
+  if (b) openKoppeling(state.koppelingen.find(x => x.id === b.dataset.kop));
+};
+function renderKopChips() {
+  $("#kLeden").innerHTML = sortedLeden().map(m => `<button type="button" class="chip ${kopChosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
+}
+$("#kLeden").onclick = e => { const b = e.target.closest("[data-id]"); if (!b) return; kopChosen.has(b.dataset.id) ? kopChosen.delete(b.dataset.id) : kopChosen.add(b.dataset.id); renderKopChips(); };
+function openKoppeling(k) {
+  if (alleenLezen()) return notify("Met de rol Alleen lezen kun je geen agenda koppelen.");
+  kopEdit = k || null;
+  $("#kopTitle").textContent = k ? k.naam : "Agenda koppelen";
+  $("#kNaam").value = k?.naam || ""; $("#kUrl").value = k?.url || "";
+  $("#kVis").value = k?.vis || "alles";
+  kopChosen = new Set(k ? k.leden || [] : state.tab !== "alle" ? [state.tab] : []); renderKopChips();
+  $("#kStatus").textContent = k ? (k.fout ? "Laatste keer mislukt: " + k.fout : k.laatst ? `Laatst bijgewerkt ${fmt(new Date(k.laatst), { weekday: "short", day: "numeric", month: "short" })}, ${k.aantal || 0} afspraken.` : "") : "";
+  $("#kDel").classList.toggle("hidden", !k);
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  $("#kopDlg").showModal();
+}
+$("#kopAddBtn").onclick = () => openKoppeling(null);
+$("#kopForm").onsubmit = async e => {
+  e.preventDefault();
+  const naam = $("#kNaam").value.trim(), url = kopUrl($("#kUrl").value);
+  if (!naam) return $("#kNaam").focus();
+  if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/localhost[:/]/.test(url)) return notify("Plak een geldige link die begint met https:// of webcal://.");
+  const btn = $("#kopForm button[type=submit]"); btn.disabled = true;
+  try {
+    const k = { ...(kopEdit || { eigenaar: state.me, gemaakt: Date.now() }), naam, url, leden: [...kopChosen], vis: $("#kVis").value, laatst: 0 };
+    k.id = await store.saveKoppeling(k);
+    store.log(kopEdit ? "gewijzigd" : "aangemaakt", "instelling", `gekoppelde agenda ${naam}`, [`voor: ${k.leden.map(id => lid(id)?.naam).filter(Boolean).join(", ") || "hele gezin"}`, `wie mag zien: ${k.vis}`]);
+    $("#kopDlg").close();
+    await syncKoppeling(k, { melden: true });
+  } catch (err) { notify("Koppelen mislukt: " + (err.code || err.message)); }
+  finally { btn.disabled = false; }
+};
+$("#kDel").onclick = async () => {
+  const k = kopEdit; if (!k) return;
+  const ids = state.afspraken.filter(x => x.koppelingId === k.id).map(x => x.id);
+  if (!await ask(`${k.naam} ontkoppelen?\nDe ${ids.length} afspraken uit deze agenda worden uit de gezinsagenda verwijderd.`, { ok: "Ontkoppelen" })) return;
+  try {
+    await store.stil(async () => { for (let i = 0; i < ids.length; i += 10) await Promise.all(ids.slice(i, i + 10).map(id => store.deleteEvent(id).catch(() => { }))); });
+    await store.deleteKoppeling(k.id);
+    store.log("verwijderd", "instelling", `gekoppelde agenda ${k.naam}`, [`${ids.length} afspraken verwijderd`]);
+    $("#kopDlg").close();
+  } catch (err) { notify("Ontkoppelen mislukt: " + (err.code || err.message)); }
+};
+store.onData(() => { renderKoppelingen(); setTimeout(autoKoppelingen, 3000); });

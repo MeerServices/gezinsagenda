@@ -6,7 +6,7 @@ export const isDemo = !firebaseConfig.apiKey || firebaseConfig.apiKey === "VUL-I
 const APP_URL = () => location.origin + location.pathname;
 const LINK_MAIL = "ga-link-email";
 
-let data = { leden: [], afspraken: [], toegang: [], taken: [], boodschappen: [] };
+let data = { leden: [], afspraken: [], toegang: [], taken: [], boodschappen: [], koppelingen: [] };
 let raw = { afspraken: [], prive: [], gedeeld: [] };   // Firestore-ruwe data; afspraken worden samengevoegd met afgeschermde details
 let me = "";
 const PRIV_FIELDS = ["titel", "notitie"];
@@ -47,7 +47,7 @@ export const isSuper = () => isDemo || (BEHEERDERS || []).map(normEmail).include
 const LS = "ga-gezinsagenda-demo";
 function demoLoad() {
   try { data = { ...data, ...JSON.parse(localStorage.getItem(LS)) }; } catch { /* leeg */ }
-  data.toegang ||= []; data.taken ||= []; data.boodschappen ||= [];
+  data.toegang ||= []; data.taken ||= []; data.boodschappen ||= []; data.koppelingen ||= [];
   if (!data.leden.length) {
     data.leden = [
       { id: uid(), naam: "Papa", kleur: "#2f6fb5", geboortedatum: "" },
@@ -96,6 +96,8 @@ function fbSubscribe(onStatus) {
       ["takenMijn", fb.fs.query(col("taken"), fb.fs.where("lezers", "array-contains", me))],
       ["takenAllen", fb.fs.query(col("taken"), fb.fs.where("iedereen", "==", true))]]),
     ["boodschappen", col("boodschappen")],
+    // gekoppelde agenda's (iCal-link): de link is geheim, dus alleen de eigenaar (en de hoofdbeheerder)
+    ["koppelingen", isSuper() ? col("koppelingen") : fb.fs.query(col("koppelingen"), fb.fs.where("eigenaar", "==", me))],
     ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))],
     ["gedeeld", isSuper() ? col("prive") : fb.fs.query(col("prive"), fb.fs.where("lezers", "array-contains", me))]
   ];
@@ -539,4 +541,12 @@ export async function migrateTaken() {
 }
 export const deleteTask = id => remove("taken", id);
 export const saveItem = b => save("boodschappen", b);
+/** Gekoppelde agenda (iCal-link, bijv. Somtoday). */
+export const saveKoppeling = k => save("koppelingen", { ...k, eigenaar: normEmail(k.eigenaar || me) }, { zonderLog: true });
+export const deleteKoppeling = id => remove("koppelingen", id, { zonderLog: true });
+/** Alleen de stand van het ophalen bijwerken (zonder logregel). */
+export async function koppelingStatus(id, velden) {
+  if (isDemo) { data = { ...data, koppelingen: data.koppelingen.map(k => k.id === id ? { ...k, ...velden } : k) }; demoSave(); emit(); return; }
+  await fb.fs.updateDoc(fb.fs.doc(col("koppelingen"), id), velden);
+}
 export const deleteItem = id => remove("boodschappen", id);
