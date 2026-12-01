@@ -1062,17 +1062,23 @@ function renderSettings() {
   const bdays = state.afspraken.filter(e => e.type === "verjaardag" && e.datum)
     .map(e => ({ e, n: nextBirthday(e.datum, e.jaarOnbekend), a: ageNow(e.datum, e.jaarOnbekend) }))
     .sort((x, y) => x.n.days - y.n.days);
-  $("#bdayList").innerHTML = bdays.map(({ e, n, a }) => `<li><button data-bd="${esc(e.id)}">
+  // zoeken op naam, maand (bijv. "maart") of leeftijd
+  const zk = ($("#bdayZoek").value || "").trim().toLowerCase();
+  const gevonden = zk ? bdays.filter(({ e, n, a }) => [e.titel, fmt(parse(e.datum), { day: "numeric", month: "long" }), a !== null ? jaar(a) : "", whoOf(e)].join(" ").toLowerCase().includes(zk)) : bdays;
+  $("#bdayTel").textContent = zk ? `${gevonden.length} van ${bdays.length} verjaardagen` : bdays.length > 8 ? `${bdays.length} verjaardagen, de eerstvolgende bovenaan` : "";
+  $("#bdayZoek").classList.toggle("hidden", bdays.length < 6);
+  $("#bdayList").innerHTML = gevonden.map(({ e, n, a }) => `<li><button data-bd="${esc(e.id)}">
      ${e.foto ? `<span class="av photo" style="--c:#d6336c;background-image:url('${e.foto}')"></span>` : `<span class="av bd">${ic("cake")}</span>`}
      <span class="li-main"><b>${esc(e.titel)}</b><small class="muted">${a !== null ? jaar(a) + " · " : ""}${fmt(n.date, { day: "numeric", month: "long" })}${e.leden?.length ? " · " + esc(whoOf(e)) : ""}</small></span>
      <span class="when ${n.days <= 7 ? "soon" : ""}">${n.age !== null ? `wordt ${n.age}<br>` : ""}${whenText(n.days)}</span></button></li>`
-  ).join("") || `<li class="muted">Nog geen losse verjaardagen</li>`;
+  ).join("") || `<li class="muted">${zk ? "Geen verjaardag gevonden" : "Nog geen losse verjaardagen"}</li>`;
 }
 $("#settingsBtn").onclick = () => { fdYear = null; renderSettings(); $("#settingsDlg").showModal(); };
 $("#bdayList").onclick = e => {
   const b = e.target.closest("[data-bd]"); if (!b) return;
   $("#settingsDlg").close(); openEvent(state.afspraken.find(x => x.id === b.dataset.bd));
 };
+$("#bdayZoek").addEventListener("input", () => renderSettings());
 $("#addBdayBtn").onclick = () => { $("#settingsDlg").close(); openEvent(null, null, "verjaardag"); };
 $("#addVacBtn").onclick = () => { $("#settingsDlg").close(); openEvent(null, null, "vakantie"); };
 $("#vacPast").onchange = renderVacs;

@@ -45,7 +45,7 @@ export const CHAPTERS = [
   ["Verjaardagen", [
     "Vul bij een gezinslid de geboortedatum in; de verjaardag staat dan elk jaar automatisch in de agenda, met de leeftijd die diegene wordt.",
     "Voor opa, oma, familie en vrienden tik je op de plusknop en kies je Verjaardag, of je gaat naar Instellingen, Verjaardagen. Je kunt aangeven bij wie iemand hoort, bijvoorbeeld opa van Jack. Weet je het geboortejaar niet, vink dan Geboortejaar onbekend aan. Je kunt ook een foto toevoegen; die staat dan bij de verjaardag in de agenda.",
-    "Onder Instellingen staat de lijst gesorteerd op wie het eerst jarig is."
+    "Onder Instellingen staat de lijst gesorteerd op wie het eerst jarig is. Met het zoekbalkje erboven zoek je op naam, op maand, bijvoorbeeld maart, of op leeftijd; met het kruisje maak je het zoekveld weer leeg."
   ]],
   ["Vakanties", [
     "Tik op de plusknop en kies Vakantie. Vul de bestemming in, de begin- en einddatum, en wie er gaat. Kies je niemand, dan geldt de vakantie voor het hele gezin.",

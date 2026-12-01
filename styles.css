@@ -802,3 +802,4 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
   border-radius: 50%; border: 2px solid var(--line); box-sizing: border-box; }
 .seg.seg4 button.on { background: var(--accent); border-color: var(--accent); color: var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.18); }
 .seg.seg4 button.on::after { border-color: var(--card); background: var(--card) radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px); }
+.lijst-zoek { width: 100%; margin: 4px 0 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; }
