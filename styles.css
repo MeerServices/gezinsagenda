@@ -579,9 +579,9 @@ body.lijst-view .navbar { display: none; }
 .task .who { margin-top: 2px; }
 .task.late b { color: var(--danger); }
 .task.done b, .bs-item.done b { text-decoration: line-through; color: var(--muted); }
-.check { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; border: 2px solid var(--muted); background: none; display: grid; place-items: center; padding: 0; color: #fff; }
-.done .check { background: #2e9e5b; border-color: #2e9e5b; }
-.check .ic { width: 16px; height: 16px; stroke-width: 3; }
+button.check { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; border: 2px solid var(--muted); background: none; display: grid; place-items: center; padding: 0; color: #fff; }
+.done button.check { background: #2e9e5b; border-color: #2e9e5b; }
+button.check .ic { width: 16px; height: 16px; stroke-width: 3; }
 .task .when { font-size: .78rem; color: var(--muted); display: inline-flex; align-items: center; gap: 3px; }
 .task .when.soon { color: var(--danger); font-weight: 700; }
 .done-fold { margin-top: 14px; }
@@ -760,3 +760,15 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior-x: none; }
 .view { overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y pinch-zoom; }
 .wday, .wday > *, .daylist, .crow { min-width: 0; max-width: 100%; }
 .crow .cloc { min-width: 0; max-width: 40%; }
+/* bewerkvensters: niets breder dan het scherm, en geen automatisch inzoomen op de iPhone */
+input, select, textarea { font-size: max(16px, 1em); min-width: 0; max-width: 100%; }
+label, .row > *, .sheet form > *, .tel-row > *, .loc-row > *, .dict-wrap { min-width: 0; }
+.row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+dialog.sheet { overflow-x: hidden; max-width: min(520px, 100vw); overscroll-behavior: contain; }
+dialog.sheet form { max-width: 100%; }
+input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; display: block; text-align: left; }
+@media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
+.seg { max-width: 100%; }
+.seg > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-actions { flex-wrap: wrap; row-gap: 8px; }
+input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !important; }
