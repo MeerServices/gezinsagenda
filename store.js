@@ -40,7 +40,7 @@ export const onData = fn => { listeners.push(fn); fn(data); };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const normEmail = e => String(e || "").trim().toLowerCase();
-/** Hoofdbeheerder (meersamsung@gmail.com): ziet en beheert alles, ook privé-afspraken en taken van anderen. */
+/** Hoofdbeheerder (het vaste beheeraccount uit firebase-config.js): ziet en beheert alles, ook privé-afspraken en taken van anderen. */
 export const isSuper = () => isDemo || (BEHEERDERS || []).map(normEmail).includes(me);
 
 // ---------------------------------------------------------------- DEMO
@@ -451,7 +451,9 @@ async function remove(name, id, { zonderLog = false } = {}) {
  * ev.lezers: e-mailadressen van de betrokkenen (alleen bij "betrokkenen").
  */
 export async function saveEvent(ev) {
-  const { _eigen, _lezer, _vorig, lezers: lz, ...e } = ev;
+  const { _eigen, _lezer, _super: _s, _vorig, lezers: lz, ...e0 } = ev;
+  // Firestore accepteert geen 'undefined' (bijv. foto bij een gewone afspraak): die velden weglaten
+  const e = Object.fromEntries(Object.entries(e0).filter(([, v]) => v !== undefined));
   e.eigenaar ||= me;
   const vis = e.zichtbaarheid || "alles";
   { const oud = e.id && data.afspraken.find(x => x.id === e.id);
