@@ -277,6 +277,13 @@
   <div class="vac-wrap"><table class="vac-table" id="vacTable"></table></div>
   <label class="check small-check"><input type="checkbox" id="vacPast"> Ook afgelopen vakanties tonen</label>
   <button id="addVacBtn" class="btn"><i data-ic="plus"></i>Vakantie toevoegen</button>
+  <h3><i data-ic="clock"></i>Tijdlijn</h3>
+  <p class="muted small">Welke uren de tijdlijn in het dagoverzicht laat zien. Afspraken buiten deze uren worden er altijd bij gezet. Geldt op dit toestel.</p>
+  <label class="check"><input type="checkbox" id="tl24"> Hele dag tonen (24 uur, 00:00 tot 24:00)</label>
+  <div class="row">
+    <label>Van<select id="tlVan"></select></label>
+    <label>Tot<select id="tlTot"></select></label>
+  </div>
   <h3><i data-ic="calendar"></i>Agenda importeren</h3>
   <p class="muted small">Haal afspraken over uit Google Agenda (Gmail), Outlook, Apple Agenda of een ander agendaprogramma.</p>
   <button id="importBtn" class="btn"><i data-ic="calendar"></i>Importeren…</button>

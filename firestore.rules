@@ -37,6 +37,9 @@ service cloud.firestore {
     function schrijven(gezin) {
       return toegang(gezin) && rol(gezin) != 'lezen';
     }
+    function superBeheerder() {
+      return mijnEmail() in ['meersamsung@gmail.com'];
+    }
     function ikBen(email) {
       return email == mijnEmail();
     }
@@ -77,12 +80,17 @@ service cloud.firestore {
     }
 
     // Gezinsleden: toevoegen/verwijderen alleen door de beheerder; anderen mogen
-    // naam, kleur en foto aanpassen, maar niet de verjaardag, het e-mailadres of het telefoonnummer.
+    // naam en kleur aanpassen, maar niet de verjaardag of het e-mailadres.
     match /gezinnen/{gezin}/leden/{id} {
       allow read: if toegang(gezin);
       allow create, delete: if admin(gezin);
-      allow update: if admin(gezin)
-        || (schrijven(gezin) && onveranderd('geboortedatum') && onveranderd('email') && onveranderd('telefoon'));
+      // Pasfoto en telefoonnummer: alleen de superbeheerder en de persoon zelf.
+      allow update: if (
+          (admin(gezin) || (schrijven(gezin) && onveranderd('geboortedatum') && onveranderd('email')))
+          && (superBeheerder() || ikBen(resource.data.get('email', '')) || (onveranderd('foto') && onveranderd('telefoon')))
+        )
+        || (toegang(gezin) && ikBen(resource.data.get('email', ''))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['foto', 'telefoon', 'gewijzigd']));
     }
 
     // Gebruikers en rechten: alleen de beheerder. Een gebruiker mag alleen

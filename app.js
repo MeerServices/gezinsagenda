@@ -98,6 +98,8 @@ const state = {
   dagModus: saved.dagModus || "tijdlijn",
   modi: { week: "uitgebreid", maand: "uitgebreid", jaar: "uitgebreid", ...(saved.modi || {}) },
   tab: saved.tab || "alle",
+  tlVan: Number.isInteger(saved.tlVan) ? saved.tlVan : 7,   // tijdlijn: eerste uur
+  tlTot: Number.isInteger(saved.tlTot) ? saved.tlTot : 22,  // tijdlijn: laatste uur (24 = middernacht)
   cursor: new Date(),
   leden: [],
   afspraken: [],
@@ -107,7 +109,7 @@ const state = {
   feestdagen: null,
   me: ""
 };
-const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi })); } catch { } };
+const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi, tlVan: state.tlVan, tlTot: state.tlTot })); } catch { } };
 
 const lid = id => state.leden.find(m => m.id === id);
 const sortedLeden = () => [...state.leden].sort((a, b) => (a.volgorde ?? 99) - (b.volgorde ?? 99) || a.naam.localeCompare(b.naam));
@@ -298,7 +300,7 @@ function renderDay() {
   const allDay = list.filter(o => o.ev.type === "verjaardag" || o.ev.heleDag || o.multi);
   const timed = list.filter(o => !allDay.includes(o));
 
-  let h0 = 7, h1 = 22;
+  let h0 = state.tlVan, h1 = Math.max(state.tlVan + 1, state.tlTot);
   for (const o of timed) {
     h0 = Math.min(h0, Math.floor(toMin(o.ev.start) / 60));
     h1 = Math.max(h1, Math.ceil(toMin(o.ev.eind || o.ev.start) / 60));
@@ -725,6 +727,8 @@ $("#deleteEventBtn").onclick = async () => {
 
 // --- gezinslid
 let editingMember = null, memberColor = KLEUREN[0], memberFoto = "";
+/** Pasfoto en telefoonnummer: alleen de superbeheerder en de persoon zelf (een nieuw gezinslid maakt de beheerder aan). */
+const magProfiel = m => isSuper() || !m?.id || (!!m.email && store.normEmail(m.email) === state.me);
 function renderFotoPrev() {
   const naam = $("#mNaam").value.trim() || "?";
   const el = $("#mFotoPrev");
@@ -732,7 +736,7 @@ function renderFotoPrev() {
   el.style.backgroundImage = memberFoto ? `url('${memberFoto}')` : "";
   el.classList.toggle("photo", !!memberFoto);
   el.textContent = memberFoto ? "" : naam.charAt(0).toUpperCase();
-  $("#mFotoDel").classList.toggle("hidden", !memberFoto);
+  $("#mFotoDel").classList.toggle("hidden", !memberFoto || !magProfiel(editingMember));
 }
 /** Foto verkleinen tot een vierkante pasfoto van 192×192 (klein genoeg voor de database). */
 function resizePhoto(file) {
@@ -777,8 +781,16 @@ function openMember(m) {
   memberColor = m?.kleur || KLEUREN.find(k => !used.has(k)) || KLEUREN[0];
   renderColors(); renderFotoPrev();
   $("#deleteMemberBtn").classList.toggle("hidden", !m || !isAdmin());
-  $("#mGeboorte").disabled = $("#mEmail").disabled = $("#mTel").disabled = !isAdmin();
-  $("#mAdminNote").classList.toggle("hidden", isAdmin());
+  $("#mGeboorte").disabled = $("#mEmail").disabled = !isAdmin();
+  const prof = magProfiel(m);
+  $("#mTel").disabled = !prof;
+  $("#memberForm .photo-btns").classList.toggle("hidden", !prof);
+  renderFotoPrev();
+  const noten = [];
+  if (!isAdmin()) noten.push("Verjaardag en e-mailadres kan alleen de beheerder wijzigen.");
+  if (!prof) noten.push(`De pasfoto en het telefoonnummer kan alleen ${m?.naam || "deze persoon"} zelf of de superbeheerder wijzigen.`);
+  $("#mAdminNote").textContent = noten.join(" ");
+  $("#mAdminNote").classList.toggle("hidden", !noten.length);
   if ($("#settingsDlg").open) $("#settingsDlg").close();
   $("#memberDlg").showModal();
 }
@@ -836,9 +848,9 @@ function memberFromForm() {
     naam: $("#mNaam").value.trim(),
     geboortedatum: isAdmin() ? ($("#mGeboorte").value || "") : (editingMember?.geboortedatum || ""),
     email: isAdmin() ? store.normEmail($("#mEmail").value) : (editingMember?.email || ""),
-    telefoon: isAdmin() ? $("#mTel").value.trim() : (editingMember?.telefoon || ""),
+    telefoon: magProfiel(editingMember) ? $("#mTel").value.trim() : (editingMember?.telefoon || ""),
     kleur: memberColor,
-    foto: memberFoto || "",
+    foto: magProfiel(editingMember) ? (memberFoto || "") : (editingMember?.foto || ""),
     volgorde: editingMember?.volgorde ?? state.leden.length
   };
 }
@@ -2436,3 +2448,20 @@ $("#logCsv").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `logboek-gezinsagenda-${key(new Date())}.csv`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 };
+
+// ------------------------------------------------------------ tijdlijn: welke uren (per toestel)
+function renderTlUren() {
+  const opt = (n, max) => Array.from({ length: max + 1 }, (_, h) => h).map(h => `<option value="${h}" ${h === n ? "selected" : ""}>${pad(h)}:00</option>`).join("");
+  $("#tlVan").innerHTML = opt(state.tlVan, 23);
+  $("#tlTot").innerHTML = opt(state.tlTot, 24).replace(">24:00<", ">24:00 (middernacht)<");
+  $("#tl24").checked = state.tlVan === 0 && state.tlTot === 24;
+  $("#tlVan").disabled = $("#tlTot").disabled = $("#tl24").checked;
+}
+function zetTlUren(van, tot) {
+  state.tlVan = van; state.tlTot = Math.max(van + 1, tot);
+  rememberUi(); renderTlUren(); render(true);
+}
+$("#tlVan").onchange = () => zetTlUren(+$("#tlVan").value, Math.max(+$("#tlVan").value + 1, state.tlTot));
+$("#tlTot").onchange = () => zetTlUren(Math.min(state.tlVan, +$("#tlTot").value - 1), +$("#tlTot").value);
+$("#tl24").onchange = () => $("#tl24").checked ? zetTlUren(0, 24) : zetTlUren(7, 22);
+renderTlUren();

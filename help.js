@@ -19,7 +19,7 @@ export const CHAPTERS = [
   ["De overzichten", [
     "Onderaan kies je Dag, Week, Maand of Jaar, elk met een eigen icoontje, en daarnaast Taken en Winkel. Met de pijltjes bovenin, of door naar links of rechts te vegen, ga je naar de vorige of volgende periode. Tik op Vandaag of op de datum tussen de pijltjes om terug te gaan naar vandaag.",
     "Met de icoontjes links naast de pijltjes kies je hoe het overzicht eruitziet: het tijdlijn-icoon, het icoon met twee grote blokken voor Uitgebreid, en het icoon met dunne streepjes voor Compact. Bij Dag kies je Tijdlijn, Uitgebreid of Compact. Bij Week, Maand en Jaar kies je Uitgebreid of Compact.",
-    "Dag tijdlijn: de afspraken staan als blokken op de uren van de dag. Een rode lijn geeft het huidige tijdstip aan, en afspraken die tegelijk vallen staan naast elkaar. Je kunt een afspraak verslepen: houd hem even vast en schuif hem omhoog naar eerder of omlaag naar later.",
+    "Dag tijdlijn: de afspraken staan als blokken op de uren van de dag. Een rode lijn geeft het huidige tijdstip aan, en afspraken die tegelijk vallen staan naast elkaar. Je kunt een afspraak verslepen: houd hem even vast en schuif hem omhoog naar eerder of omlaag naar later. Standaard loopt de tijdlijn van 7 uur 's ochtends tot 10 uur 's avonds; afspraken daarbuiten komen er automatisch bij. Onder Instellingen, Tijdlijn kies je zelf de uren, of vink je Hele dag tonen aan voor alle 24 uur.",
     "Dag uitgebreid toont elke afspraak als kaart met personen, locatie, notitie en foto's. Dag compact toont één regel per afspraak. In alle drie zie je de locatie en kleine plaatjes van foto's en krabbels. Tik op de locatie om Google Maps te openen, of op een plaatje om het schermvullend te bekijken.",
     "Week compact toont elke afspraak op één regel. Maand compact toont alleen gekleurde bolletjes; Maand uitgebreid toont de titels en daaronder een lijst per dag. Jaar uitgebreid toont onder de kalenders alles per maand.",
     "In het maand- en weekoverzicht tik je op een dag om die dag te openen. In het jaaroverzicht tik je op een maand. Gekleurde dagen in het jaaroverzicht hebben iets op de planning: roze is een verjaardag, oranje een vakantie, en een roze onderstreping een feestdag."
@@ -66,8 +66,8 @@ export const CHAPTERS = [
   ]],
 
   ["Beheerder", [
-    "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag, het e-mailadres en het telefoonnummer van een gezinslid wijzigen, de naam van het gezin aanpassen, accounts aanmaken en verwijderen, rollen kiezen, wachtwoorden wijzigen en feestdagen aanpassen.",
-    "Andere gezinsleden kunnen wel de naam, kleur en pasfoto van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen, vakanties, taken en boodschappen toevoegen. Onder Instellingen, Account staat of je beheerder bent."
+    "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag en het e-mailadres van een gezinslid wijzigen, de naam van het gezin aanpassen, accounts aanmaken en verwijderen, rollen kiezen, wachtwoorden wijzigen en feestdagen aanpassen.",
+    "De pasfoto en het telefoonnummer van een gezinslid kan alleen die persoon zelf of de superbeheerder wijzigen, ook andere beheerders niet. Andere gezinsleden kunnen wel de naam en kleur van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen, vakanties, taken en boodschappen toevoegen. Onder Instellingen, Account staat of je beheerder bent."
   ]],
   ["Logboek", [
     "Alleen de superbeheerder, het beheeraccount meersamsung@gmail.com, heeft een logboek. Je vindt het onder Instellingen, Logboek, Logboek openen.",
