@@ -187,10 +187,21 @@
       <span class="tel-row"><input type="tel" id="mTel" autocomplete="off" placeholder="06 12345678" inputmode="tel"><a id="mBel" class="btn small hidden" aria-label="Bellen"><i data-ic="phone"></i></a></span>
     </label>
     <div id="mInvite" class="invite-box hidden">
+      <b class="acc-title">Account en rechten</b>
       <div class="invite-status"><span id="mInviteIcon"></span><span id="mInviteText"></span></div>
+      <label id="mPassWrap" class="hidden">Wachtwoord voor het nieuwe account (minstens 6 tekens)
+        <span class="tel-row"><input type="password" id="mPass" minlength="6" autocomplete="new-password"><button type="button" id="mGen" class="btn small">Bedenk er een</button></span>
+      </label>
+      <label id="mRolWrap" class="hidden">Rol
+        <select id="mRol">
+          <option value="lid">Gezinslid: mag alles toevoegen en wijzigen</option>
+          <option value="lezen">Alleen lezen: mag kijken, niets wijzigen</option>
+          <option value="beheerder">Beheerder: mag ook gezinsleden en accounts beheren</option>
+        </select>
+      </label>
       <div class="invite-actions">
         <button type="button" id="inviteBtn" class="btn primary small"><i data-ic="user"></i><span>Account aanmaken</span></button>
-        <button type="button" id="waInviteBtn" class="btn small wa"><i data-ic="whatsapp"></i>Uitnodigen via WhatsApp</button>
+        <button type="button" id="waInviteBtn" class="btn small wa"><i data-ic="whatsapp"></i><span>Via WhatsApp</span></button>
         <button type="button" id="revokeBtn" class="btn small hidden">Toegang intrekken</button>
       </div>
     </div>
@@ -214,17 +225,17 @@
     <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
   </div>
   <button id="helpBtn2" class="btn"><i data-ic="help"></i>Uitleg</button>
-  <h3><i data-ic="users"></i>Gezinsleden</h3>
+  <h3><i data-ic="users"></i>Gezinsleden &amp; toegang</h3>
   <label id="gezinsNaamWrap">Naam van het gezin (groepsnaam, staat achter "Gezinsagenda")
     <span class="tel-row"><input id="gezinsNaamIn" maxlength="40" placeholder="bijv. Van der Meer"><button type="button" id="gezinsNaamSave" class="btn small">Opslaan</button></span>
   </label>
+  <p class="muted small">Tik op een gezinslid om naam, foto, verjaardag, e-mail en telefoon te wijzigen, en (als beheerder) het account, het wachtwoord en de rol.</p>
   <ul id="memberList" class="list"></ul>
   <button id="addMemberBtn" class="btn"><i data-ic="plus"></i>Gezinslid toevoegen</button>
-  <h3 class="admin-sec"><i data-ic="key"></i>Gebruikers &amp; rechten</h3>
-  <p class="muted small">Maak hier zelf accounts aan en kies wat iemand mag. Er gaat geen e-mail uit: je geeft de inloggegevens zelf door, bijvoorbeeld via WhatsApp.</p>
-  <ul id="userList" class="list user-list"></ul>
+  <b class="sub-head admin-only">Accounts zonder gezinslid</b>
+  <ul id="userList" class="list user-list admin-only"></ul>
+  <details class="fold admin-only other-acc"><summary>Ander account toevoegen</summary>
   <form id="userForm" class="user-form">
-    <b>Nieuwe gebruiker</b>
     <label>E-mailadres<input type="email" id="uEmail" required autocomplete="off" placeholder="naam@voorbeeld.nl"></label>
     <label>Wachtwoord (minstens 6 tekens)<span class="tel-row"><input type="password" id="uPass" minlength="6" autocomplete="new-password"><button type="button" id="uGen" class="btn small">Bedenk er een</button></span></label>
     <div class="row">
@@ -238,6 +249,7 @@
     <small class="hint">Gezinslid: mag alles toevoegen en wijzigen. Alleen lezen: mag kijken, niets wijzigen. Beheerder: mag ook gebruikers, gezinsleden en feestdagen beheren.</small>
     <button type="submit" class="btn primary"><i data-ic="user"></i>Account aanmaken</button>
   </form>
+  </details>
   <h3><i data-ic="cake"></i>Verjaardagen</h3>
   <p class="muted small">Familie, vrienden en anderen die geen tabblad hebben.</p>
   <ul id="bdayList" class="list"></ul>

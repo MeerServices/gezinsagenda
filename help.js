@@ -50,14 +50,14 @@ export const CHAPTERS = [
     "Ook Dodenherdenking, Bevrijdingsdag, Moederdag (tweede zondag van mei) en Vaderdag (derde zondag van juni) worden elk jaar op de juiste dag gezet.",
     "Onder Instellingen, Feestdagen blader je met de pijltjes door de jaren om te zien op welke dag elke feestdag valt. De beheerder kan daar een feestdag verbergen, een eigen feestdag toevoegen voor elk jaar of één jaar, of een eigen feestdag verwijderen."
   ]],
-  ["Gebruikers en rechten", [
-    "De beheerder maakt de accounts zelf aan; er gaat geen e-mail uit. Ga naar Instellingen, Gebruikers en rechten. Vul het e-mailadres in, kies een wachtwoord of tik op Bedenk er een, kies bij welk gezinslid het account hoort en welke rol iemand krijgt. Tik op Account aanmaken.",
-    "Daarna kun je de inloggegevens direct via WhatsApp doorsturen; staat er een telefoonnummer bij het gezinslid, dan opent WhatsApp meteen met dat nummer. Iemand kan het wachtwoord daarna zelf wijzigen onder Instellingen.",
-    "Er zijn drie rollen. Gezinslid: mag alles toevoegen en wijzigen. Alleen lezen: mag alles bekijken, maar niets toevoegen of wijzigen. Beheerder: mag daarnaast gebruikers, rechten, gezinsleden en feestdagen beheren.",
-    "In de lijst wijzig je de rol van iemand met het keuzemenu, en met het prullenbakje trek je de toegang in. Bij een gezinslid kun je ook op Account aanmaken tikken; het formulier opent dan al ingevuld.",
-    "Heeft iemand al een Google-account, bijvoorbeeld een Gmail-adres, dan kun je dat adres gewoon toevoegen. Diegene logt dan in met de knop Inloggen met Google.",
-    "Wachtwoord vergeten? De beheerder kan een wachtwoord niet inzien of wijzigen. Diegene kan inloggen met Google, of op het inlogscherm een inloglink of herstelmail aanvragen."
+  ["Gezinsleden en toegang", [
+    "Alles over gezinsleden en hun toegang staat op één plek: Instellingen, Gezinsleden en toegang. Tik op een gezinslid om naam, pasfoto, verjaardag, e-mailadres, telefoonnummer en kleur te wijzigen. In de lijst zie je meteen of iemand een account heeft en met welke rol.",
+    "Als beheerder zie je bij een gezinslid met een e-mailadres het blok Account en rechten. Heeft iemand nog geen account, kies dan een wachtwoord of tik op Bedenk er een, kies de rol en tik op Account aanmaken. Er gaat geen e-mail uit: daarna kun je de inloggegevens direct via WhatsApp doorsturen.",
+    "Er zijn drie rollen. Gezinslid: mag alles toevoegen en wijzigen. Alleen lezen: mag alles bekijken, maar niets toevoegen of wijzigen. Beheerder: mag daarnaast gezinsleden, accounts en feestdagen beheren. Een rol wijzig je in hetzelfde blok; met Toegang intrekken blokkeer je iemand weer.",
+    "Accounts die niet bij een gezinslid horen, staan onderaan het blok. Met Ander account toevoegen maak je zo'n los account aan.",
+    "Heeft iemand al een Google-account, bijvoorbeeld een Gmail-adres, dan logt diegene in met Inloggen met Google. Een wachtwoord kan de beheerder niet inzien of wijzigen; wie het vergeet, logt in met Google of vraagt op het inlogscherm een inloglink of herstelmail aan."
   ]],
+
   ["Beheerder", [
     "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag, het e-mailadres en het telefoonnummer van een gezinslid wijzigen, uitnodigen en toegang intrekken, en feestdagen aanpassen.",
     "Andere gezinsleden kunnen wel de naam, kleur en pasfoto van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen en vakanties toevoegen. Onder Instellingen, Account staat of je beheerder bent."

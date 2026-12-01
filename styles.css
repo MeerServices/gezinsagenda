@@ -688,3 +688,16 @@ body.alleen-lezen #addBtn, body.alleen-lezen .quick-add, body.alleen-lezen #fabM
 .dict-btn .ic { width: 19px; height: 19px; }
 .dict-btn.on { background: #e5484d; color: #fff; animation: pulse 1.2s infinite; }
 .luistert { border-color: #e5484d !important; }
+
+/* ---------- Gezinsleden & toegang samen ---------- */
+body.not-admin .admin-only { display: none !important; }
+.sub-head { font-size: .9rem; margin-top: 6px; }
+.user-list.leeg { display: none; }
+body:has(#userList.leeg) .sub-head { display: none; }
+.other-acc > summary { font-size: .92rem; padding: 10px 12px; }
+.other-acc[open] { padding: 0 10px 10px; }
+.other-acc .user-form { border: 0; padding: 10px 0 0; }
+.acc-title { font-size: .9rem; }
+.invite-box label { display: grid; gap: 4px; }
+.invite-box select { font-size: .85rem; }
+.rolbadge { font-weight: 700; color: var(--accent); }
