@@ -75,7 +75,7 @@ async function fbInit() {
       localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() })
     });
   } catch { db = fs.getFirestore(app); }
-  fb = { auth, db, fs, au };
+  fb = { auth, db, fs, au, initializeApp };
 }
 
 const col = name => fb.fs.collection(fb.db, "gezinnen", GEZIN_ID, name);
@@ -203,6 +203,38 @@ export async function invite(email, info, { mail = true } = {}) {
     ...info, email, uitgenodigd: fb.fs.serverTimestamp(), door: fb.auth.currentUser?.email || ""
   }, { merge: true });
   if (mail) await fb.au.sendSignInLinkToEmail(fb.auth, email, { url: APP_URL(), handleCodeInApp: true });
+}
+/**
+ * Beheerder maakt zelf een account aan (e-mail + wachtwoord) en geeft toegang met een rol.
+ * Gebeurt via een tweede, losse Firebase-app, zodat de beheerder zelf ingelogd blijft.
+ * Bestaat het account al (bijv. een Google-account), dan wordt alleen de toegang gezet.
+ */
+export async function createAccount(email, password, info) {
+  email = normEmail(email);
+  let nieuw = true;
+  if (!isDemo) {
+    const app2 = fb.initializeApp(firebaseConfig, "maker-" + Date.now());
+    const auth2 = fb.au.getAuth(app2);
+    try {
+      await fb.au.createUserWithEmailAndPassword(auth2, email, password);
+      await fb.au.signOut(auth2);
+    } catch (e) {
+      if (e.code === "auth/email-already-in-use") nieuw = false;
+      else throw e;
+    }
+  }
+  await setAccess(email, { ...info, account: true });
+  return nieuw;
+}
+/** Toegang/rol voor een e-mailadres zetten of wijzigen. */
+export async function setAccess(email, obj) {
+  email = normEmail(email);
+  if (isDemo) {
+    const cur = data.toegang.find(t => t.id === email) || { id: email, email };
+    data = { ...data, toegang: [...data.toegang.filter(t => t.id !== email), { ...cur, ...obj }] };
+    demoSave(); emit(); return;
+  }
+  await fb.fs.setDoc(fb.fs.doc(col("toegang"), email), { email, ...obj, gewijzigd: fb.fs.serverTimestamp(), door: fb.auth.currentUser?.email || "" }, { merge: true });
 }
 /** Trekt toegang voor dit e-mailadres in. */
 export async function revoke(email) {

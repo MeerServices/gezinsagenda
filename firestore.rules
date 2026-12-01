@@ -1,37 +1,56 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function mijnEmail() {
+      return request.auth.token.email;
+    }
     // Accounts die altijd toegang hebben.
     function vasteToegang() {
-      return request.auth.token.email in [
+      return mijnEmail() in [
         'info@martinvandermeer.nl',
         'martin@meerservices.nl',
         'meersamsung@gmail.com'
       ];
     }
-    // Beheerder: mag gezinsleden toevoegen/verwijderen, hun verjaardag en e-mail
-    // wijzigen, uitnodigen/toegang intrekken en feestdagen aanpassen.
-    function admin() {
-      return request.auth != null && request.auth.token.email in ['meersamsung@gmail.com'];
+    // Toegangsdocument van de ingelogde gebruiker (/toegang/<e-mail>).
+    function heeftDoc(gezin) {
+      return exists(/databases/$(database)/documents/gezinnen/$(gezin)/toegang/$(mijnEmail()));
     }
-    // Gezinsleden die via de app zijn uitgenodigd (document in /toegang/<e-mail>).
+    function mijnDoc(gezin) {
+      return get(/databases/$(database)/documents/gezinnen/$(gezin)/toegang/$(mijnEmail())).data;
+    }
+    function rol(gezin) {
+      return heeftDoc(gezin) ? mijnDoc(gezin).get('rol', 'lid') : 'lid';
+    }
+    // Toegang via de app: een account dat de beheerder zelf heeft aangemaakt,
+    // of een uitnodiging die met een (geverifieerde) inloglink of Google is geopend.
     function uitgenodigd(gezin) {
-      return request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/gezinnen/$(gezin)/toegang/$(request.auth.token.email));
+      return heeftDoc(gezin)
+        && (request.auth.token.email_verified == true || mijnDoc(gezin).get('account', false) == true);
     }
     function toegang(gezin) {
       return request.auth != null && (vasteToegang() || uitgenodigd(gezin));
     }
+    // Beheerder: vaste beheerder, of iemand die van de beheerder de rol 'beheerder' kreeg.
+    function admin(gezin) {
+      return toegang(gezin) && (mijnEmail() in ['meersamsung@gmail.com'] || rol(gezin) == 'beheerder');
+    }
+    // Mag wijzigen: iedereen met toegang behalve de rol 'lezen'.
+    function schrijven(gezin) {
+      return toegang(gezin) && rol(gezin) != 'lezen';
+    }
     function ikBen(email) {
-      return email == request.auth.token.email;
+      return email == mijnEmail();
     }
     function onveranderd(veld) {
       return request.resource.data.get(veld, '') == resource.data.get(veld, '');
     }
 
-    // Overige gegevens.
+    // Overige gegevens (taken, boodschappen, ...).
     match /gezinnen/{gezin}/{col}/{id} {
-      allow read, write: if toegang(gezin)
+      allow read: if toegang(gezin)
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen']);
+      allow write: if schrijven(gezin)
         && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen']);
     }
 
@@ -39,31 +58,32 @@ service cloud.firestore {
     // naam, kleur en foto aanpassen, maar niet de verjaardag, het e-mailadres of het telefoonnummer.
     match /gezinnen/{gezin}/leden/{id} {
       allow read: if toegang(gezin);
-      allow create, delete: if toegang(gezin) && admin();
-      allow update: if toegang(gezin)
-        && (admin() || (onveranderd('geboortedatum') && onveranderd('email') && onveranderd('telefoon')));
+      allow create, delete: if admin(gezin);
+      allow update: if admin(gezin)
+        || (schrijven(gezin) && onveranderd('geboortedatum') && onveranderd('email') && onveranderd('telefoon'));
     }
 
-    // Uitnodigingen/toegang: alleen de beheerder. Een uitgenodigde mag alleen
+    // Gebruikers en rechten: alleen de beheerder. Een gebruiker mag alleen
     // zijn eigen 'actief'-tijdstip bijwerken.
     match /gezinnen/{gezin}/toegang/{email} {
       allow read: if toegang(gezin);
-      allow create, delete: if toegang(gezin) && admin();
-      allow update: if toegang(gezin) && (admin()
-        || (ikBen(email) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['actief'])));
+      allow create, delete: if admin(gezin);
+      allow update: if admin(gezin)
+        || (toegang(gezin) && ikBen(email) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['actief']));
     }
 
-    // Instellingen (o.a. feestdagen): iedereen lezen, alleen de beheerder wijzigen.
+    // Instellingen (feestdagen, gezinsnaam): iedereen lezen, alleen de beheerder wijzigen.
     match /gezinnen/{gezin}/instellingen/{id} {
       allow read: if toegang(gezin);
-      allow write: if toegang(gezin) && admin();
+      allow write: if admin(gezin);
     }
 
     // Afspraken: iedereen ziet het tijdvak. Een afgeschermde afspraak
     // ("betrokkenen" of "bezet") kan alleen door de maker worden gewijzigd of verwijderd.
     match /gezinnen/{gezin}/afspraken/{id} {
-      allow read, create: if toegang(gezin);
-      allow update, delete: if toegang(gezin)
+      allow read: if toegang(gezin);
+      allow create: if schrijven(gezin);
+      allow update, delete: if schrijven(gezin)
         && (!(resource.data.get('zichtbaarheid', 'alles') in ['bezet', 'betrokkenen'])
             || ikBen(resource.data.get('eigenaar', '')));
     }
@@ -72,10 +92,10 @@ service cloud.firestore {
     // de 'lezers' (betrokkenen); wijzigen en verwijderen alleen door de maker.
     match /gezinnen/{gezin}/prive/{id} {
       allow read: if toegang(gezin)
-        && (ikBen(resource.data.eigenaar) || request.auth.token.email in resource.data.get('lezers', []));
+        && (ikBen(resource.data.eigenaar) || mijnEmail() in resource.data.get('lezers', []));
       allow delete: if toegang(gezin) && ikBen(resource.data.eigenaar);
-      allow update: if toegang(gezin) && ikBen(resource.data.eigenaar) && ikBen(request.resource.data.eigenaar);
-      allow create: if toegang(gezin) && ikBen(request.resource.data.eigenaar);
+      allow update: if schrijven(gezin) && ikBen(resource.data.eigenaar) && ikBen(request.resource.data.eigenaar);
+      allow create: if schrijven(gezin) && ikBen(request.resource.data.eigenaar);
     }
   }
 }

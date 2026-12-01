@@ -50,11 +50,13 @@ export const CHAPTERS = [
     "Ook Dodenherdenking, Bevrijdingsdag, Moederdag (tweede zondag van mei) en Vaderdag (derde zondag van juni) worden elk jaar op de juiste dag gezet.",
     "Onder Instellingen, Feestdagen blader je met de pijltjes door de jaren om te zien op welke dag elke feestdag valt. De beheerder kan daar een feestdag verbergen, een eigen feestdag toevoegen voor elk jaar of één jaar, of een eigen feestdag verwijderen."
   ]],
-  ["Uitnodigen", [
-    "Open een gezinslid en vul het e-mailadres in. Tik op Uitnodigen: diegene krijgt een e-mail met een inloglink en heeft daarna toegang tot de gezinsagenda.",
-    "Je kunt ook uitnodigen via WhatsApp. Vul bij het gezinslid het e-mailadres en het telefoonnummer in en tik op Uitnodigen via WhatsApp. WhatsApp opent met een chat naar dat nummer en een kant-en-klaar bericht; tik daar op verzenden. Diegene opent de link en logt in met Google, of laat zich een inloglink sturen. Zonder telefoonnummer kies je in WhatsApp zelf naar wie je het stuurt.",
-    "Komt de uitnodigingsmail niet aan? Kijk dan eerst in de spam, of stuur de uitnodiging via WhatsApp.",
-    "Je ziet bij het gezinslid of de uitnodiging is verstuurd en of iemand al heeft ingelogd. Met Toegang intrekken blokkeer je iemand weer."
+  ["Gebruikers en rechten", [
+    "De beheerder maakt de accounts zelf aan; er gaat geen e-mail uit. Ga naar Instellingen, Gebruikers en rechten. Vul het e-mailadres in, kies een wachtwoord of tik op Bedenk er een, kies bij welk gezinslid het account hoort en welke rol iemand krijgt. Tik op Account aanmaken.",
+    "Daarna kun je de inloggegevens direct via WhatsApp doorsturen; staat er een telefoonnummer bij het gezinslid, dan opent WhatsApp meteen met dat nummer. Iemand kan het wachtwoord daarna zelf wijzigen onder Instellingen.",
+    "Er zijn drie rollen. Gezinslid: mag alles toevoegen en wijzigen. Alleen lezen: mag alles bekijken, maar niets toevoegen of wijzigen. Beheerder: mag daarnaast gebruikers, rechten, gezinsleden en feestdagen beheren.",
+    "In de lijst wijzig je de rol van iemand met het keuzemenu, en met het prullenbakje trek je de toegang in. Bij een gezinslid kun je ook op Account aanmaken tikken; het formulier opent dan al ingevuld.",
+    "Heeft iemand al een Google-account, bijvoorbeeld een Gmail-adres, dan kun je dat adres gewoon toevoegen. Diegene logt dan in met de knop Inloggen met Google.",
+    "Wachtwoord vergeten? De beheerder kan een wachtwoord niet inzien of wijzigen. Diegene kan inloggen met Google, of op het inlogscherm een inloglink of herstelmail aanvragen."
   ]],
   ["Beheerder", [
     "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag, het e-mailadres en het telefoonnummer van een gezinslid wijzigen, uitnodigen en toegang intrekken, en feestdagen aanpassen.",

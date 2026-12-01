@@ -85,7 +85,9 @@ function ask(msg, { ok = "Verwijderen", danger = true, cancel = "Annuleren" } = 
 /** Melding met één OK-knop. */
 const notify = msg => ask(msg, { ok: "OK", danger: false, cancel: null });
 /** Beheerder mag gezinsleden, hun verjaardag/e-mail, uitnodigingen en feestdagen beheren. */
-const isAdmin = () => store.isDemo || (BEHEERDERS || []).map(store.normEmail).includes(state.me);
+const isAdmin = () => store.isDemo || (BEHEERDERS || []).map(store.normEmail).includes(state.me)
+  || state.toegang.some(t => t.id === state.me && t.rol === "beheerder");
+const alleenLezen = () => !store.isDemo && state.toegang.some(t => t.id === state.me && t.rol === "lezen");
 const ADMIN_MSG = "Alleen de beheerder kan dit wijzigen.";
 // ------------------------------------------------------------ status
 const saved = (() => { try { return JSON.parse(localStorage.getItem("ga-ui")) || {}; } catch { return {}; } })();
@@ -226,6 +228,7 @@ function render(keep = false) {
   const y = $("#view").scrollTop;
   const lijst = state.view === "taken" || state.view === "boodschappen";
   document.body.classList.toggle("lijst-view", lijst);
+  document.body.classList.toggle("alleen-lezen", alleenLezen());
   $("#modeBar").innerHTML = state.view === "dag" ? dagSeg() : ["week", "maand", "jaar"].includes(state.view) ? modusSeg(state.view) : "";
   ({ dag: renderDay, week: renderWeek, maand: renderMonth, jaar: renderYear, taken: renderTaken, boodschappen: renderBoodschappen })[state.view]();
   if (keep) $("#view").scrollTop = y;
@@ -759,8 +762,10 @@ function inviteStatus(email) {
   if (!email) return { s: "geen", text: "" };
   if (email === state.me) return { s: "actief", text: "Dit ben jij – je hebt toegang" };
   const t = toegangOf(email);
-  if (!t) return { s: "niet", text: "Nog niet uitgenodigd" };
-  if (t.actief) return { s: "actief", text: `Heeft toegang · laatst actief ${fmt(tsDate(t.actief), { day: "numeric", month: "short" })}` };
+  if (!t) return { s: "niet", text: "Heeft nog geen account" };
+  const rolTxt = { beheerder: "Beheerder", lezen: "Alleen lezen" }[t.rol] || "Gezinslid";
+  if (t.actief) return { s: "actief", text: `${rolTxt} · laatst actief ${fmt(tsDate(t.actief), { day: "numeric", month: "short" })}` };
+  if (t.account) return { s: "uitgenodigd", text: `${rolTxt} · account aangemaakt, nog niet ingelogd` };
   const d = tsDate(t.uitgenodigd);
   return { s: "uitgenodigd", text: `Uitgenodigd${d ? " op " + fmt(d, { day: "numeric", month: "short" }) : ""} · wacht op aanmelding` };
 }
@@ -773,9 +778,8 @@ function renderInvite() {
   box.dataset.s = st.s;
   $("#mInviteIcon").innerHTML = ic(st.s === "actief" ? "check" : st.s === "uitgenodigd" ? "send" : "mail");
   $("#mInviteText").textContent = st.text;
-  $("#inviteBtn").classList.toggle("hidden", email === state.me || !isAdmin());
+  $("#inviteBtn").classList.toggle("hidden", email === state.me || !isAdmin() || !!toegangOf(email));
   $("#waInviteBtn").classList.toggle("hidden", !isAdmin() || email === state.me);
-  $("#inviteBtn").querySelector("span").textContent = st.s === "niet" ? "Uitnodigen per e-mail" : "E-mail opnieuw sturen";
   $("#revokeBtn").classList.toggle("hidden", !toegangOf(email) || !isAdmin());
 }
 $("#mEmail").addEventListener("input", renderInvite);
@@ -808,20 +812,13 @@ $("#memberForm").onsubmit = async e => {
   try { await saveMemberForm(); $("#memberDlg").close(); }
   catch (err) { notify("Opslaan mislukt: " + err.message); }
 };
+// "Account aanmaken" bij een gezinslid: opent Gebruikers & rechten, ingevuld
 $("#inviteBtn").onclick = async () => {
-  const btn = $("#inviteBtn");
   try {
     const m = await saveMemberForm();
-    if (!m.email) return;
-    if (!await ask(`Uitnodiging sturen naar ${m.email}?\n\n${m.naam} krijgt een e-mail met een link om in de gezinsagenda in te loggen en krijgt toegang tot alle afspraken.`, { ok: "Versturen", danger: false })) return;
-    btn.disabled = true;
-    await store.invite(m.email, { lidId: m.id, naam: m.naam });
-    $("#mInviteText").textContent = store.isDemo ? "Demomodus: er is geen e-mail verstuurd" : `Uitnodiging verstuurd naar ${m.email}`;
-    $("#memberDlgTitle").textContent = m.naam;
-    $("#deleteMemberBtn").classList.remove("hidden");
-  } catch (err) {
-    notify("Uitnodigen mislukt: " + (err.code === "auth/quota-exceeded" ? "dagelijks maximum aantal e-mails bereikt, probeer morgen opnieuw." : err.code || err.message));
-  } finally { btn.disabled = false; }
+    $("#memberDlg").close();
+    openUserForm(m);
+  } catch (err) { notify(err.message); }
 };
 // --- telefoon & WhatsApp
 /** Nederlands nummer naar internationaal formaat voor wa.me / tel: (06… → 316…). */
@@ -886,6 +883,8 @@ $("#gezinsNaamSave").onclick = async () => {
   catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); }
 };
 function renderSettings() {
+  renderUsers();
+  document.body.classList.toggle("not-admin", !isAdmin());
   $("#gezinsNaamIn").value = state.algemeen?.gezinsnaam || "";
   $("#gezinsNaamIn").disabled = !isAdmin();
   $("#gezinsNaamSave").classList.toggle("hidden", !isAdmin());
@@ -1418,6 +1417,77 @@ $("#scanManual").onsubmit = e => {
   const code = $("#scanCode").value.replace(/\D/g, "");
   if (code.length < 8) return notify("Een barcode heeft 8 tot 14 cijfers.");
   scanner?.stop(); handleBarcode(code);
+};
+
+// ------------------------------------------------------------ gebruikers & rechten (beheerder)
+const ROLLEN = { lid: "Gezinslid", lezen: "Alleen lezen", beheerder: "Beheerder" };
+const VASTE_ACCOUNTS = ["info@martinvandermeer.nl", "martin@meerservices.nl", ...(BEHEERDERS || [])].map(store.normEmail);
+const mijnRol = () => (BEHEERDERS || []).map(store.normEmail).includes(state.me) ? "beheerder" : (toegangOf(state.me)?.rol || "lid");
+function genPassword() {
+  const w = ["zon", "maan", "boot", "fiets", "appel", "kat", "hond", "bos", "zee", "berg", "tulp", "molen", "kaas", "wolk"];
+  const r = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  return w[r(w.length)] + "-" + w[r(w.length)] + "-" + (10 + r(90));
+}
+function renderUsers() {
+  const docs = new Map(state.toegang.map(t => [t.id, t]));
+  const emails = [...new Set([...VASTE_ACCOUNTS, ...docs.keys()])];
+  const opts = (sel, dis) => `<select data-rol="${esc(sel.email)}" ${dis ? "disabled" : ""}>${Object.entries(ROLLEN).map(([k, v]) => `<option value="${k}" ${sel.rol === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+  $("#userList").innerHTML = emails.map(e => {
+    const t = docs.get(e) || {};
+    const vast = VASTE_ACCOUNTS.includes(e), hoofd = (BEHEERDERS || []).map(store.normEmail).includes(e);
+    const m = state.leden.find(x => x.id === t.lidId) || state.leden.find(x => x.email && store.normEmail(x.email) === e);
+    const rol = hoofd ? "beheerder" : (t.rol || "lid");
+    return `<li class="user-row"><span class="u-av">${m ? avHtml(m) : `<span class="av" style="background:var(--muted)">${ic("user")}</span>`}</span>
+      <span class="li-main"><b>${esc(m?.naam || e.split("@")[0])}</b><small class="muted">${esc(e)}${hoofd ? " · hoofdbeheerder" : vast ? " · vaste toegang" : ""}${t.actief ? " · actief " + fmt(tsDate(t.actief), { day: "numeric", month: "short" }) : t.account ? " · nog niet ingelogd" : ""}</small></span>
+      ${opts({ email: e, rol }, hoofd || e === state.me)}
+      ${!vast ? `<button type="button" class="icon-btn" data-urevoke="${esc(e)}" aria-label="Toegang intrekken">${ic("trash")}</button>` : ""}
+    </li>`;
+  }).join("");
+  $("#uLid").innerHTML = `<option value="">— geen —</option>` + sortedLeden().map(m => `<option value="${esc(m.id)}">${esc(m.naam)}</option>`).join("");
+}
+$("#userList").addEventListener("change", async e => {
+  const sel = e.target.closest("[data-rol]"); if (!sel || !isAdmin()) return;
+  try { await store.setAccess(sel.dataset.rol, { rol: sel.value }); }
+  catch (err) { notify("Rol wijzigen mislukt: " + (err.code || err.message)); renderUsers(); }
+});
+$("#userList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-urevoke]"); if (!b || !isAdmin()) return;
+  const email = b.dataset.urevoke;
+  if (!await ask(`Toegang voor ${email} intrekken?\nDeze persoon kan de gezinsagenda daarna niet meer openen.`, { ok: "Intrekken" })) return;
+  try { await store.revoke(email); } catch (err) { notify("Intrekken mislukt: " + (err.code || err.message)); }
+});
+$("#uGen").onclick = () => { const p = $("#uPass"); p.value = genPassword(); p.type = "text"; };
+function openUserForm(m) {
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  renderSettings();
+  $("#settingsDlg").showModal();
+  const det = $("#userForm").closest("details"); if (det) det.open = true;
+  $("#uEmail").value = m?.email || ""; $("#uLid").value = m?.id || "";
+  if (!$("#uPass").value) { $("#uPass").value = genPassword(); $("#uPass").type = "text"; }
+  setTimeout(() => $("#userForm").scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+}
+$("#userForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!isAdmin()) return notify(ADMIN_MSG);
+  const email = store.normEmail($("#uEmail").value), pw = $("#uPass").value, rol = $("#uRol").value;
+  if (!validEmail(email)) return notify("Vul een geldig e-mailadres in.");
+  if (pw.length < 6) return notify("Het wachtwoord moet minstens 6 tekens hebben.");
+  const m = lid($("#uLid").value);
+  const btn = e.submitter || $("#userForm button[type=submit]"); btn.disabled = true;
+  try {
+    const nieuw = await store.createAccount(email, pw, { rol, lidId: m?.id || "", naam: m?.naam || "" });
+    if (m && !m.email) await store.saveMember({ ...m, email });
+    const url = location.origin + location.pathname;
+    const text = `Hoi${m ? " " + m.naam : ""}! Je hebt een account voor onze Gezinsagenda.\n\nOpen ${url}\nE-mail: ${email}\n${nieuw ? "Wachtwoord: " + pw + "\n\nJe kunt je wachtwoord daarna zelf wijzigen onder Instellingen." : "Log in met je bestaande wachtwoord of met Google."}`;
+    $("#uEmail").value = ""; $("#uPass").value = ""; $("#uPass").type = "password"; $("#uLid").value = ""; $("#uRol").value = "lid";
+    const deel = await ask(`${nieuw ? "Account aangemaakt" : "Dit account bestond al; de toegang is ingesteld"} voor ${email} (${ROLLEN[rol]}).\n\nStuur de inloggegevens nu door?`, { ok: "Via WhatsApp sturen", danger: false, cancel: "Klaar" });
+    if (deel) {
+      const nr = intlPhone(m?.telefoon);
+      window.open((nr ? `https://wa.me/${nr}` : "https://wa.me/") + "?text=" + encodeURIComponent(text), "_blank");
+    }
+  } catch (err) {
+    notify("Account aanmaken mislukt: " + ({ "auth/invalid-email": "ongeldig e-mailadres.", "auth/weak-password": "het wachtwoord is te zwak.", "auth/operation-not-allowed": "inloggen met e-mail en wachtwoord staat uit in Firebase." }[err.code] || err.code || err.message));
+  } finally { btn.disabled = false; }
 };
 // ------------------------------------------------------------ uitklapbare instellingen
 /** Maakt van elke <h3> in de instellingen een uitklapbaar blok (stand wordt onthouden). */

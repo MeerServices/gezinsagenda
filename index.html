@@ -189,7 +189,7 @@
     <div id="mInvite" class="invite-box hidden">
       <div class="invite-status"><span id="mInviteIcon"></span><span id="mInviteText"></span></div>
       <div class="invite-actions">
-        <button type="button" id="inviteBtn" class="btn primary small"><i data-ic="send"></i><span>Uitnodigen per e-mail</span></button>
+        <button type="button" id="inviteBtn" class="btn primary small"><i data-ic="user"></i><span>Account aanmaken</span></button>
         <button type="button" id="waInviteBtn" class="btn small wa"><i data-ic="whatsapp"></i>Uitnodigen via WhatsApp</button>
         <button type="button" id="revokeBtn" class="btn small hidden">Toegang intrekken</button>
       </div>
@@ -220,6 +220,24 @@
   </label>
   <ul id="memberList" class="list"></ul>
   <button id="addMemberBtn" class="btn"><i data-ic="plus"></i>Gezinslid toevoegen</button>
+  <h3 class="admin-sec"><i data-ic="key"></i>Gebruikers &amp; rechten</h3>
+  <p class="muted small">Maak hier zelf accounts aan en kies wat iemand mag. Er gaat geen e-mail uit: je geeft de inloggegevens zelf door, bijvoorbeeld via WhatsApp.</p>
+  <ul id="userList" class="list user-list"></ul>
+  <form id="userForm" class="user-form">
+    <b>Nieuwe gebruiker</b>
+    <label>E-mailadres<input type="email" id="uEmail" required autocomplete="off" placeholder="naam@voorbeeld.nl"></label>
+    <label>Wachtwoord (minstens 6 tekens)<span class="tel-row"><input type="password" id="uPass" minlength="6" autocomplete="new-password"><button type="button" id="uGen" class="btn small">Bedenk er een</button></span></label>
+    <div class="row">
+      <label>Gezinslid<select id="uLid"></select></label>
+      <label>Rol<select id="uRol">
+        <option value="lid">Gezinslid</option>
+        <option value="lezen">Alleen lezen</option>
+        <option value="beheerder">Beheerder</option>
+      </select></label>
+    </div>
+    <small class="hint">Gezinslid: mag alles toevoegen en wijzigen. Alleen lezen: mag kijken, niets wijzigen. Beheerder: mag ook gebruikers, gezinsleden en feestdagen beheren.</small>
+    <button type="submit" class="btn primary"><i data-ic="user"></i>Account aanmaken</button>
+  </form>
   <h3><i data-ic="cake"></i>Verjaardagen</h3>
   <p class="muted small">Familie, vrienden en anderen die geen tabblad hebben.</p>
   <ul id="bdayList" class="list"></ul>
