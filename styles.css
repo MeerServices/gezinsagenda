@@ -348,3 +348,8 @@ body:not(.type-verjaardag) .only-verjaardag { display: none !important; }
 .fd-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
 .fd-form #fdNaam { grid-column: 1 / -1; }
 .fd-form .btn { grid-column: 1 / -1; }
+
+/* ---------- Google-login ---------- */
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .8rem; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border-color: #dadce0; }

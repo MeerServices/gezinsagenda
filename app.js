@@ -690,8 +690,18 @@ function setLinkMode(on) {
   $("#loginIntro").classList.toggle("hidden", !on);
   $("#passWrap").classList.toggle("hidden", on);
   $("#loginAlt").classList.toggle("hidden", on);
+  $("#googleBtn").classList.toggle("hidden", on); $("#orLine").classList.toggle("hidden", on);
   $("#loginSubmit").textContent = on ? "Uitnodiging accepteren" : "Inloggen";
 }
+$("#googleBtn").onclick = async () => {
+  $("#loginMsg").textContent = ""; $("#loginMsg").classList.remove("ok");
+  try { await store.loginGoogle(); }
+  catch (err) {
+    if (/popup-closed-by-user|cancelled-popup/.test(err.code || "")) return;
+    $("#loginMsg").textContent = err.code === "auth/operation-not-allowed" ? "Inloggen met Google staat nog niet aan in Firebase."
+      : err.code === "auth/unauthorized-domain" ? "Dit adres is nog niet toegestaan in Firebase." : "Inloggen met Google mislukt: " + (err.code || err.message);
+  }
+};
 $("#linkBtn").onclick = async () => {
   const email = $("#loginEmail").value.trim();
   if (!validEmail(email)) { $("#loginMsg").textContent = "Vul eerst je e-mailadres in."; return; }

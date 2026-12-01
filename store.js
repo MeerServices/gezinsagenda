@@ -118,6 +118,16 @@ export async function start(onAuth, onStatus) {
 export async function login(email, pass) {
   return fb.au.signInWithEmailAndPassword(fb.auth, normEmail(email), pass);
 }
+/** Inloggen met een Google-account (pop-up; als die geblokkeerd wordt: doorsturen). */
+export async function loginGoogle() {
+  const p = new fb.au.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: "select_account" });
+  try { return await fb.au.signInWithPopup(fb.auth, p); }
+  catch (e) {
+    if (/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code || "")) return fb.au.signInWithRedirect(fb.auth, p);
+    throw e;
+  }
+}
 export async function resetPassword(email) {
   return fb.au.sendPasswordResetEmail(fb.auth, normEmail(email));
 }
