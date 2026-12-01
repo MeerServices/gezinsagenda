@@ -379,6 +379,7 @@
       <h2 id="taskDlgTitle">Taak</h2>
       <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
     </div>
+    <p id="tEigenaar" class="muted small hidden"></p>
     <label>Wat moet er gebeuren?<input id="tTitel" required maxlength="120"></label>
     <div class="row">
       <label>Klaar op (optioneel)<input type="date" id="tDatum"></label>
@@ -395,7 +396,7 @@
     <fieldset>
       <legend>Voor wie?</legend>
       <div id="tLeden" class="chips"></div>
-      <small class="hint">Niemand gekozen = iedereen</small>
+      <small class="hint" id="tLedenHint"></small>
     </fieldset>
     <label>Notitie<textarea id="tNotitie" rows="2" maxlength="500"></textarea></label>
     <div class="att-row">

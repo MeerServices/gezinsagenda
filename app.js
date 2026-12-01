@@ -1320,6 +1320,8 @@ function nextDate(datum, herh) {
   } while (d < t0);
   return key(d);
 }
+/** Taak van mij (of een oude taak zonder eigenaar): dan mag ik hem wijzigen, koppelen en verwijderen. */
+const eigenTaak = t => !t.eigenaar || store.normEmail(t.eigenaar) === state.me;
 const voorMij = x => state.tab === "alle" || !x.leden?.length || x.leden.includes(state.tab);
 function taskHtml(t) {
   const today = key(new Date());
@@ -1328,7 +1330,7 @@ function taskHtml(t) {
   return `<div class="task ${t.klaar ? "done" : ""} ${laat ? "late" : ""}" data-task="${esc(t.id)}">
     <button type="button" class="check" data-done="${esc(t.id)}" aria-label="${t.klaar ? "Niet afgerond" : "Afvinken"}">${t.klaar ? ic("check") : ""}</button>
     <span class="body"><b>${esc(t.titel)}</b>
-      <span class="who">${(t.leden || []).map(lid).filter(Boolean).map(m => `<span class="pchip" style="--c:${m.kleur}">${avHtml(m, "xs")}${esc(m.naam)}</span>`).join("")}
+      <span class="who">${!eigenTaak(t) ? `<span class="owner">${ic("user", "mini-ic")} van ${esc(wieNaam(t.eigenaar))}</span>` : ""}${!t.leden?.length && !t.iedereen && t.eigenaar ? `<span class="owner">${ic("lock", "mini-ic")} alleen jij</span>` : ""}${t.iedereen && !t.leden?.length ? `<span class="owner">${ic("users", "mini-ic")} hele gezin</span>` : ""}${(t.leden || []).map(lid).filter(Boolean).map(m => `<span class="pchip" style="--c:${m.kleur}">${avHtml(m, "xs")}${esc(m.naam)}</span>`).join("")}
       ${wanneer ? `<span class="when ${laat ? "soon" : ""}">${ic("clock", "mini-ic")} ${wanneer}</span>` : ""}
       ${t.herhaling && t.herhaling !== "geen" ? ic("repeat", "mini-ic") : ""}
       ${t.notitie ? `<span class="note">${esc(t.notitie)}</span>` : ""}</span>
@@ -1348,34 +1350,50 @@ function renderTaken() {
     e.preventDefault();
     const titel = $("#taakInput").value.trim(); if (!titel) return;
     $("#taakInput").value = "";
-    await store.saveTask({ titel, leden: state.tab !== "alle" ? [state.tab] : [], klaar: false, herhaling: "geen", gemaakt: Date.now(), door: state.me });
+    await store.saveTask({ titel, leden: state.tab !== "alle" ? [state.tab] : [], iedereen: state.tab === "alle", klaar: false, herhaling: "geen", gemaakt: Date.now(), door: state.me, eigenaar: state.me });
     $("#taakInput").focus();
   };
   const cd = $("#clearDone");
-  if (cd) cd.onclick = async () => { if (await ask(`${klaar.length} afgeronde ${klaar.length === 1 ? "taak" : "taken"} wissen?`, { ok: "Wissen" })) for (const t of klaar) await store.deleteTask(t.id); };
+  if (cd) cd.onclick = async () => { if (await ask(`${klaar.filter(eigenTaak).length} afgeronde ${klaar.filter(eigenTaak).length === 1 ? "taak" : "taken"} wissen?${klaar.some(t => !eigenTaak(t)) ? "\nTaken van anderen blijven staan; die kan alleen de maker wissen." : ""}`, { ok: "Wissen" })) for (const t of klaar.filter(eigenTaak)) await store.deleteTask(t.id); };
 }
 async function toggleTask(id) {
   const t = state.taken.find(x => x.id === id); if (!t) return;
   if (!t.klaar && t.herhaling && t.herhaling !== "geen") {
     const nd = nextDate(t.datum, t.herhaling);
-    await store.saveTask({ ...t, datum: nd, laatstGedaan: Date.now() });
+    await store.taskStatus(t.id, { datum: nd, laatstGedaan: Date.now() });
     return notify(`Goed zo! "${t.titel}" staat nu op ${fmt(parse(nd), { weekday: "long", day: "numeric", month: "long" })}.`);
   }
-  await store.saveTask({ ...t, klaar: !t.klaar, afgerond: t.klaar ? null : Date.now() });
+  await store.taskStatus(t.id, { klaar: !t.klaar, afgerond: t.klaar ? null : Date.now() });
 }
 let editingTask = null, taskChosen = new Set();
+let taskIedereen = false;
 function renderTaskChips() {
-  $("#tLeden").innerHTML = sortedLeden().map(m => `<button type="button" class="chip ${taskChosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
+  const mag = !editingTask || eigenTaak(editingTask);
+  $("#tLeden").innerHTML = `<button type="button" class="chip ${taskIedereen ? "on" : ""}" style="--c:var(--accent)" data-allen="1" ${mag ? "" : "disabled"}>${ic("users", "mini-ic")}Hele gezin</button>` + sortedLeden().map(m => `<button type="button" class="chip ${taskChosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}" ${mag ? "" : "disabled"}>${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
+  const ik = mag ? "jij" : "de maker";
+  $("#tLedenHint").textContent = taskIedereen ? "Het hele gezin ziet deze taak." : taskChosen.size ? `${ik[0].toUpperCase() + ik.slice(1)} en de gekozen gezinsleden zien deze taak.` : `Niemand gekozen: alleen ${ik} ziet deze taak.`;
 }
-$("#tLeden").onclick = e => { const b = e.target.closest("[data-id]"); if (!b) return; taskChosen.has(b.dataset.id) ? taskChosen.delete(b.dataset.id) : taskChosen.add(b.dataset.id); renderTaskChips(); };
+$("#tLeden").onclick = e => {
+  if (editingTask && !eigenTaak(editingTask)) return;
+  if (e.target.closest("[data-allen]")) { taskIedereen = !taskIedereen; return renderTaskChips(); }
+  const b = e.target.closest("[data-id]"); if (!b) return; taskChosen.has(b.dataset.id) ? taskChosen.delete(b.dataset.id) : taskChosen.add(b.dataset.id); renderTaskChips(); };
 function openTask(t) {
   editingTask = t || null;
   $("#taskDlgTitle").textContent = t ? "Taak" : "Nieuwe taak";
   $("#tTitel").value = t?.titel || ""; $("#tDatum").value = t?.datum || "";
   $("#tHerhaling").value = t?.herhaling || "geen"; $("#tNotitie").value = t?.notitie || "";
   taakBijlagen = (t?.bijlagen || []).map(b => ({ ...b })); renderTaakBijlagen();
-  taskChosen = new Set(t ? t.leden || [] : state.tab !== "alle" ? [state.tab] : []); renderTaskChips();
-  $("#deleteTaskBtn").classList.toggle("hidden", !t);
+  taskChosen = new Set(t ? t.leden || [] : state.tab !== "alle" ? [state.tab] : []);
+  taskIedereen = t ? !!t.iedereen || (!t.eigenaar && !t.leden?.length) : state.tab === "alle";
+  renderTaskChips();
+  const mag = !t || eigenTaak(t);
+  $("#deleteTaskBtn").classList.toggle("hidden", !t || !mag);
+  $("#taskForm").classList.toggle("readonly", !mag);
+  ["#tTitel", "#tDatum", "#tHerhaling", "#tNotitie"].forEach(s => $(s).disabled = !mag);
+  $("#taskForm .att-btns").classList.toggle("hidden", !mag);
+  $("#taskForm button[type=submit]").classList.toggle("hidden", !mag);
+  $("#tEigenaar").classList.toggle("hidden", mag);
+  if (!mag) $("#tEigenaar").textContent = `Deze taak is van ${wieNaam(t.eigenaar)}. Je kunt hem afvinken in de lijst; alleen ${wieNaam(t.eigenaar)} kan hem wijzigen, iemand koppelen of verwijderen.`;
   $("#taskDlg").showModal();
   if (!t) setTimeout(() => $("#tTitel").focus(), 50);
 }
@@ -1386,7 +1404,8 @@ $("#taskForm").onsubmit = async e => {
   let datum = $("#tDatum").value;
   if (herhaling !== "geen" && !datum) datum = key(new Date());
   try {
-    await store.saveTask({ ...(editingTask || { klaar: false, gemaakt: Date.now(), door: state.me }), titel, datum, herhaling, leden: [...taskChosen], notitie: $("#tNotitie").value.trim(), bijlagen: taakBijlagen.slice() });
+    if (editingTask && !eigenTaak(editingTask)) return notify("Alleen de maker kan deze taak wijzigen.");
+    await store.saveTask({ ...(editingTask || { klaar: false, gemaakt: Date.now(), door: state.me, eigenaar: state.me }), titel, datum, herhaling, leden: [...taskChosen], iedereen: taskIedereen, notitie: $("#tNotitie").value.trim(), bijlagen: taakBijlagen.slice() });
     $("#taskDlg").close();
   } catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); }
 };
@@ -1416,7 +1435,7 @@ $("#tFotoIn").onchange = async e => {
 $("#tFotoCam").onchange = e => $("#tFotoIn").onchange(e);
 $("#tKrabbelBtn").onclick = async () => { const d = await openSketch(); if (d) addTaakBijlage("krabbel", d); };
 $("#deleteTaskBtn").onclick = async () => {
-  if (!editingTask || !await ask(`Taak "${editingTask.titel}" verwijderen?`)) return;
+  if (!editingTask || !eigenTaak(editingTask) || !await ask(`Taak "${editingTask.titel}" verwijderen?`)) return;
   await store.deleteTask(editingTask.id); $("#taskDlg").close();
 };
 
@@ -2006,7 +2025,7 @@ async function handleCommand(raw) {
   if ((m = tt.match(/^(?:nieuwe )?taak:? (.+)$/))) {
     const w = parseWhen(m[1]); const ms2 = membersIn(" " + m[1] + " ");
     const titel = cap(stripNames(w.rest, ms2)); if (!titel) return say("Welke taak? Zeg bijvoorbeeld: taak stofzuigen voor Jack zaterdag.");
-    await store.saveTask({ titel, datum: w.datum || "", herhaling: "geen", leden: ms2.map(x => x.id), klaar: false, gemaakt: Date.now(), door: state.me });
+    await store.saveTask({ titel, datum: w.datum || "", herhaling: "geen", leden: ms2.map(x => x.id), iedereen: !ms2.length, klaar: false, gemaakt: Date.now(), door: state.me, eigenaar: state.me });
     return say(`Taak ${titel}${ms2.length ? " voor " + ms2.map(x => x.naam).join(" en ") : ""}${w.datum ? " op " + fmt(parse(w.datum), { weekday: "long", day: "numeric", month: "long" }) : ""} toegevoegd.`);
   }
 
@@ -2191,6 +2210,7 @@ store.start((user, info = {}) => {
   $("#logoutBtn").classList.toggle("hidden", store.isDemo);
   $("#pwBtn").classList.toggle("hidden", store.isDemo);
   if (user) render();
+  if (user && !store.isDemo) setTimeout(() => store.migrateTaken(), 4000); // oude taken krijgen een eigenaar
   let pwNaLink = false; try { pwNaLink = localStorage.getItem("ga-pw-na-link") === "1"; if (pwNaLink && info.viaLink) localStorage.removeItem("ga-pw-na-link"); } catch { }
   // welkomstvraag voor een wachtwoord: maar één keer per account op dit toestel
   const askKey = "ga-pw-gevraagd-" + state.me;

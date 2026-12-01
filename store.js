@@ -80,6 +80,7 @@ async function fbInit() {
 
 const col = name => fb.fs.collection(fb.db, "gezinnen", GEZIN_ID, name);
 let unsubs = [];
+let takenBron = { takenMijn: [], takenAllen: [] };
 let actiefGezet = false;
 
 function fbSubscribe(onStatus) {
@@ -88,7 +89,10 @@ function fbSubscribe(onStatus) {
   me = normEmail(fb.auth.currentUser?.email);
   const sources = [
     ["leden", col("leden")], ["afspraken", col("afspraken")], ["toegang", col("toegang")],
-    ["taken", col("taken")], ["boodschappen", col("boodschappen")],
+    // taken: alleen die van mij, waar ik aan gekoppeld ben, of die voor het hele gezin zijn
+    ["takenMijn", fb.fs.query(col("taken"), fb.fs.where("lezers", "array-contains", me))],
+    ["takenAllen", fb.fs.query(col("taken"), fb.fs.where("iedereen", "==", true))],
+    ["boodschappen", col("boodschappen")],
     ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))],
     ["gedeeld", fb.fs.query(col("prive"), fb.fs.where("lezers", "array-contains", me))]
   ];
@@ -102,6 +106,7 @@ function fbSubscribe(onStatus) {
     unsubs.push(fb.fs.onSnapshot(ref, opts, snap => {
       const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       if (name in raw) { raw[name] = docs; mergePrivate(); }
+      else if (name.startsWith("taken")) { takenBron[name] = docs; data = { ...data, taken: [...new Map([...takenBron.takenMijn, ...takenBron.takenAllen].map(t => [t.id, t])).values()] }; }
       else data = { ...data, [name]: docs };
       if (name === "toegang" && !actiefGezet && me && docs.some(d => d.id === me)) {
         actiefGezet = true;
@@ -498,7 +503,37 @@ export async function saveFeestdagen(cfg) {
 }
 export const saveMember = m => save("leden", m);
 export const deleteMember = id => remove("leden", id);
-export const saveTask = t => save("taken", t);
+/**
+ * Taken zijn van degene die ze aanmaakt (eigenaar). De eigenaar koppelt gezinsleden;
+ * die zien de taak en mogen hem afvinken. 'iedereen' = zichtbaar voor het hele gezin.
+ */
+const ledenMail = ids => (ids || []).map(id => normEmail(data.leden.find(m => m.id === id)?.email)).filter(Boolean);
+export const saveTask = t => {
+  const eigenaar = normEmail(t.eigenaar || t.door || me);
+  return save("taken", { ...t, eigenaar, iedereen: !!t.iedereen, lezers: [...new Set([eigenaar, ...ledenMail(t.leden)])] });
+};
+/** Alleen de status van een taak bijwerken (afvinken, doorschuiven); mag ook wie aan de taak gekoppeld is. */
+export async function taskStatus(id, velden) {
+  const oud = data.taken.find(x => x.id === id);
+  if (oud) { const d = verschil(Object.fromEntries(Object.keys(velden).map(k => [k, oud[k]])), velden); if (d.length) log("klaar" in velden ? (velden.klaar ? "afgevinkt" : "weer open gezet") : "gewijzigd", "taak", oud.titel, d); }
+  if (isDemo) { data = { ...data, taken: data.taken.map(x => x.id === id ? { ...x, ...velden } : x) }; demoSave(); emit(); return; }
+  await fb.fs.updateDoc(fb.fs.doc(col("taken"), id), { ...velden, gewijzigd: fb.fs.serverTimestamp() });
+}
+/** Oude taken (van vóór 'eigenaar') eenmalig omzetten: eigenaar = wie hem maakte, zichtbaarheid blijft gelijk. */
+export async function migrateTaken() {
+  if (isDemo || !fb) return 0;
+  let n = 0;
+  try {
+    const snap = await fb.fs.getDocs(col("taken"));
+    for (const d of snap.docs) {
+      const t = d.data(); if (t.eigenaar) continue;
+      const eigenaar = normEmail(t.door) || me;
+      await fb.fs.updateDoc(d.ref, { eigenaar, iedereen: !(t.leden || []).length, lezers: [...new Set([eigenaar, ...ledenMail(t.leden)])] });
+      n++;
+    }
+  } catch (e) { /* met de nieuwe regels mag dit niet meer; dan is alles al omgezet */ }
+  return n;
+}
 export const deleteTask = id => remove("taken", id);
 export const saveItem = b => save("boodschappen", b);
 export const deleteItem = id => remove("boodschappen", id);

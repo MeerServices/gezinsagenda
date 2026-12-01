@@ -78,9 +78,12 @@ export const CHAPTERS = [
   ]],
   ["Taken", [
     "Tik onderaan op Taken. Typ bovenin een taak en tik op het plusje. Tik op het rondje als een taak klaar is.",
-    "Tik op een taak om hem voor iemand te maken, een datum te geven of te laten herhalen, bijvoorbeeld elke week. Vink je een herhalende taak af, dan schuift hij door naar de volgende keer.",
+    "Een taak is van degene die hem aanmaakt. Alleen de maker kan de taak wijzigen, gezinsleden eraan koppelen of eraf halen, en hem verwijderen.",
+    "Tik op een taak en kies bij Voor wie de gezinsleden. Wie je koppelt, ziet de taak daarna ook en mag hem afvinken. Kies je Hele gezin, dan ziet iedereen hem. Kies je niemand, dan ziet alleen jij de taak; er staat dan alleen jij bij. Bij een taak van iemand anders staat van en de naam van de maker.",
+    "Typ je bovenin een taak terwijl Iedereen gekozen is, dan is hij voor het hele gezin. Heb je een gezinslid gekozen, dan wordt de taak aan die persoon gekoppeld.",
+    "Je kunt een taak ook een datum geven of laten herhalen, bijvoorbeeld elke week. Vink je een herhalende taak af, dan schuift hij door naar de volgende keer.",
     "Net als bij afspraken kun je bij een taak met Camera een foto maken, met Galerij een foto kiezen of met Krabbel iets tekenen. Tik op een plaatje om het schermvullend te bekijken.",
-    "Taken waarvan de datum voorbij is, worden rood. Kies je bovenin een gezinslid, dan zie je alleen diens taken en de taken voor iedereen. Afgeronde taken staan onderaan onder Afgerond; daar kun je ze ook in één keer wissen."
+    "Taken waarvan de datum voorbij is, worden rood. Kies je bovenin een gezinslid, dan zie je alleen diens taken en de taken voor iedereen. Afgeronde taken staan onderaan onder Afgerond; daar kun je je eigen afgeronde taken ook in één keer wissen."
   ]],
   ["Boodschappen", [
     "Tik onderaan op Boodschappen. Typ wat er gehaald moet worden; tijdens het typen stelt de app voor wat je eerder op de lijst had. Met plus en min pas je het aantal aan.",

@@ -47,9 +47,25 @@ service cloud.firestore {
     // Overige gegevens (taken, boodschappen, ...).
     match /gezinnen/{gezin}/{col}/{id} {
       allow read: if toegang(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken']);
       allow write: if schrijven(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken']);
+    }
+
+    // Taken: van degene die ze aanmaakt (eigenaar). Zichtbaar voor de eigenaar, de gekoppelde
+    // gezinsleden (lezers) of, als 'iedereen' aan staat, voor het hele gezin. Alleen de eigenaar
+    // mag wijzigen, koppelen en verwijderen; wie hem ziet, mag hem afvinken.
+    match /gezinnen/{gezin}/taken/{id} {
+      function ziet() {
+        return resource.data.get('iedereen', false) == true || mijnEmail() in resource.data.get('lezers', []);
+      }
+      allow read: if toegang(gezin) && (ziet() || !('eigenaar' in resource.data));
+      allow create: if schrijven(gezin) && ikBen(request.resource.data.eigenaar);
+      allow delete: if schrijven(gezin) && (ikBen(resource.data.get('eigenaar', '')) || !('eigenaar' in resource.data));
+      allow update: if schrijven(gezin) && (
+        (ikBen(resource.data.get('eigenaar', '')) && ikBen(request.resource.data.eigenaar))
+        || !('eigenaar' in resource.data)
+        || (ziet() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['klaar', 'afgerond', 'datum', 'laatstGedaan', 'gewijzigd'])));
     }
 
     // Logboek: iedereen met toegang schrijft er (alleen) eigen regels bij; niemand kan een regel wijzigen.

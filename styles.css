@@ -772,3 +772,6 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .seg > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet-actions { flex-wrap: wrap; row-gap: 8px; }
 input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !important; }
+.task .owner { display: inline-flex; align-items: center; gap: 3px; font-size: .75rem; color: var(--muted); font-weight: 600; }
+#taskForm.readonly input, #taskForm.readonly select, #taskForm.readonly textarea { opacity: .75; }
+.chip[disabled] { opacity: .6; }
