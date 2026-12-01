@@ -780,3 +780,10 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
 .kop-row .lnk-row { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 6px 0; display: grid; gap: 2px; }
 .kop-row small { overflow: hidden; text-overflow: ellipsis; }
 .kop-fout { color: #d64545 !important; }
+/* vinkje onder elk gezinslid: agenda even tonen / verbergen */
+.tabcol { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.tabvink { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--tabc, var(--accent)); background: var(--card); color: #fff; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.tabvink.aan { background: var(--tabc, var(--accent)); }
+.tabvink .ic { width: 14px; height: 14px; stroke-width: 3; }
+.tabcol.uit .tab { opacity: .4; filter: grayscale(.6); }
+.tabs { align-items: flex-end; }

@@ -98,6 +98,7 @@ const state = {
   dagModus: saved.dagModus || "tijdlijn",
   modi: { week: "uitgebreid", maand: "uitgebreid", jaar: "uitgebreid", ...(saved.modi || {}) },
   tab: saved.tab || "alle",
+  verborgen: Array.isArray(saved.verborgen) ? saved.verborgen : [],   // gezinsleden waarvan de agenda even uit staat
   tlVan: Number.isInteger(saved.tlVan) ? saved.tlVan : 7,   // tijdlijn: eerste uur
   tlTot: Number.isInteger(saved.tlTot) ? saved.tlTot : 22,  // tijdlijn: laatste uur (24 = middernacht)
   cursor: new Date(),
@@ -110,7 +111,7 @@ const state = {
   feestdagen: null,
   me: ""
 };
-const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi, tlVan: state.tlVan, tlTot: state.tlTot })); } catch { } };
+const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi, tlVan: state.tlVan, tlTot: state.tlTot, verborgen: state.verborgen })); } catch { } };
 
 const lid = id => state.leden.find(m => m.id === id);
 const sortedLeden = () => [...state.leden].sort((a, b) => (a.volgorde ?? 99) - (b.volgorde ?? 99) || a.naam.localeCompare(b.naam));
@@ -126,7 +127,10 @@ function visibleEvents() {
   for (let y = y0 - 1; y <= y0 + 1; y++) for (const h of holidaysOf(y, fdCfg())) {
     if (!h.off) fd.push({ id: "fd-" + h.datum, virtual: true, type: "feestdag", titel: h.naam, datum: h.datum, heleDag: true, herhaling: "geen", leden: [] });
   }
-  const all = [...state.afspraken, ...virt, ...fd];
+  // agenda's die met het vinkje onder de naam even uit staan: een afspraak verdwijnt pas
+  // als iedereen voor wie hij is, uit staat; afspraken voor het hele gezin blijven staan
+  const uit = new Set(state.verborgen.filter(id => lid(id)));
+  const all = [...state.afspraken, ...virt, ...fd].filter(e => !uit.size || !e.leden?.length || e.leden.some(id => !uit.has(id)));
   if (state.tab === "alle") return all;
   return all.filter(e => !e.leden?.length || e.leden.includes(state.tab));
 }
@@ -205,17 +209,27 @@ function renderTabs() {
   const eigen = ikZelf();
   const anderen = sortedLeden().filter(m => m !== eigen);
   if (state.tab !== "alle" && !lid(state.tab)) state.tab = "alle";
-  const tab = (t, metNaam) => `
+  const uit = new Set(state.verborgen);
+  const vink = (id, aan, label, kleur) => `<button type="button" class="tabvink ${aan ? "aan" : ""}" style="--tabc:${kleur}" data-vink="${esc(id)}" role="switch" aria-checked="${aan}" aria-label="${esc(label)}" title="${esc(label)}">${aan ? ic("tick") : ""}</button>`;
+  const tab = (t, metNaam) => `<span class="tabcol ${uit.has(t.id) ? "uit" : ""}">
     <button class="tab ${metNaam ? "" : "mini"} ${state.tab === t.id ? "on" : ""}" style="--tabc:${t.kleur}" data-tab="${esc(t.id)}" role="tab" aria-label="${esc(t.naam)}" title="${esc(t.naam)}${ageNow(t.geboortedatum) !== null ? " (" + ageNow(t.geboortedatum) + ")" : ""}">
       ${avHtml(t)}${metNaam ? esc(t.naam) : ""}
       ${metNaam && ageNow(t.geboortedatum) !== null ? `<span class="age">${ageNow(t.geboortedatum)}</span>` : ""}
-    </button>`;
+    </button>${vink(t.id, !uit.has(t.id), (uit.has(t.id) ? "Agenda van " : "Agenda verbergen van ") + t.naam + (uit.has(t.id) ? " weer tonen" : ""), t.kleur)}</span>`;
+  const allesAan = !state.verborgen.some(id => lid(id));
   $("#memberTabs").innerHTML =
-    `<button class="tab mini alle ${state.tab === "alle" ? "on" : ""}" data-tab="alle" role="tab" aria-label="Iedereen" title="Iedereen">${ic("users")}</button>` +
+    `<span class="tabcol"><button class="tab mini alle ${state.tab === "alle" ? "on" : ""}" data-tab="alle" role="tab" aria-label="Iedereen" title="Iedereen">${ic("users")}</button>${vink("alle", allesAan, allesAan ? "Alle agenda's verbergen (gezinsafspraken blijven staan)" : "Alle agenda's weer tonen", "var(--accent)")}</span>` +
     (eigen ? tab(eigen, true) : "") + anderen.map(m => tab(m, false)).join("");
 }
 
 $("#memberTabs").addEventListener("click", e => {
+  const v = e.target.closest("[data-vink]");
+  if (v) {
+    const id = v.dataset.vink;
+    if (id === "alle") state.verborgen = state.verborgen.some(x => lid(x)) ? [] : state.leden.map(m => m.id);
+    else state.verborgen = state.verborgen.includes(id) ? state.verborgen.filter(x => x !== id) : [...state.verborgen, id];
+    rememberUi(); return render(true);
+  }
   const b = e.target.closest("[data-tab]"); if (!b) return;
   const id = b.dataset.tab;
   if (id === "+") return openMember(null);

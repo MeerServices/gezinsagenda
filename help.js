@@ -26,6 +26,7 @@ export const CHAPTERS = [
   ]],
   ["Gezinsleden", [
     "Bovenaan staat je eigen agenda met je naam en leeftijd. De andere gezinsleden staan ernaast als rondje met hun pasfoto of beginletter. Het eerste rondje met de poppetjes is Iedereen. Tik op een rondje om alleen de afspraken van die persoon en de gezinsafspraken te zien.",
+    "Onder elk rondje staat een vinkje. Haal het vinkje weg om de agenda van die persoon even te verbergen; het rondje wordt dan grijs. Zo houd je overzicht als het druk is. Een afspraak verdwijnt pas als iedereen voor wie hij is, verborgen is; afspraken voor het hele gezin en feestdagen blijven altijd staan. Het vinkje onder Iedereen zet alles in één keer uit of weer aan. Wat je verbergt, onthoudt de app op dit toestel.",
     "Achter Gezinsagenda bovenin staat de naam van jullie gezin. De beheerder vult die in onder Instellingen, Gezinsleden en toegang, bij Naam van het gezin.",
     "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto, verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Nieuwe gezinsleden voegt de beheerder toe onder Instellingen, Gezinsleden en toegang.",
     "Een pasfoto maak je met Foto maken direct via de camera, of je kiest er een met Uit galerij. Zoom daarna in met twee vingers of de schuif en verschuif de foto tot het juiste deel in de cirkel staat. Met Achtergrond weg haal je de omgeving rond het hoofd weg en kies je een effen achtergrondkleur."
