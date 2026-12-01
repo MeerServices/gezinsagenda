@@ -769,6 +769,7 @@ function openMember(m) {
   $("#mEmail").value = m?.email || "";
   $("#mTel").value = m?.telefoon || ""; updateBel();
   memberFoto = m?.foto || "";
+  $("#mPass").value = genPassword(); // elk nieuw account een eigen voorstel
   renderInvite();
   const used = new Set(state.leden.map(x => x.kleur));
   memberColor = m?.kleur || KLEUREN.find(k => !used.has(k)) || KLEUREN[0];
@@ -856,7 +857,7 @@ $("#memberForm").onsubmit = async e => {
   catch (err) { notify("Opslaan mislukt: " + err.message); }
 };
 // Account aanmaken bij een gezinslid, direct in dit venster
-$("#mGen").onclick = () => { const p = $("#mPass"); p.value = genPassword(); p.type = "text"; };
+$("#mGen").onclick = () => { const p = $("#mPass"); p.value = genPassword(); };
 $("#mRol").addEventListener("change", async () => {
   const email = store.normEmail($("#mEmail").value);
   if (!isAdmin() || !heeftAccount(email)) return; // bij een nieuw account geldt de rol bij het aanmaken
@@ -875,7 +876,7 @@ $("#inviteBtn").onclick = async () => {
     btn.disabled = true;
     const nieuw = await store.createAccount(m.email, pw, { rol, lidId: m.id, naam: m.naam });
     if (nieuw) pwOnthoud(pw, m.email);
-    $("#mPass").value = ""; $("#mPass").type = "password";
+    $("#mPass").value = genPassword();
     $("#memberDlgTitle").textContent = m.naam;
     renderInvite();
     if (await ask(`${nieuw ? "Account aangemaakt" : "Dit account bestond al; de toegang is ingesteld"} voor ${m.naam} (${ROLLEN[rol]}).\n\nStuur de inloggegevens nu door?`, { ok: "Via WhatsApp sturen", danger: false, cancel: "Klaar" }))
@@ -946,9 +947,9 @@ function wachtwoordWijzigen(email, m) {
   m = m || state.leden.find(x => x.email && store.normEmail(x.email) === email) || lid(toegangOf(email)?.lidId);
   $("#apwTitle").textContent = "Wachtwoord wijzigen";
   $("#apwInfo").textContent = `Voor ${m?.naam ? m.naam + " (" + email + ")" : email}. De eerste keer vraagt Google om toestemming met het beheeraccount; dat is nodig om wachtwoorden te mogen wijzigen.`;
-  $("#apwNew").value = genPassword(); $("#apwNew").type = "text";
+  $("#apwNew").value = genPassword();
   const d = $("#apwDlg");
-  $("#apwGen").onclick = () => { $("#apwNew").value = genPassword(); $("#apwNew").type = "text"; };
+  $("#apwGen").onclick = () => { $("#apwNew").value = genPassword(); };
   $("#apwForm").onsubmit = async e => {
     e.preventDefault();
     const pw = $("#apwNew").value;
@@ -1650,7 +1651,7 @@ $("#userList").addEventListener("click", async e => {
   try { await store.adminDeleteAccount(email); }
   catch (err) { notify(`De toegang is ingetrokken; ${email} kan de agenda niet meer openen.\n\nHet inlogaccount zelf kon niet worden opgeruimd: ${beheerFout(err)}`); }
 });
-$("#uGen").onclick = () => { const p = $("#uPass"); p.value = genPassword(); p.type = "text"; };
+$("#uGen").onclick = () => { const p = $("#uPass"); p.value = genPassword(); };
 function openUserForm(m) {
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
   renderSettings();
@@ -1658,7 +1659,7 @@ function openUserForm(m) {
   const det = $("#userForm").closest("details.set-acc"); if (det) det.open = true;
   const det2 = $("#userForm").closest("details.other-acc"); if (det2) det2.open = true;
   $("#uEmail").value = m?.email || ""; $("#uLid").value = m?.id || "";
-  if (!$("#uPass").value) { $("#uPass").value = genPassword(); $("#uPass").type = "text"; }
+  $("#uPass").value = genPassword();
   setTimeout(() => $("#userForm").scrollIntoView({ behavior: "smooth", block: "start" }), 100);
 }
 $("#userForm").onsubmit = async e => {
@@ -1675,7 +1676,7 @@ $("#userForm").onsubmit = async e => {
     const nieuw = await store.createAccount(email, pw, { rol, lidId: m?.id || "", naam: m?.naam || "" });
     if (nieuw) pwOnthoud(pw, email);
     if (m && !m.email) await store.saveMember({ ...m, email });
-    $("#uEmail").value = ""; $("#uPass").value = ""; $("#uPass").type = "password"; $("#uLid").value = ""; $("#uRol").value = "lid";
+    $("#uEmail").value = ""; $("#uPass").value = genPassword(); $("#uLid").value = ""; $("#uRol").value = "lid";
     const deel = await ask(`${nieuw ? "Account aangemaakt" : "Dit account bestond al; de toegang is ingesteld"} voor ${email} (${ROLLEN[rol]}).\n\nStuur de inloggegevens nu door?`, { ok: "Via WhatsApp sturen", danger: false, cancel: "Klaar" });
     if (deel) deelInlog(m, email, nieuw ? pw : "");
   } catch (err) {
