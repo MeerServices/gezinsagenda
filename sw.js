@@ -1,5 +1,5 @@
 // Service worker: app werkt ook offline. Verhoog VERSIE na elke update.
-const VERSIE = "ga-v14";
+const VERSIE = "ga-v15";
 const BESTANDEN = ["./", "index.html", "styles.css", "app.js", "store.js", "dates.js",
   "firebase-config.js", "icons.js", "holidays.js", "version.js", "voice.js", "help.js", "manifest.json", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
   }
   if (url.origin !== location.origin) return; // Firestore/Auth niet aanraken
   // eigen bestanden: netwerk eerst (altijd nieuwste), anders cache
-  e.respondWith(fetch(e.request).then(res => {
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(res => {
     const copy = res.clone(); caches.open(VERSIE).then(c => c.put(e.request, copy)); return res;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

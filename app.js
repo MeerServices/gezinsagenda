@@ -2,7 +2,7 @@ import * as store from "./store.js";
 import { BEHEERDERS } from "./firebase-config.js";
 import { ic, hydrateIcons } from "./icons.js";
 import { holidaysOf, DEFAULT as FD_DEFAULT } from "./holidays.js";
-import { VERSION_TEXT } from "./version.js";
+import { VERSION_TEXT, BUILD } from "./version.js";
 import { openHelp, stopReading } from "./help.js";
 import { canListen, listen, stopListening, speak, stopSpeaking, parseWhen } from "./voice.js";
 import { key, parse, addDays, dim, sameDay, startOfWeek, toMin, pad, expand, ageOn } from "./dates.js";
@@ -1231,6 +1231,26 @@ store.start((user, info = {}) => {
 
 // elke minuut de 'nu'-lijn bijwerken en om middernacht verversen
 setInterval(() => { if (!document.querySelector("dialog[open]")) render(true); }, 60000);
+
+// ------------------------------------------------------------ update-melding
+async function checkUpdate() {
+  try {
+    const t = await fetch("version.js?t=" + Date.now(), { cache: "no-store" }).then(r => r.text());
+    const nieuw = +(t.match(/BUILD = (\d+)/) || [])[1];
+    if (nieuw > BUILD) $("#updateBar").classList.remove("hidden");
+  } catch { }
+}
+$("#updateBar").onclick = async () => {
+  $("#updateBar").textContent = "Bijwerken…";
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations?.() || [];
+    await Promise.all(regs.map(r => r.update().catch(() => { })));
+    const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k)));
+  } catch { }
+  location.reload();
+};
+checkUpdate();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 window.gaCommand = handleCommand; // voor testen

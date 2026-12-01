@@ -479,3 +479,6 @@ dialog.viewer::backdrop, dialog.sketch::backdrop { background: #000; }
 .tel-row .btn .ic { width: 18px; height: 18px; }
 .btn.wa { background: #25d366; border-color: #25d366; color: #fff; display: inline-flex; gap: 6px; align-items: center; }
 .btn.wa .ic { width: 18px; height: 18px; }
+
+.update-bar { border: 0; background: #2e9e5b; color: #fff; font-weight: 700; padding: calc(10px + var(--safe-t)) 14px 10px; width: 100%; }
+.update-bar:not(.hidden) + .topbar { padding-top: 0; }
