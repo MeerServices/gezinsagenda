@@ -727,7 +727,7 @@ $("#deleteEventBtn").onclick = async () => {
 
 // --- gezinslid
 let editingMember = null, memberColor = KLEUREN[0], memberFoto = "";
-/** Pasfoto en telefoonnummer: alleen de superbeheerder en de persoon zelf (een nieuw gezinslid maakt de beheerder aan). */
+/** Naam, pasfoto en telefoonnummer: alleen de superbeheerder en de persoon zelf (een nieuw gezinslid maakt de beheerder aan). */
 const magProfiel = m => isSuper() || !m?.id || (!!m.email && store.normEmail(m.email) === state.me);
 function renderFotoPrev() {
   const naam = $("#mNaam").value.trim() || "?";
@@ -783,12 +783,12 @@ function openMember(m) {
   $("#deleteMemberBtn").classList.toggle("hidden", !m || !isAdmin());
   $("#mGeboorte").disabled = $("#mEmail").disabled = !isAdmin();
   const prof = magProfiel(m);
-  $("#mTel").disabled = !prof;
+  $("#mTel").disabled = $("#mNaam").disabled = !prof;
   $("#memberForm .photo-btns").classList.toggle("hidden", !prof);
   renderFotoPrev();
   const noten = [];
   if (!isAdmin()) noten.push("Verjaardag en e-mailadres kan alleen de beheerder wijzigen.");
-  if (!prof) noten.push(`De pasfoto en het telefoonnummer kan alleen ${m?.naam || "deze persoon"} zelf of de superbeheerder wijzigen.`);
+  if (!prof) noten.push(`De naam, pasfoto en het telefoonnummer kan alleen ${m?.naam || "deze persoon"} zelf of de superbeheerder wijzigen.`);
   $("#mAdminNote").textContent = noten.join(" ");
   $("#mAdminNote").classList.toggle("hidden", !noten.length);
   if ($("#settingsDlg").open) $("#settingsDlg").close();
@@ -845,7 +845,7 @@ $("#mEmail").addEventListener("input", renderInvite);
 function memberFromForm() {
   return {
     id: editingMember?.id,
-    naam: $("#mNaam").value.trim(),
+    naam: magProfiel(editingMember) ? $("#mNaam").value.trim() : (editingMember?.naam || ""),
     geboortedatum: isAdmin() ? ($("#mGeboorte").value || "") : (editingMember?.geboortedatum || ""),
     email: isAdmin() ? store.normEmail($("#mEmail").value) : (editingMember?.email || ""),
     telefoon: magProfiel(editingMember) ? $("#mTel").value.trim() : (editingMember?.telefoon || ""),

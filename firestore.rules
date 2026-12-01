@@ -80,17 +80,17 @@ service cloud.firestore {
     }
 
     // Gezinsleden: toevoegen/verwijderen alleen door de beheerder; anderen mogen
-    // naam en kleur aanpassen, maar niet de verjaardag of het e-mailadres.
+    // de kleur aanpassen, maar niet de verjaardag of het e-mailadres.
     match /gezinnen/{gezin}/leden/{id} {
       allow read: if toegang(gezin);
       allow create, delete: if admin(gezin);
-      // Pasfoto en telefoonnummer: alleen de superbeheerder en de persoon zelf.
+      // Naam, pasfoto en telefoonnummer: alleen de superbeheerder en de persoon zelf.
       allow update: if (
           (admin(gezin) || (schrijven(gezin) && onveranderd('geboortedatum') && onveranderd('email')))
-          && (superBeheerder() || ikBen(resource.data.get('email', '')) || (onveranderd('foto') && onveranderd('telefoon')))
+          && (superBeheerder() || ikBen(resource.data.get('email', '')) || (onveranderd('naam') && onveranderd('foto') && onveranderd('telefoon')))
         )
         || (toegang(gezin) && ikBen(resource.data.get('email', ''))
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['foto', 'telefoon', 'gewijzigd']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam', 'foto', 'telefoon', 'gewijzigd']));
     }
 
     // Gebruikers en rechten: alleen de beheerder. Een gebruiker mag alleen

@@ -67,7 +67,7 @@ export const CHAPTERS = [
 
   ["Beheerder", [
     "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag en het e-mailadres van een gezinslid wijzigen, de naam van het gezin aanpassen, accounts aanmaken en verwijderen, rollen kiezen, wachtwoorden wijzigen en feestdagen aanpassen.",
-    "De pasfoto en het telefoonnummer van een gezinslid kan alleen die persoon zelf of de superbeheerder wijzigen, ook andere beheerders niet. Andere gezinsleden kunnen wel de naam en kleur van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen, vakanties, taken en boodschappen toevoegen. Onder Instellingen, Account staat of je beheerder bent."
+    "De naam, de pasfoto en het telefoonnummer van een gezinslid kan alleen die persoon zelf of de superbeheerder wijzigen, ook andere beheerders niet. Andere gezinsleden kunnen wel de kleur van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen, vakanties, taken en boodschappen toevoegen. Onder Instellingen, Account staat of je beheerder bent."
   ]],
   ["Logboek", [
     "Alleen de superbeheerder, het beheeraccount meersamsung@gmail.com, heeft een logboek. Je vindt het onder Instellingen, Logboek, Logboek openen.",
