@@ -7,8 +7,6 @@ service cloud.firestore {
     // Accounts die altijd toegang hebben.
     function vasteToegang() {
       return mijnEmail() in [
-        'info@martinvandermeer.nl',
-        'martin@meerservices.nl',
         'meersamsung@gmail.com'
       ];
     }
