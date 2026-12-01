@@ -100,6 +100,14 @@
       <label class="no-bday"><span id="eindeLabel">t/m</span><input type="date" id="fEinde"></label>
     </div>
     <label class="check only-verjaardag"><input type="checkbox" id="fJaarOnbekend"> Geboortejaar onbekend</label>
+    <div class="photo-row only-verjaardag">
+      <span id="fBdFotoPrev" class="av big bd"></span>
+      <div class="photo-btns">
+        <label class="btn small"><i data-ic="camera"></i>Foto maken<input type="file" id="fBdFotoCam" accept="image/*" capture="user" hidden></label>
+        <label class="btn small"><i data-ic="image"></i>Uit galerij<input type="file" id="fBdFotoIn" accept="image/*" hidden></label>
+        <button type="button" id="fBdFotoDel" class="btn link small hidden">Foto verwijderen</button>
+      </div>
+    </div>
 
     <div class="only-afspraak">
       <label class="check"><input type="checkbox" id="fHeleDag"> Hele dag</label>
@@ -439,6 +447,17 @@
     <input id="scanCode" inputmode="numeric" pattern="[0-9]*" maxlength="14" placeholder="Of typ de cijfers van de barcode" aria-label="Barcode">
     <button type="submit" class="btn">Zoek</button>
   </form>
+</dialog>
+
+<!-- Foto uitsnijden (inzoomen en verschuiven) -->
+<dialog id="cropDlg" class="viewer crop">
+  <div class="viewer-bar">
+    <button type="button" id="cropCancel" class="btn small">Annuleren</button>
+    <span>Zoom in en schuif tot het juiste deel in de cirkel staat</span>
+    <button type="button" id="cropOk" class="btn small primary">Gebruiken</button>
+  </div>
+  <canvas id="cropCanvas"></canvas>
+  <div class="crop-zoom"><span class="zic">−</span><input type="range" id="cropZoom" min="1" max="6" step="0.01" value="1" aria-label="Zoom"><span class="zic">+</span></div>
 </dialog>
 
 <!-- Bevestigen / melding -->

@@ -701,3 +701,14 @@ body:has(#userList.leeg) .sub-head { display: none; }
 .invite-box label { display: grid; gap: 4px; }
 .invite-box select { font-size: .85rem; }
 .rolbadge { font-weight: 700; color: var(--accent); }
+
+/* ---------- Foto uitsnijden ---------- */
+dialog.crop[open] { display: flex; flex-direction: column; }
+dialog.crop .viewer-bar span { font-size: .8rem; }
+dialog.crop .viewer-bar .btn:not(.primary) { background: #2b313a; color: #fff; border-color: #3d4450; }
+#cropCanvas { flex: 1; width: 100%; min-height: 0; touch-action: none; display: block; background: #000; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; padding: 12px 18px calc(14px + var(--safe-b)); background: #1b1f25; color: #fff; }
+.crop-zoom input { flex: 1; accent-color: #fff; min-height: 0; padding: 0; background: none; border: 0; }
+.crop-zoom .zic { font-size: 1.3rem; width: 18px; text-align: center; }
+.av.bd .ic { width: 55%; height: 55%; }
+.bdav { display: inline-block; vertical-align: -4px; margin-right: 6px; width: 20px !important; height: 20px !important; }

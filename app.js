@@ -181,7 +181,7 @@ function itemHtml(o) {
   const { ev } = o;
   return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ev.type === "feestdag" ? "hol" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)};${stripeOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
-    <span class="body"><span class="t">${ev.type === "verjaardag" ? ic("cake", "bd-ic") : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? visIc(ev, "lock-ic") : ""}${esc(labelOf(o))}</span>
+    <span class="body"><span class="t">${ev.type === "verjaardag" ? (ev.foto ? `<span class="av photo xs bdav" style="--c:#d6336c;background-image:url('${ev.foto}')"></span>` : ic("cake", "bd-ic")) : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? visIc(ev, "lock-ic") : ""}${esc(labelOf(o))}</span>
     <span class="who">${whoHtml(ev)}${ev.notitie ? `<span class="note">${esc(ev.notitie)}</span>` : ""}${ev.locatie && !isBusy(ev) ? `<span class="loc" data-maps="${esc(ev.locatie)}">${ic("pin")}${esc(ev.locatie)}</span>` : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? ic("repeat", "mini-ic") : ""}</span>${ev.bijlagen?.length && !isBusy(ev) ? `<span class="atts">${ev.bijlagen.slice(0, 4).map((b, i) => `<span class="att-thumb" data-att="${esc(ev.id)}" data-i="${i}" style="background-image:url('${b.data}')"></span>`).join("")}</span>` : ""}</span>
   </button>`;
 }
@@ -587,6 +587,20 @@ const setVis = v => {
   $("#visHint").textContent = VIS_HINT[v];
 };
 document.querySelectorAll("#visSeg button").forEach(b => b.onclick = () => setVis(b.dataset.vis));
+let bdFoto = "";
+function renderBdFoto() {
+  const el = $("#fBdFotoPrev");
+  el.style.backgroundImage = bdFoto ? `url('${bdFoto}')` : "";
+  el.classList.toggle("photo", !!bdFoto);
+  el.innerHTML = bdFoto ? "" : ic("cake");
+  $("#fBdFotoDel").classList.toggle("hidden", !bdFoto);
+}
+$("#fBdFotoIn").onchange = async e => {
+  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+  try { const d = await openCrop(f, 256); if (d) { bdFoto = d; renderBdFoto(); } } catch (err) { notify(err.message); }
+};
+$("#fBdFotoCam").onchange = e => $("#fBdFotoIn").onchange(e);
+$("#fBdFotoDel").onclick = async () => { if (await ask("Foto verwijderen?")) { bdFoto = ""; renderBdFoto(); } };
 $("#fHeleDag").onchange = () => $("#timeRow").classList.toggle("hidden", $("#fHeleDag").checked);
 $("#fHerhaling").onchange = () => $("#totLabel").classList.toggle("hidden", $("#fHerhaling").value === "geen");
 
@@ -618,6 +632,7 @@ function openEvent(ev, dateKey, type) {
   $("#fNotitie").value = ev?.notitie || "";
   setVis(VIS_HINT[ev?.zichtbaarheid] ? ev.zichtbaarheid : "alles");
   bijlagen = (ev?.bijlagen || []).map(b => ({ ...b })); renderBijlagen();
+  bdFoto = ev?.type === "verjaardag" ? (ev.foto || "") : ""; renderBdFoto();
   $("#fLocatie").value = ev?.locatie || ""; updateMaps();
   chosen = new Set(ev ? ev.leden || [] : state.tab !== "alle" ? [state.tab] : []);
   renderChips();
@@ -659,6 +674,7 @@ $("#eventForm").onsubmit = async e => {
     zichtbaarheid: evType === "afspraak" ? vis : "alles",
     lezers: [...chosen].map(id => lid(id)?.email).filter(Boolean),
     bijlagen: bijlagen.slice(),
+    foto: evType === "verjaardag" ? bdFoto : undefined,
     locatie: evType === "verjaardag" ? "" : $("#fLocatie").value.trim()
   };
   if (bday) {
@@ -727,7 +743,7 @@ $("#mFotoCam").onchange = e => $("#mFotoIn").onchange(e);
 $("#mFotoIn").onchange = async e => {
   const f = e.target.files?.[0]; e.target.value = "";
   if (!f) return;
-  try { memberFoto = await resizePhoto(f); renderFotoPrev(); } catch (err) { notify(err.message); }
+  try { const d = await openCrop(f, 256); if (d) { memberFoto = d; renderFotoPrev(); } } catch (err) { notify(err.message); }
 };
 $("#mFotoDel").onclick = async () => { if (await ask("Pasfoto verwijderen?")) { memberFoto = ""; renderFotoPrev(); } };
 $("#mNaam").addEventListener("input", renderFotoPrev);
@@ -946,7 +962,7 @@ function renderSettings() {
     .map(e => ({ e, n: nextBirthday(e.datum, e.jaarOnbekend), a: ageNow(e.datum, e.jaarOnbekend) }))
     .sort((x, y) => x.n.days - y.n.days);
   $("#bdayList").innerHTML = bdays.map(({ e, n, a }) => `<li><button data-bd="${esc(e.id)}">
-     <span class="av bd">${ic("cake")}</span>
+     ${e.foto ? `<span class="av photo" style="--c:#d6336c;background-image:url('${e.foto}')"></span>` : `<span class="av bd">${ic("cake")}</span>`}
      <span class="li-main"><b>${esc(e.titel)}</b><small class="muted">${a !== null ? jaar(a) + " · " : ""}${fmt(n.date, { day: "numeric", month: "long" })}${e.leden?.length ? " · " + esc(whoOf(e)) : ""}</small></span>
      <span class="when ${n.days <= 7 ? "soon" : ""}">${n.age !== null ? `wordt ${n.age}<br>` : ""}${whenText(n.days)}</span></button></li>`
   ).join("") || `<li class="muted">Nog geen losse verjaardagen</li>`;
@@ -1608,6 +1624,87 @@ new MutationObserver(ms => {
   }
 }).observe(document.body, { childList: true, subtree: true });
 
+
+// ------------------------------------------------------------ foto uitsnijden (zoom & verschuif)
+const crop = { img: null, s: 1, min: 1, ox: 0, oy: 0, L: 0, resolve: null, ptrs: new Map(), start: null };
+function cropDraw() {
+  const c = $("#cropCanvas"), g = c.getContext("2d"), W = c.width, H = c.height;
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  if (!crop.img) return;
+  g.drawImage(crop.img, crop.ox, crop.oy, crop.img.naturalWidth * crop.s, crop.img.naturalHeight * crop.s);
+  // donker buiten de cirkel
+  g.save(); g.fillStyle = "rgba(0,0,0,.6)"; g.beginPath(); g.rect(0, 0, W, H);
+  g.arc(W / 2, H / 2, crop.L / 2, 0, Math.PI * 2, true); g.fill("evenodd"); g.restore();
+  g.strokeStyle = "#fff"; g.lineWidth = 2 * (window.devicePixelRatio || 1);
+  g.beginPath(); g.arc(W / 2, H / 2, crop.L / 2, 0, Math.PI * 2); g.stroke();
+}
+function cropClamp() {
+  const c = $("#cropCanvas"), W = c.width, H = c.height, iw = crop.img.naturalWidth * crop.s, ih = crop.img.naturalHeight * crop.s;
+  const left = W / 2 - crop.L / 2, top = H / 2 - crop.L / 2;
+  crop.ox = Math.min(left, Math.max(left + crop.L - iw, crop.ox));
+  crop.oy = Math.min(top, Math.max(top + crop.L - ih, crop.oy));
+}
+function cropZoomTo(ns, cx, cy) {
+  ns = Math.max(crop.min, Math.min(crop.min * 6, ns));
+  crop.ox = cx - (cx - crop.ox) * ns / crop.s; crop.oy = cy - (cy - crop.oy) * ns / crop.s; crop.s = ns;
+  cropClamp(); cropDraw();
+  $("#cropZoom").value = String(crop.s / crop.min);
+}
+/** Opent het uitsnijscherm voor een bestand; geeft een vierkante JPEG (dataURL) of null. */
+function openCrop(file, size = 256) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      crop.img = img; crop.resolve = v => { URL.revokeObjectURL(url); resolve(v); }; crop.size = size;
+      $("#cropDlg").showModal();
+      requestAnimationFrame(() => {
+        const c = $("#cropCanvas"), dpr = Math.min(2, window.devicePixelRatio || 1);
+        c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+        crop.L = Math.min(c.width, c.height) * 0.82;
+        crop.min = crop.L / Math.min(img.naturalWidth, img.naturalHeight); crop.s = crop.min;
+        crop.ox = (c.width - img.naturalWidth * crop.s) / 2;
+        crop.oy = (c.height - img.naturalHeight * crop.s) / 2 - (img.naturalHeight > img.naturalWidth ? img.naturalHeight * crop.s * 0.08 : 0);
+        cropClamp(); cropDraw(); $("#cropZoom").value = "1";
+      });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Deze afbeelding kan niet worden geopend.")); };
+    img.src = url;
+  });
+}
+function cropFinish(ok) {
+  let out = null;
+  if (ok && crop.img) {
+    const c = $("#cropCanvas"), o = document.createElement("canvas"); o.width = o.height = crop.size;
+    const sx = (c.width / 2 - crop.L / 2 - crop.ox) / crop.s, sy = (c.height / 2 - crop.L / 2 - crop.oy) / crop.s, sw = crop.L / crop.s;
+    const g = o.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, crop.size, crop.size);
+    g.drawImage(crop.img, sx, sy, sw, sw, 0, 0, crop.size, crop.size);
+    out = o.toDataURL("image/jpeg", 0.85);
+  }
+  $("#cropDlg").close(); crop.img = null;
+  const r = crop.resolve; crop.resolve = null; r?.(out);
+}
+$("#cropOk").onclick = () => cropFinish(true);
+$("#cropCancel").onclick = () => cropFinish(false);
+$("#cropDlg").addEventListener("cancel", e => { e.preventDefault(); cropFinish(false); });
+$("#cropZoom").addEventListener("input", e => { const c = $("#cropCanvas"); cropZoomTo(crop.min * +e.target.value, c.width / 2, c.height / 2); });
+{
+  const c = $("#cropCanvas");
+  const pos = e => { const r = c.getBoundingClientRect(), k = c.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+  c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); crop.ptrs.set(e.pointerId, pos(e)); crop.start = null; });
+  c.addEventListener("pointermove", e => {
+    if (!crop.ptrs.has(e.pointerId) || !crop.img) return;
+    const prev = crop.ptrs.get(e.pointerId), cur = pos(e);
+    crop.ptrs.set(e.pointerId, cur);
+    if (crop.ptrs.size === 1) { crop.ox += cur[0] - prev[0]; crop.oy += cur[1] - prev[1]; cropClamp(); cropDraw(); return; }
+    const [a, b] = [...crop.ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    if (crop.start) { crop.ox += mx - crop.start.mx; crop.oy += my - crop.start.my; cropZoomTo(crop.s * d / crop.start.d, mx, my); }
+    crop.start = { d, mx, my };
+  });
+  const up = e => { crop.ptrs.delete(e.pointerId); crop.start = null; };
+  c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+  c.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = pos(e); cropZoomTo(crop.s * (e.deltaY < 0 ? 1.1 : 1 / 1.1), x, y); }, { passive: false });
+}
 // ------------------------------------------------------------ uitklapbare instellingen
 /** Maakt van elke <h3> in de instellingen een uitklapbaar blok (stand wordt onthouden). */
 function accordion(root) {

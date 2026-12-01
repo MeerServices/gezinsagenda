@@ -25,7 +25,7 @@ export const CHAPTERS = [
   ["Gezinsleden", [
     "Bovenaan staat je eigen agenda met je naam en leeftijd. De andere gezinsleden staan ernaast als rondje met hun pasfoto of beginletter. Het eerste rondje met de poppetjes is Iedereen. Tik op een rondje om alleen de afspraken van die persoon en de gezinsafspraken te zien.",
     "Achter Gezinsagenda bovenin staat de naam van jullie gezin. De beheerder vult die in onder Instellingen, Gezinsleden, bij Naam van het gezin.",
-    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto (met Foto maken direct via de camera, of Uit galerij), verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Nieuwe gezinsleden voegt de beheerder toe onder Instellingen, Gezinsleden."
+    "Tik nog een keer op het actieve tabblad om dat gezinslid te bewerken: naam, pasfoto (met Foto maken direct via de camera, of Uit galerij; daarna zoom je in met twee vingers of de schuif en verschuif je de foto tot het juiste deel in de cirkel staat), verjaardag, e-mailadres, telefoonnummer en kleur. Met het telefoontje naast het nummer bel je diegene direct. Nieuwe gezinsleden voegt de beheerder toe onder Instellingen, Gezinsleden."
   ]],
   ["Afspraken", [
     "Tik op de blauwe plusknop en kies Afspraak. Vul een titel en datum in, en een begin- en eindtijd, of vink Hele dag aan. Met t/m maak je een afspraak van meerdere dagen.",
@@ -38,7 +38,7 @@ export const CHAPTERS = [
   ]],
   ["Verjaardagen", [
     "Vul bij een gezinslid de geboortedatum in; de verjaardag staat dan elk jaar automatisch in de agenda, met de leeftijd die diegene wordt.",
-    "Voor opa, oma, familie en vrienden tik je op de plusknop en kies je Verjaardag, of je gaat naar Instellingen, Verjaardagen. Je kunt aangeven bij wie iemand hoort, bijvoorbeeld opa van Jack. Weet je het geboortejaar niet, vink dan Geboortejaar onbekend aan.",
+    "Voor opa, oma, familie en vrienden tik je op de plusknop en kies je Verjaardag, of je gaat naar Instellingen, Verjaardagen. Je kunt aangeven bij wie iemand hoort, bijvoorbeeld opa van Jack. Weet je het geboortejaar niet, vink dan Geboortejaar onbekend aan. Je kunt ook een foto toevoegen; die staat dan bij de verjaardag in de agenda.",
     "Onder Instellingen staat de lijst gesorteerd op wie het eerst jarig is."
   ]],
   ["Vakanties", [
