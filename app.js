@@ -13,6 +13,25 @@ const BDAY_KLEUR = "#d6336c";
 const HOUR = 56;
 hydrateIcons();
 
+// oogje bij elk wachtwoordveld: wachtwoord tonen / verbergen
+document.querySelectorAll('input[type="password"]').forEach(inp => {
+  const wrap = document.createElement("span");
+  wrap.className = "pw-wrap";
+  inp.parentNode.insertBefore(wrap, inp);
+  wrap.appendChild(inp);
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "pw-eye"; b.setAttribute("aria-label", "Wachtwoord tonen");
+  b.innerHTML = ic("eye");
+  b.onclick = () => {
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    b.innerHTML = ic(show ? "eyeOff" : "eye");
+    b.setAttribute("aria-label", show ? "Wachtwoord verbergen" : "Wachtwoord tonen");
+    inp.focus();
+  };
+  wrap.appendChild(b);
+});
+
 /** Huidige leeftijd in jaren, of null als onbekend. */
 function ageNow(datum, jaarOnbekend) {
   if (!datum || jaarOnbekend) return null;

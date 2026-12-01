@@ -89,7 +89,6 @@ function fbSubscribe(onStatus) {
     }));
   }
   // laat zien dat een uitgenodigde persoon de uitnodiging heeft geaccepteerd
-  const me = normEmail(fb.auth.currentUser?.email);
   if (me) fb.fs.updateDoc(fb.fs.doc(col("toegang"), me), { actief: fb.fs.serverTimestamp() }).catch(() => { });
 }
 

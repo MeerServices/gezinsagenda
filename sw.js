@@ -1,5 +1,5 @@
 // Service worker: app werkt ook offline. Verhoog VERSIE na elke update.
-const VERSIE = "ga-v8";
+const VERSIE = "ga-v9";
 const BESTANDEN = ["./", "index.html", "styles.css", "app.js", "store.js", "dates.js",
   "firebase-config.js", "icons.js", "holidays.js", "manifest.json", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
