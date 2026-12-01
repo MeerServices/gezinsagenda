@@ -755,3 +755,8 @@ body:not(.super) .super-only { display: none !important; }
 .log-row .lm .lx { display: block; font-size: .72rem; color: var(--muted); margin-top: 2px; opacity: .8; }
 .log-foot { display: flex; gap: 8px; justify-content: space-between; padding: 8px 12px calc(8px + var(--safe-b, 0px)); border-top: 1px solid var(--line); background: var(--card); }
 .log-leeg { text-align: center; color: var(--muted); padding: 40px 10px; }
+/* niets mag breder zijn dan het scherm: de agenda staat vast en schuift niet heen en weer */
+html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior-x: none; }
+.view { overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y pinch-zoom; }
+.wday, .wday > *, .daylist, .crow { min-width: 0; max-width: 100%; }
+.crow .cloc { min-width: 0; max-width: 40%; }
