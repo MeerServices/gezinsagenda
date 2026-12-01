@@ -1,5 +1,5 @@
 // Opslaglaag: Firebase (Firestore + Auth) of lokale demomodus.
-import { firebaseConfig, GEZIN_ID } from "./firebase-config.js";
+import { firebaseConfig, GEZIN_ID, BEHEERDERS } from "./firebase-config.js";
 
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 export const isDemo = !firebaseConfig.apiKey || firebaseConfig.apiKey === "VUL-IN";
@@ -24,13 +24,13 @@ function mergePrivate() {
   const details = (e, d, extra) => ({ ...e, titel: d.titel ?? e.titel, notitie: d.notitie ?? "", bijlagen: d.bijlagen || [], locatie: d.locatie || "", ...extra });
   const lijst = raw.afspraken.map(e => {
     if (eigen.has(e.id)) return details(e, eigen.get(e.id), { _eigen: true, lezers: eigen.get(e.id).lezers || [] });
-    if (gedeeld.has(e.id)) return details(e, gedeeld.get(e.id), { _lezer: true });
+    if (gedeeld.has(e.id)) return details(e, gedeeld.get(e.id), isSuper() ? { _eigen: true, _super: true, lezers: gedeeld.get(e.id).lezers || [] } : { _lezer: true });
     return e;
   });
-  // helemaal privé: staat alleen in /prive
-  for (const d of raw.prive) if (d.alleen) {
+  // helemaal privé: staat alleen in /prive (de hoofdbeheerder ziet ook die van anderen)
+  for (const d of [...raw.prive, ...(isSuper() ? raw.gedeeld.filter(x => !eigen.has(x.id)) : [])]) if (d.alleen) {
     const { alleen, lezers, ...ev } = d;
-    lijst.push({ ...ev, zichtbaarheid: "prive", _eigen: true });
+    lijst.push({ ...ev, zichtbaarheid: "prive", _eigen: true, ...(normEmail(ev.eigenaar) !== me ? { _super: true } : {}) });
   }
   data = { ...data, afspraken: lijst };
 }
@@ -40,6 +40,8 @@ export const onData = fn => { listeners.push(fn); fn(data); };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const normEmail = e => String(e || "").trim().toLowerCase();
+/** Hoofdbeheerder (meersamsung@gmail.com): ziet en beheert alles, ook privé-afspraken en taken van anderen. */
+export const isSuper = () => isDemo || (BEHEERDERS || []).map(normEmail).includes(me);
 
 // ---------------------------------------------------------------- DEMO
 const LS = "ga-gezinsagenda-demo";
@@ -89,12 +91,13 @@ function fbSubscribe(onStatus) {
   me = normEmail(fb.auth.currentUser?.email);
   const sources = [
     ["leden", col("leden")], ["afspraken", col("afspraken")], ["toegang", col("toegang")],
-    // taken: alleen die van mij, waar ik aan gekoppeld ben, of die voor het hele gezin zijn
-    ["takenMijn", fb.fs.query(col("taken"), fb.fs.where("lezers", "array-contains", me))],
-    ["takenAllen", fb.fs.query(col("taken"), fb.fs.where("iedereen", "==", true))],
+    // taken: alleen die van mij, waar ik aan gekoppeld ben, of die voor het hele gezin zijn (hoofdbeheerder: alles)
+    ...(isSuper() ? [["takenMijn", col("taken")]] : [
+      ["takenMijn", fb.fs.query(col("taken"), fb.fs.where("lezers", "array-contains", me))],
+      ["takenAllen", fb.fs.query(col("taken"), fb.fs.where("iedereen", "==", true))]]),
     ["boodschappen", col("boodschappen")],
     ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))],
-    ["gedeeld", fb.fs.query(col("prive"), fb.fs.where("lezers", "array-contains", me))]
+    ["gedeeld", isSuper() ? col("prive") : fb.fs.query(col("prive"), fb.fs.where("lezers", "array-contains", me))]
   ];
   unsubs.push(fb.fs.onSnapshot(fb.fs.doc(col("instellingen"), "feestdagen"), snap => {
     data = { ...data, feestdagen: snap.exists() ? snap.data() : null }; emit();
@@ -219,7 +222,7 @@ const afgeschermd = e => e && e.zichtbaarheid && e.zichtbaarheid !== "alles";
 function evTitel(e) {
   const wanneer = [e.datum && datumTxt(e.datum), e.heleDag ? "hele dag" : [e.start, e.eind].filter(Boolean).join("–")].filter(Boolean).join(" ");
   const soort = e.type === "verjaardag" ? "verjaardag " : e.type === "vakantie" ? "vakantie " : "";
-  const t = afgeschermd(e) ? "afgeschermde afspraak" : (e.titel || "(zonder titel)");
+  const t = e.titel || "(zonder titel)";
   return `${soort}${t}${wanneer ? " · " + wanneer : ""}${afgeschermd(e) ? ` · ${{ betrokkenen: "alleen betrokkenen", bezet: "alleen bezet", prive: "privé" }[e.zichtbaarheid] || e.zichtbaarheid}` : ""}`;
 }
 
@@ -450,7 +453,7 @@ export async function saveEvent(ev) {
   e.eigenaar ||= me;
   const vis = e.zichtbaarheid || "alles";
   { const oud = e.id && data.afspraken.find(x => x.id === e.id);
-    const geheim = x => afgeschermd(e) || afgeschermd(oud) ? !/^(titel|notitie|locatie|foto's\/krabbels):/.test(x) : true;
+    const geheim = () => true; // het logboek is alleen voor de hoofdbeheerder, die alles mag zien
     if (oud) { const d = verschil(oud, e).filter(geheim); if (d.length) log("gewijzigd", "afspraak", evTitel(e), d); }
     else log("aangemaakt", "afspraak", evTitel(e), velden(e, ["titel", "datum", "start", "eind", "heleDag"]).filter(geheim)); }
   if (isDemo) return save("afspraken", e, { zonderLog: true });

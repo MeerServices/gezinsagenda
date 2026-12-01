@@ -34,7 +34,7 @@ export const CHAPTERS = [
     "Tik op de blauwe plusknop en kies Afspraak. Vul een titel en datum in, en een begin- en eindtijd, of vink Hele dag aan. Met t/m maak je een afspraak van meerdere dagen.",
     "Bij Herhalen kies je elke dag, elke week, om de week, elke maand of elk jaar, eventueel tot een bepaalde datum.",
     "Bij Voor wie kies je de gezinsleden. Kies je niemand, dan is de afspraak voor het hele gezin. Is een afspraak voor meerdere personen, dan staan hun rondjes en kleuren op de afspraak.",
-    "Bij Wie mag dit zien kies je uit vier mogelijkheden. Hele gezin: iedereen ziet alles. Betrokkenen: alleen de personen die je bij Voor wie hebt gekozen zien alles, de rest ziet Bezet. Alleen bezet: de anderen zien alleen een gestreept blok met het tijdvak. Privé: alleen jij ziet de afspraak, voor de anderen staat er niets. Bij de laatste drie kun alleen jij de afspraak wijzigen.",
+    "Bij Wie mag dit zien kies je uit vier mogelijkheden. Hele gezin: iedereen ziet alles. Betrokkenen: alleen de personen die je bij Voor wie hebt gekozen zien alles, de rest ziet Bezet. Alleen bezet: de anderen zien alleen een gestreept blok met het tijdvak. Privé: alleen jij ziet de afspraak, voor de anderen staat er niets. Bij de laatste drie kun alleen jij de afspraak wijzigen. Let op: de hoofdbeheerder kan alles zien en aanpassen, ook afgeschermde en privé-afspraken.",
     "Bij Locatie vul je een adres of plaats in. De locatie staat daarna op de afspraak, in elk overzicht van de dag. Tik erop, of op de knop Maps in het formulier, om Google Maps met de route te openen.",
     "Bij de notitie kun je met Camera direct een foto maken, met Galerij een bestaande foto kiezen, of met Krabbel iets tekenen. Krabbel opent een schermvullend tekenvel: kies een kleur en pendikte, maak een fout ongedaan met de terugpijl, en tik op Klaar. De foto's en krabbels staan daarna klein op de afspraak, ook in het dagoverzicht. Tik op een plaatje om het schermvullend te bekijken; bij meerdere plaatjes veeg je naar links of rechts.",
     "Tik op een afspraak om hem te wijzigen of te verwijderen. Bij verwijderen vraagt de app altijd eerst: weet je het zeker?",
@@ -66,6 +66,7 @@ export const CHAPTERS = [
   ]],
 
   ["Beheerder", [
+    "De hoofdbeheerder, het account meersamsung@gmail.com, kan alles zien en aanpassen: ook privé- en afgeschermde afspraken, alle taken, en de naam, pasfoto en het telefoonnummer van iedereen. Alleen de hoofdbeheerder heeft het logboek.",
     "Sommige dingen kan alleen de beheerder doen: gezinsleden toevoegen en verwijderen, de verjaardag en het e-mailadres van een gezinslid wijzigen, de naam van het gezin aanpassen, accounts aanmaken en verwijderen, rollen kiezen, wachtwoorden wijzigen en feestdagen aanpassen.",
     "De naam, de pasfoto en het telefoonnummer van een gezinslid kan alleen die persoon zelf of de superbeheerder wijzigen, ook andere beheerders niet. Andere gezinsleden kunnen wel de kleur van een gezinslid aanpassen, en gewoon afspraken, losse verjaardagen, vakanties, taken en boodschappen toevoegen. Onder Instellingen, Account staat of je beheerder bent."
   ]],
@@ -73,12 +74,12 @@ export const CHAPTERS = [
     "Alleen de superbeheerder, het beheeraccount meersamsung@gmail.com, heeft een logboek. Je vindt het onder Instellingen, Logboek, Logboek openen.",
     "Het logboek houdt alles bij: afspraken, verjaardagen, vakanties, taken, boodschappen en gezinsleden die worden aangemaakt, gewijzigd of verwijderd, accounts die worden aangemaakt of verwijderd, rollen die veranderen, wachtwoorden die worden gewijzigd, de naam van het gezin en de feestdagen, en wie er in- en uitlogt. Bij elke regel staat wie het deed, wanneer, met welk toestel, en bij een wijziging precies wat er veranderde, bijvoorbeeld begin: 10:00 naar 11:00.",
     "Bovenin zoek je op een naam, titel of wijziging, en kies je een persoon, een soort, zoals afspraken of accounts, of een actie, zoals verwijderd. Onderaan laad je oudere regels. Met Exporteren download je wat je ziet als bestand voor Excel.",
-    "Afgeschermde afspraken, dus alleen betrokkenen, alleen bezet of privé, blijven ook in het logboek afgeschermd: je ziet dat er iets is aangemaakt of gewijzigd en wanneer, maar niet de titel, notitie of locatie.",
+    "Omdat alleen de hoofdbeheerder het logboek ziet, staat daar ook bij afgeschermde en privé-afspraken precies wat er is gewijzigd.",
     "Niemand kan een regel in het logboek aanpassen. Alleen de superbeheerder kan regels die ouder zijn dan een jaar wissen; ook dat komt dan in het logboek."
   ]],
   ["Taken", [
     "Tik onderaan op Taken. Typ bovenin een taak en tik op het plusje. Tik op het rondje als een taak klaar is.",
-    "Een taak is van degene die hem aanmaakt. Alleen de maker kan de taak wijzigen, gezinsleden eraan koppelen of eraf halen, en hem verwijderen.",
+    "Een taak is van degene die hem aanmaakt. Alleen de maker kan de taak wijzigen, gezinsleden eraan koppelen of eraf halen, en hem verwijderen. De hoofdbeheerder ziet alle taken en kan ze ook aanpassen.",
     "Tik op een taak en kies bij Voor wie de gezinsleden. Wie je koppelt, ziet de taak daarna ook en mag hem afvinken. Kies je Hele gezin, dan ziet iedereen hem. Kies je niemand, dan ziet alleen jij de taak; er staat dan alleen jij bij. Bij een taak van iemand anders staat van en de naam van de maker.",
     "Typ je bovenin een taak terwijl Iedereen gekozen is, dan is hij voor het hele gezin. Heb je een gezinslid gekozen, dan wordt de taak aan die persoon gekoppeld.",
     "Je kunt een taak ook een datum geven of laten herhalen, bijvoorbeeld elke week. Vink je een herhalende taak af, dan schuift hij door naar de volgende keer.",

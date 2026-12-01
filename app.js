@@ -1333,7 +1333,7 @@ function nextDate(datum, herh) {
   return key(d);
 }
 /** Taak van mij (of een oude taak zonder eigenaar): dan mag ik hem wijzigen, koppelen en verwijderen. */
-const eigenTaak = t => !t.eigenaar || store.normEmail(t.eigenaar) === state.me;
+const eigenTaak = t => isSuper() || !t.eigenaar || store.normEmail(t.eigenaar) === state.me;
 const voorMij = x => state.tab === "alle" || !x.leden?.length || x.leden.includes(state.tab);
 function taskHtml(t) {
   const today = key(new Date());
