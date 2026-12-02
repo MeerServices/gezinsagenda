@@ -50,9 +50,9 @@ service cloud.firestore {
     // Overige gegevens (taken, boodschappen, ...).
     match /gezinnen/{gezin}/{col}/{id} {
       allow read: if toegang(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen', 'boodschappen']);
       allow write: if schrijven(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen', 'boodschappen']);
     }
 
     // Taken: van degene die ze aanmaakt (eigenaar). Zichtbaar voor de eigenaar, de gekoppelde
@@ -70,6 +70,22 @@ service cloud.firestore {
         || (ikBen(resource.data.get('eigenaar', '')) && ikBen(request.resource.data.eigenaar))
         || !('eigenaar' in resource.data)
         || (ziet() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['klaar', 'afgerond', 'datum', 'laatstGedaan', 'gewijzigd'])));
+    }
+
+    // Boodschappen: net als taken van de maker. Zichtbaar voor de maker, de gekoppelde gezinsleden
+    // of het hele gezin; alleen de maker (en de hoofdbeheerder) wijzigt, wie hem ziet mag hem in het mandje leggen.
+    match /gezinnen/{gezin}/boodschappen/{id} {
+      function zietBs() {
+        return resource.data.get('iedereen', false) == true || mijnEmail() in resource.data.get('lezers', []);
+      }
+      allow read: if toegang(gezin) && (superBeheerder() || zietBs() || !('eigenaar' in resource.data));
+      allow create: if schrijven(gezin) && (ikBen(request.resource.data.eigenaar) || superBeheerder());
+      allow delete: if schrijven(gezin) && (superBeheerder() || ikBen(resource.data.get('eigenaar', '')) || !('eigenaar' in resource.data));
+      allow update: if schrijven(gezin) && (
+        superBeheerder()
+        || (ikBen(resource.data.get('eigenaar', '')) && ikBen(request.resource.data.eigenaar))
+        || !('eigenaar' in resource.data)
+        || (zietBs() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['klaar', 'gewijzigd'])));
     }
 
     // Gekoppelde agenda's (iCal-link): de link is geheim; alleen de eigenaar en de hoofdbeheerder.

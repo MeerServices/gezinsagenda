@@ -1485,11 +1485,14 @@ function onthoud(naam) {
 }
 const zoekterm = b => [b.merk && !norm2(b.naam).includes(norm2(b.merk)) ? b.merk : "", b.naam].filter(Boolean).join(" ");
 const norm2 = t => prijs.norm(t);
+/** Boodschap van mij (of een oude zonder eigenaar): dan mag ik hem wijzigen, koppelen en verwijderen. */
+const eigenItem = b => isSuper() || !b.eigenaar || store.normEmail(b.eigenaar) === state.me;
 async function addBoodschap(b) {
-  const bestaand = state.boodschappen.find(x => !x.klaar && ((b.barcode && x.barcode === b.barcode) || norm2(x.naam) === norm2(b.naam)));
+  const bestaand = state.boodschappen.find(x => !x.klaar && eigenItem(x) && ((b.barcode && x.barcode === b.barcode) || norm2(x.naam) === norm2(b.naam)));
   if (bestaand) return store.saveItem({ ...bestaand, aantal: (bestaand.aantal || 1) + 1 });
   onthoud(b.naam);
-  return store.saveItem({ aantal: 1, klaar: false, gemaakt: Date.now(), door: state.me, merk: "", inhoud: "", foto: "", barcode: "", ...b });
+  return store.saveItem({ aantal: 1, klaar: false, gemaakt: Date.now(), door: state.me, eigenaar: state.me, merk: "", inhoud: "", foto: "", barcode: "",
+    leden: state.tab !== "alle" ? [state.tab] : [], iedereen: state.tab === "alle", ...b });
 }
 function ensurePrices() {
   if (prijs.pricesReady() || prijsStatus === "laden") return;
@@ -1497,11 +1500,21 @@ function ensurePrices() {
   prijs.loadPrices().then(() => { prijsStatus = "klaar"; if (state.view === "boodschappen") render(true); if ($("#itemDlg").open) renderItemPrices(); })
     .catch(() => { prijsStatus = "fout"; if (state.view === "boodschappen") render(true); });
 }
+let bsTotaalOpen = (() => { try { return localStorage.getItem("ga-bs-totaal") === "1"; } catch { return false; } })();
+/** Regeltje onder een boodschap: van wie hij is en voor wie. */
+function bsWie(b) {
+  const delen = [];
+  if (!eigenItem(b) || (isSuper() && b.eigenaar && store.normEmail(b.eigenaar) !== state.me)) delen.push(`van ${esc(wieNaam(b.eigenaar))}`);
+  if (b.leden?.length) delen.push(b.leden.map(lid).filter(Boolean).map(m => esc(m.naam)).join(", "));
+  else if (b.eigenaar && !b.iedereen) delen.push("alleen jij");
+  return delen.length ? `<small class="bs-wie">${delen.join(" · ")}</small>` : "";
+}
 function renderBoodschappen() {
   $("#periodTitle").textContent = "Boodschappen";
   ensurePrices();
-  const open = state.boodschappen.filter(b => !b.klaar).sort((a, b) => (a.gemaakt || 0) - (b.gemaakt || 0));
-  const klaar = state.boodschappen.filter(b => b.klaar);
+  const zicht = state.boodschappen.filter(voorMij);
+  const open = zicht.filter(b => !b.klaar).sort((a, b) => (a.gemaakt || 0) - (b.gemaakt || 0));
+  const klaar = zicht.filter(b => b.klaar);
   const totals = {}; let gevonden = 0;
   const rows = open.map(b => {
     const m = prijs.pricesReady() ? prijs.matchItem(zoekterm(b), b.inhoud) : [];
@@ -1511,9 +1524,9 @@ function renderBoodschappen() {
     return `<div class="bs-item" data-item="${esc(b.id)}">
       <button type="button" class="check" data-bsdone="${esc(b.id)}" aria-label="Afvinken"></button>
       ${b.foto ? `<img class="bs-foto" src="${esc(b.foto)}" alt="">` : ""}
-      <span class="body"><b>${esc(b.naam)}</b><small class="muted">${[b.merk, b.inhoud].filter(Boolean).map(esc).join(" · ")}</small>
+      <span class="body"><b>${esc(b.naam)}</b><small class="muted">${[b.merk, b.inhoud].filter(Boolean).map(esc).join(" · ")}</small>${bsWie(b)}
         ${best ? `<small class="bs-best">${euro(best.prijs * (b.aantal || 1))} bij ${esc(best.naam)}${best.omgerekend ? " (omgerekend)" : ""}</small>` : prijs.pricesReady() ? `<small class="muted">geen prijs gevonden</small>` : ""}</span>
-      <span class="qty"><button type="button" data-qty="-1" data-id="${esc(b.id)}" aria-label="Minder">${ic("minus")}</button><b>${b.aantal || 1}</b><button type="button" data-qty="1" data-id="${esc(b.id)}" aria-label="Meer">${ic("plus")}</button></span>
+      ${eigenItem(b) ? `<span class="qty"><button type="button" data-qty="-1" data-id="${esc(b.id)}" aria-label="Minder">${ic("minus")}</button><b>${b.aantal || 1}</b><button type="button" data-qty="1" data-id="${esc(b.id)}" aria-label="Meer">${ic("plus")}</button></span>` : `<span class="qty"><b>${b.aantal || 1}×</b></span>`}
     </div>`;
   }).join("");
   const sums = Object.entries(totals).filter(([, t]) => t.n === gevonden && gevonden > 0).sort((a, b) => a[1].som - b[1].som);
@@ -1527,7 +1540,7 @@ function renderBoodschappen() {
       <button type="button" id="bsClear" class="btn small">Mandje leegmaken</button></details>` : ""}
     <div class="bs-sum">
       ${prijsStatus === "laden" ? `<p class="muted">Supermarktprijzen laden… (eenmalig ongeveer 10 MB)</p>` : prijsStatus === "fout" ? `<p class="muted">Prijzen konden niet worden geladen. Controleer je internet.</p>` : ""}
-      ${sums.length ? `<h3>${ic("cart")}Wat kost dit lijstje?</h3>${sums.map(([id, t], i) => `<div class="shop-row ${i === 0 ? "best" : ""}"><span class="dot" style="background:${prijs.WINKELS[id].kleur}"></span><b>${t.naam}</b><span>${euro(t.som)}</span>${i === 0 ? `<em>goedkoopst</em>` : ""}</div>`).join("")}` : ""}
+      ${sums.length ? `<details class="fold bs-totaal" ${bsTotaalOpen ? "open" : ""}><summary>${ic("cart")}<span>Wat kost dit lijstje?</span><span class="bs-tot-kort">${euro(sums[0][1].som)} bij ${esc(sums[0][1].naam)}</span></summary>${sums.map(([id, t], i) => `<div class="shop-row ${i === 0 ? "best" : ""}"><span class="dot" style="background:${prijs.WINKELS[id].kleur}"></span><b>${t.naam}</b><span>${euro(t.som)}</span>${i === 0 ? `<em>goedkoopst</em>` : ""}</div>`).join("")}</details>` : ""}
       ${others.length && gevonden ? `<details class="fold"><summary>Winkels met niet alles (${others.length})</summary>${others.map(([id, t]) => `<div class="shop-row"><span class="dot" style="background:${prijs.WINKELS[id].kleur}"></span><b>${t.naam}</b><span>${euro(t.som)}</span><em>${t.n} van ${gevonden}</em></div>`).join("")}</details>` : ""}
       <details class="fold"><summary>Aanbiedingen bekijken</summary><div class="aanb">${Object.entries(prijs.WINKELS).map(([id, w]) => `<a class="btn small" href="${w.aanb}" target="_blank" rel="noopener"><span class="dot" style="background:${w.kleur}"></span>${w.naam}</a>`).join("")}</div></details>
       ${pd ? `<small class="muted">Prijzen: Checkjebon.nl, bijgewerkt ${fmt(pd, { day: "numeric", month: "short" })}. Een schatting: controleer in de winkel.</small>` : ""}
@@ -1540,8 +1553,12 @@ function renderBoodschappen() {
     $("#bsInput").focus();
   };
   $("#bsScan").onclick = openScan;
+  document.querySelector(".bs-totaal")?.addEventListener("toggle", e => { bsTotaalOpen = e.target.open; try { localStorage.setItem("ga-bs-totaal", bsTotaalOpen ? "1" : "0"); } catch { } });
   const bc = $("#bsClear");
-  if (bc) bc.onclick = async () => { if (await ask(`${klaar.length} ${klaar.length === 1 ? "product" : "producten"} uit het mandje verwijderen?`, { ok: "Leegmaken" })) for (const b of klaar) await store.deleteItem(b.id); };
+  if (bc) bc.onclick = async () => {
+    const mijn = klaar.filter(eigenItem);
+    if (await ask(`${mijn.length} ${mijn.length === 1 ? "product" : "producten"} uit het mandje verwijderen?${mijn.length < klaar.length ? "\nBoodschappen van anderen blijven staan; die kan alleen de maker verwijderen." : ""}`, { ok: "Leegmaken" })) for (const b of mijn) await store.deleteItem(b.id);
+  };
 }
 
 // klikken in taken- en boodschappenlijst
@@ -1549,10 +1566,10 @@ $("#view").addEventListener("click", async e => {
   if (state.view !== "taken" && state.view !== "boodschappen") return;
   const d = e.target.closest("[data-done]"); if (d) { e.stopPropagation(); return toggleTask(d.dataset.done); }
   const bd = e.target.closest("[data-bsdone]");
-  if (bd) { const b = state.boodschappen.find(x => x.id === bd.dataset.bsdone); if (b) await store.saveItem({ ...b, klaar: !b.klaar }); return; }
+  if (bd) { const b = state.boodschappen.find(x => x.id === bd.dataset.bsdone); if (b) await store.itemStatus(b.id, { klaar: !b.klaar }); return; }
   const q = e.target.closest("[data-qty]");
   if (q) {
-    const b = state.boodschappen.find(x => x.id === q.dataset.id); if (!b) return;
+    const b = state.boodschappen.find(x => x.id === q.dataset.id); if (!b || !eigenItem(b)) return;
     const n = (b.aantal || 1) + +q.dataset.qty;
     if (n < 1) { if (await ask(`${b.naam} van de lijst halen?`)) await store.deleteItem(b.id); return; }
     return store.saveItem({ ...b, aantal: Math.min(99, n) });
@@ -1576,8 +1593,30 @@ function renderItemPrices() {
       <span>${euro(x.prijs)}</span></a>`).join("") : `<p class="muted">Geen prijzen gevonden. Probeer een andere of preciezere naam.</p>`;
 }
 ["#iNaam", "#iMerk", "#iInhoud"].forEach(s => $(s).addEventListener("input", () => { clearTimeout(renderItemPrices.t); renderItemPrices.t = setTimeout(renderItemPrices, 300); }));
+let itemChosen = new Set(), itemIedereen = false;
+function renderItemChips() {
+  const mag = !editingItem || eigenItem(editingItem);
+  $("#iLeden").innerHTML = `<button type="button" class="chip ${itemIedereen ? "on" : ""}" style="--c:var(--accent)" data-allen="1" ${mag ? "" : "disabled"}>${ic("users", "mini-ic")}Hele gezin</button>` + sortedLeden().map(m =>
+    `<button type="button" class="chip ${itemChosen.has(m.id) ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}" ${mag ? "" : "disabled"}>${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
+  const ik = mag ? "jij" : "de maker";
+  $("#iLedenHint").textContent = itemIedereen ? "Het hele gezin ziet deze boodschap." : itemChosen.size ? `${ik[0].toUpperCase() + ik.slice(1)} en de gekozen gezinsleden zien deze boodschap.` : `Niemand gekozen: alleen ${ik} ziet deze boodschap.`;
+}
+$("#iLeden").onclick = e => {
+  if (editingItem && !eigenItem(editingItem)) return;
+  if (e.target.closest("[data-allen]")) { itemIedereen = !itemIedereen; return renderItemChips(); }
+  const c = e.target.closest("[data-id]"); if (!c) return;
+  itemChosen.has(c.dataset.id) ? itemChosen.delete(c.dataset.id) : itemChosen.add(c.dataset.id); renderItemChips();
+};
 function openItem(b) {
   editingItem = b;
+  itemChosen = new Set(b.leden || []); itemIedereen = !!b.iedereen || !b.eigenaar;
+  const mag = eigenItem(b);
+  ["#iNaam", "#iMerk", "#iInhoud", "#iAantal"].forEach(x => $(x).disabled = !mag);
+  $("#deleteItemBtn").classList.toggle("hidden", !mag);
+  $("#itemForm button[type=submit]").classList.toggle("hidden", !mag);
+  $("#iEigenaar").classList.toggle("hidden", mag);
+  if (!mag) $("#iEigenaar").textContent = `Deze boodschap is van ${wieNaam(b.eigenaar)}. Je kunt hem in het mandje leggen; alleen ${wieNaam(b.eigenaar)} kan hem wijzigen of verwijderen.`;
+  renderItemChips();
   $("#itemDlgTitle").textContent = b.naam;
   $("#iNaam").value = b.naam; $("#iMerk").value = b.merk || ""; $("#iInhoud").value = b.inhoud || ""; $("#iAantal").value = b.aantal || 1;
   $("#iFoto").classList.toggle("hidden", !b.foto); if (b.foto) $("#iFoto").src = b.foto;
@@ -1587,11 +1626,13 @@ function openItem(b) {
 $("#itemForm").onsubmit = async e => {
   e.preventDefault();
   const naam = $("#iNaam").value.trim(); if (!naam || !editingItem) return;
-  await store.saveItem({ ...editingItem, naam, merk: $("#iMerk").value.trim(), inhoud: $("#iInhoud").value.trim(), aantal: Math.max(1, Math.min(99, +$("#iAantal").value || 1)) });
+  if (!eigenItem(editingItem)) return notify("Alleen de maker kan deze boodschap wijzigen.");
+  await store.saveItem({ ...editingItem, naam, merk: $("#iMerk").value.trim(), inhoud: $("#iInhoud").value.trim(), aantal: Math.max(1, Math.min(99, +$("#iAantal").value || 1)),
+    leden: [...itemChosen], iedereen: itemIedereen });
   $("#itemDlg").close();
 };
 $("#deleteItemBtn").onclick = async () => {
-  if (!editingItem || !await ask(`${editingItem.naam} van de lijst halen?`)) return;
+  if (!editingItem || !eigenItem(editingItem) || !await ask(`${editingItem.naam} van de lijst halen?`)) return;
   await store.deleteItem(editingItem.id); $("#itemDlg").close();
 };
 
@@ -2251,7 +2292,7 @@ store.start((user, info = {}) => {
   $("#logoutBtn").classList.toggle("hidden", store.isDemo);
   $("#pwBtn").classList.toggle("hidden", store.isDemo);
   if (user) render();
-  if (user && !store.isDemo) setTimeout(() => store.migrateTaken(), 4000); // oude taken krijgen een eigenaar
+  if (user && !store.isDemo) setTimeout(() => { store.migrateTaken(); store.migrateBoodschappen(); }, 4000); // oude taken en boodschappen krijgen een eigenaar
   let pwNaLink = false; try { pwNaLink = localStorage.getItem("ga-pw-na-link") === "1"; if (pwNaLink && info.viaLink) localStorage.removeItem("ga-pw-na-link"); } catch { }
   // welkomstvraag voor een wachtwoord: maar één keer per account op dit toestel
   const askKey = "ga-pw-gevraagd-" + state.me;

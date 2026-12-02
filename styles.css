@@ -855,3 +855,9 @@ body.zoekend .viewbar, body.zoekend .fab { visibility: hidden; }
   .help-bar #helpPlay { padding: 8px 10px; }
   .help-bar h2 { font-size: 1.05rem; }
 }
+/* boodschappen: van wie, en het uitklapbare totaal */
+.bs-wie { display: block; font-size: .74rem; color: var(--muted); font-weight: 600; }
+.bs-totaal > summary { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.bs-totaal > summary .ic { width: 18px; height: 18px; flex: none; }
+.bs-totaal > summary .bs-tot-kort { margin-left: auto; margin-right: 6px; font-weight: 600; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.bs-totaal[open] > summary .bs-tot-kort { display: none; }

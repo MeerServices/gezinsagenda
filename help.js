@@ -95,6 +95,8 @@ export const CHAPTERS = [
     "Taken waarvan de datum voorbij is, worden rood. Kies je bovenin een gezinslid, dan zie je alleen diens taken en de taken voor iedereen. Afgeronde taken staan onderaan onder Afgerond; daar kun je je eigen afgeronde taken ook in één keer wissen."
   ]],
   ["Boodschappen", [
+    "Elke boodschap is van degene die hem op de lijst zet. Typ je hem terwijl Iedereen gekozen is, dan is hij voor het hele gezin; heb je een gezinslid gekozen, dan wordt hij aan die persoon gekoppeld. Tik op een boodschap en kies bij Voor wie de gezinsleden of Hele gezin; kies je niemand, dan ziet alleen jij hem. Bij een boodschap van iemand anders staat van en de naam van de maker. Iedereen die een boodschap ziet, kan hem in het mandje leggen; alleen de maker en de hoofdbeheerder kunnen hem wijzigen of verwijderen.",
+    "Wat kost dit lijstje? is uitklapbaar. Ingeklapt zie je meteen het goedkoopste totaal en bij welke supermarkt; tik erop om alle winkels te zien. De app onthoudt of je het open of dicht wilt.",
     "Tik onderaan op Boodschappen. Typ wat er gehaald moet worden; tijdens het typen stelt de app voor wat je eerder op de lijst had. Met plus en min pas je het aantal aan.",
     "Met de barcodeknop scan je een product met de camera. De app zoekt naam, merk, inhoud en foto op in Open Food Facts. Lukt de camera niet, typ dan de cijfers van de barcode in.",
     "Bij elk product staat de laagste prijs en bij welke supermarkt. Onderaan zie je wat het hele lijstje kost bij elke supermarkt, de goedkoopste bovenaan. Tik op een product voor de prijzen bij alle supermarkten, met een link naar hun webwinkel.",

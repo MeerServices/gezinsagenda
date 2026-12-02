@@ -83,6 +83,7 @@ async function fbInit() {
 const col = name => fb.fs.collection(fb.db, "gezinnen", GEZIN_ID, name);
 let unsubs = [];
 let takenBron = { takenMijn: [], takenAllen: [] };
+let bsBron = { bsMijn: [], bsAllen: [] };
 let actiefGezet = false;
 
 function fbSubscribe(onStatus) {
@@ -95,7 +96,10 @@ function fbSubscribe(onStatus) {
     ...(isSuper() ? [["takenMijn", col("taken")]] : [
       ["takenMijn", fb.fs.query(col("taken"), fb.fs.where("lezers", "array-contains", me))],
       ["takenAllen", fb.fs.query(col("taken"), fb.fs.where("iedereen", "==", true))]]),
-    ["boodschappen", col("boodschappen")],
+    // boodschappen: net als taken van de maker; zichtbaar voor de maker, gekoppelden of het hele gezin (hoofdbeheerder: alles)
+    ...(isSuper() ? [["bsMijn", col("boodschappen")]] : [
+      ["bsMijn", fb.fs.query(col("boodschappen"), fb.fs.where("lezers", "array-contains", me))],
+      ["bsAllen", fb.fs.query(col("boodschappen"), fb.fs.where("iedereen", "==", true))]]),
     // gekoppelde agenda's (iCal-link): de link is geheim, dus alleen de eigenaar (en de hoofdbeheerder)
     ["koppelingen", isSuper() ? col("koppelingen") : fb.fs.query(col("koppelingen"), fb.fs.where("eigenaar", "==", me))],
     ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))],
@@ -111,6 +115,7 @@ function fbSubscribe(onStatus) {
     unsubs.push(fb.fs.onSnapshot(ref, opts, snap => {
       const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       if (name in raw) { raw[name] = docs; mergePrivate(); }
+      else if (name.startsWith("bs")) { bsBron[name] = docs; data = { ...data, boodschappen: [...new Map([...bsBron.bsMijn, ...bsBron.bsAllen].map(t => [t.id, t])).values()] }; }
       else if (name.startsWith("taken")) { takenBron[name] = docs; data = { ...data, taken: [...new Map([...takenBron.takenMijn, ...takenBron.takenAllen].map(t => [t.id, t])).values()] }; }
       else data = { ...data, [name]: docs };
       if (name === "toegang" && !actiefGezet && me && docs.some(d => d.id === me)) {
@@ -542,7 +547,33 @@ export async function migrateTaken() {
   return n;
 }
 export const deleteTask = id => remove("taken", id);
-export const saveItem = b => save("boodschappen", b);
+/** Boodschap: van de maker (eigenaar); gekoppelde gezinsleden of het hele gezin zien hem en mogen hem in het mandje leggen. */
+export const saveItem = b => {
+  const eigenaar = normEmail(b.eigenaar || b.door || me);
+  return save("boodschappen", { ...b, eigenaar, leden: b.leden || [], iedereen: !!b.iedereen, lezers: [...new Set([eigenaar, ...ledenMail(b.leden)])] });
+};
+/** Alleen 'in het mandje' wijzigen; mag ook wie de boodschap ziet. */
+export async function itemStatus(id, velden) {
+  const oud = data.boodschappen.find(x => x.id === id);
+  if (oud && "klaar" in velden && oud.klaar !== velden.klaar) log(velden.klaar ? "in mandje" : "uit mandje", "boodschap", oud.naam);
+  if (isDemo) { data = { ...data, boodschappen: data.boodschappen.map(x => x.id === id ? { ...x, ...velden } : x) }; demoSave(); emit(); return; }
+  await fb.fs.updateDoc(fb.fs.doc(col("boodschappen"), id), { ...velden, gewijzigd: fb.fs.serverTimestamp() });
+}
+/** Oude boodschappen (van vóór 'eigenaar') eenmalig omzetten: blijven zichtbaar voor het hele gezin. */
+export async function migrateBoodschappen() {
+  if (isDemo || !fb) return 0;
+  let n = 0;
+  try {
+    const snap = await fb.fs.getDocs(col("boodschappen"));
+    for (const d of snap.docs) {
+      const b = d.data(); if (b.eigenaar) continue;
+      const eigenaar = normEmail(b.door) || me;
+      await fb.fs.updateDoc(d.ref, { eigenaar, leden: b.leden || [], iedereen: true, lezers: [eigenaar] });
+      n++;
+    }
+  } catch (e) { /* met de nieuwe regels mag dit niet meer; dan is alles al omgezet */ }
+  return n;
+}
 /** Gekoppelde agenda (iCal-link, bijv. Somtoday). */
 export const saveKoppeling = k => save("koppelingen", { ...k, eigenaar: normEmail(k.eigenaar || me) }, { zonderLog: true });
 export const deleteKoppeling = id => remove("koppelingen", id, { zonderLog: true });
