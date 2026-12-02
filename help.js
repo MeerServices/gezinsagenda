@@ -93,7 +93,7 @@ export const CHAPTERS = [
     "Niemand kan een regel in het logboek aanpassen. Alleen de superbeheerder kan regels die ouder zijn dan een jaar wissen; ook dat komt dan in het logboek."
   ]],
   ["Mijn apps", [
-    "Bovenaan, naast de printer, staat het appsicoon: vier vierkantjes. Daarmee open je je andere projecten, zoals UR Urenregistratie, RC Remote Control, FM Fold Manager, FR Fuel Run en DM de dagelijkse mailsamenvatting. Tik op een tegel en de app opent in een nieuw venster.",
+    "Bovenaan, naast de printer, staat het appsicoon: vier vierkantjes. Daarmee open je je andere projecten, zoals UR Urenregistratie, RC Remote Control, FM Fold Manager, FR Fuel Run, DM de dagelijkse mailsamenvatting en BB Bonnenbak. Tik op een tegel en de app opent in een nieuw venster.",
     "Fold Manager is een app op de Android-telefoon. Die start alleen vanaf die telefoon, en pas als daar Fold Manager versie 6.7 of nieuwer op staat. Op een iPhone staat bij FM: alleen op Android.",
     "De superbeheerder beheert de lijst onder Instellingen, Mijn apps. Tik op een app om de afkorting, naam of link te wijzigen, of om hem te verwijderen. Met App toevoegen zet je er een nieuwe bij. Een app zonder link staat er wel, maar opent nog niets. Zet het vinkje Ook zichtbaar voor de andere gezinsleden aan als het hele gezin de app mag zien; anders ziet alleen de superbeheerder hem."
   ]],

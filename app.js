@@ -3030,7 +3030,8 @@ function standaardApps() { return [
   { afk: "RC", naam: "Remote Control (X-RDP)", url: "https://meerservices.github.io/x-rdp/", iedereen: false },
   { afk: "FM", naam: "Fold Manager", url: "intent://open#Intent;scheme=foldmanager;package=com.meerservices.foldmanager;end", iedereen: false },
   { afk: "FR", naam: "Fuel Run", url: "https://meerservices.github.io/fuel-run/", iedereen: false },
-  { afk: "DM", naam: "Dagelijkse mailsamenvatting", url: "https://github.com/MeerServices/F8M/blob/briefing/briefing/mail.txt", iedereen: false }
+  { afk: "DM", naam: "Dagelijkse mailsamenvatting", url: "https://github.com/MeerServices/F8M/blob/briefing/briefing/mail.txt", iedereen: false },
+  { afk: "BB", naam: "Bonnenbak", url: "https://meerservices.github.io/BB/", iedereen: false }
 ]; }
 const APP_KLEUREN = ["#2f6fde", "#0f9d74", "#e0752b", "#9b4dca", "#d23f6c", "#2a9bb5", "#7a8a1f", "#b5532a"];
 function alleApps() { return Array.isArray(state.algemeen?.apps) ? state.algemeen.apps : standaardApps(); }
@@ -3098,7 +3099,7 @@ $("#appDel").onclick = async () => {
   await bewaarApps(alleApps().filter((_, i) => i !== appIdx));
 };
 $("#appUpBtn").onclick = async () => {
-  if (!await ask("De standaardlijst terugzetten (UR, RC, FM, FR en DM)? Je eigen wijzigingen aan de lijst vervallen.", { ok: "Terugzetten" })) return;
+  if (!await ask("De standaardlijst terugzetten (UR, RC, FM, FR, DM en BB)? Je eigen wijzigingen aan de lijst vervallen.", { ok: "Terugzetten" })) return;
   await bewaarApps(standaardApps());
 };
 
