@@ -2559,19 +2559,34 @@ const kopDelen = k => (k.delen || k.leden || []).filter(id => id !== kopLid(k) &
 const kopUrl = u => String(u || "").trim().replace(/^webcal:\/\//i, "https://");
 const KOP_VELDEN = ["titel", "datum", "einde", "start", "eind", "heleDag", "locatie", "notitie", "herhaling", "tot"];
 
+/**
+ * Agenda (ICS) ophalen. Sommige sites (zoals Mijn Kliko) staan rechtstreeks ophalen door een andere
+ * website niet toe; dan gaat het via het eigen doorgeefluik (Google Apps Script van de hoofdbeheerder).
+ */
+async function haalAgenda(url) {
+  const fout = r => r.status === 404 || r.status === 401 || r.status === 403 ? "de link werkt niet (meer). Kopieer hem opnieuw." : "de agenda gaf fout " + r.status;
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error(fout(r));
+    return await r.text();
+  } catch (err) {
+    if (!(err instanceof TypeError)) throw err;
+    const p = state.algemeen?.icsProxy;
+    if (!p?.url) throw new Error("de agenda kon niet worden opgehaald. Controleer de link en je internetverbinding.");
+    let r;
+    try { r = await fetch(`${p.url}?k=${encodeURIComponent(p.k || "")}&url=${encodeURIComponent(url)}`, { cache: "no-store" }); }
+    catch { throw new Error("de agenda kon niet worden opgehaald, ook niet via het doorgeefluik. Controleer je internetverbinding."); }
+    const t = await r.text();
+    if (!r.ok || /^FOUT/.test(t)) throw new Error(/geen toegang/.test(t) ? "het doorgeefluik weigert (sleutel klopt niet)." : /\b(404|401|403)\b/.test(t) ? "de link werkt niet (meer). Kopieer hem opnieuw." : "de agenda kon niet worden opgehaald (" + (t.slice(0, 60) || r.status) + ").");
+    return t;
+  }
+}
 /** Haalt de agenda van een koppeling op en zet de afspraken bij: nieuwe erbij, gewijzigde bijwerken, verdwenen weg. */
 async function syncKoppeling(k, { melden = false } = {}) {
   if (kopBezig.has(k.id)) return;
   kopBezig.add(k.id); renderKoppelingen();
   try {
-    let tekst;
-    try {
-      const r = await fetch(kopUrl(k.url), { cache: "no-store" });
-      if (!r.ok) throw new Error(r.status === 404 || r.status === 401 || r.status === 403 ? "de link werkt niet (meer). Kopieer hem opnieuw." : "de agenda gaf fout " + r.status);
-      tekst = await r.text();
-    } catch (err) {
-      throw new Error(err instanceof TypeError ? "de agenda kon niet worden opgehaald. Controleer de link en je internetverbinding." : err.message);
-    }
+    const tekst = await haalAgenda(kopUrl(k.url));
     if (!/BEGIN:VCALENDAR/i.test(tekst)) throw new Error("dit is geen iCal-agenda. Controleer de link.");
     let { events } = parseIcs(tekst, k.naam);
     // vuilnisbak buitenzetten: de ophaaldag wordt een herinnering op de avond ervoor
