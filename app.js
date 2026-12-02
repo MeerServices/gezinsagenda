@@ -136,7 +136,7 @@ function visibleEvents() {
   const uit = new Set(state.verborgen.filter(id => lid(id)));
   const bron = new Set(state.bronUit);
   const all = [...state.afspraken, ...virt, ...fd, ...tk]
-    .filter(e => !(e.koppelingId && bron.has("k:" + e.koppelingId)) && !(e.type === "verjaardag" && bron.has("bday")) && !(e.type === "taak" && bron.has("taak")) && !(e.type === "feestdag" && bron.has("fd")))
+    .filter(e => !(e.koppelingId && bron.has("k:" + e.koppelingId)) && !(e.type === "verjaardag" && bron.has("bday")) && !(e.type === "taak" && bron.has("taak")) && !(e.type === "feestdag" && bron.has("fd")) && !(e.type === "vakantie" && bron.has("vac")))
     .filter(e => !uit.size || !e.leden?.length || e.leden.some(id => !uit.has(id)));
   if (state.tab === "alle") return all;
   return all.filter(e => !e.leden?.length || e.leden.includes(state.tab));
@@ -234,7 +234,7 @@ let bronOpen = false;
 function bronLijst() {
   const kop = [...new Map(state.afspraken.filter(e => e.koppelingId).map(e => [e.koppelingId, e.koppelingNaam || "Gekoppelde agenda"])).entries()];
   return [...kop.map(([id, naam]) => ["k:" + id, /afval/i.test(naam) ? "trash" : "repeat", naam, "#64748b"]),
-    ["bday", "cake", "Verjaardagen", BDAY_KLEUR], ["fd", "flag", "Feestdagen", FD_KLEUR], ["taak", "check", "Taken met een datum", "#2f6fb5"]];
+    ["bday", "cake", "Verjaardagen", BDAY_KLEUR], ["fd", "flag", "Feestdagen", FD_KLEUR], ["vac", "sun", "Vakanties", VAC_KLEUR], ["taak", "check", "Taken met een datum", "#2f6fb5"]];
 }
 function bronSchakelaars() {
   const lijst = bronLijst(), uit = lijst.filter(([k]) => state.bronUit.includes(k)).length;
