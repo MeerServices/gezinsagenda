@@ -313,9 +313,10 @@
   <p class="muted small">Zet de ophaaldagen van de vuilnisbakken in de agenda, op de avond ervoor als herinnering om ze buiten te zetten. Daarvoor is het adres van het gezin nodig (bij Gezinsleden &amp; toegang).</p>
   <p id="afvalAdres" class="small"></p>
   <ol class="afval-stappen small">
-    <li>Open de afvalkalender van je gemeente en vul je postcode en huisnummer in.</li>
-    <li>Zoek daar de knop of link voor een <b>agenda-abonnement</b> (ICS, iCal of "toevoegen aan agenda") en kopieer die link.</li>
-    <li>Tik hieronder op <b>Link plakken</b> en plak hem.</li>
+    <li>Tik op <b>Afvalkalender van de gemeente</b> en log in met je postcode en huisnummer.</li>
+    <li>Open <b>Afvalkalender</b> en tik op <b>ICS agenda abonnement</b> (bij andere gemeenten: "agenda-abonnement", "iCal" of "toevoegen aan agenda").</li>
+    <li>Houd je vinger op de lange link onder <b>"Afvalkalender in iCal-indeling abonneer url"</b> en kies <b>Kopiëren</b>. Het is niet het adres bovenin de browser; de goede link bevat <i>download.php</i> en <i>wasteCalendarICS</i>.</li>
+    <li>Tik hieronder op <b>Link plakken</b>, houd je vinger in het veld iCal-link, kies <b>Plakken</b> en tik op <b>Opslaan en ophalen</b>.</li>
   </ol>
   <div class="afval-knoppen">
     <a id="afvalSite" class="btn" target="_blank" rel="noopener"><i data-ic="link"></i>Afvalkalender van de gemeente</a>
@@ -356,10 +357,11 @@
     <label>Naam<input id="kNaam" maxlength="40" placeholder="bijv. Somtoday Jack" required></label>
     <label>iCal-link<textarea id="kUrl" rows="3" required placeholder="https://… of webcal://…" autocapitalize="off" spellcheck="false" data-geen-dicteer></textarea></label>
     <details class="imp-how">
-      <summary>Waar vind ik de link van Somtoday?</summary>
-      <p>Open Somtoday in de browser en log in. Ga naar <b>Rooster</b> of <b>Agenda</b>, en kies bij de instellingen (het tandwieltje) <b>Agenda koppelen</b> of <b>iCalendar</b>. Kopieer de link die daar staat en plak hem hierboven.</p>
-      <p>In de Somtoday-app staat het soms onder <b>Instellingen › Agenda synchroniseren</b>. Elke leerling heeft een eigen link.</p>
-      <p>Ook links van Google Agenda ("Geheim adres in iCal-indeling"), Outlook ("ICS-koppeling") en andere agenda's werken.</p>
+      <summary>Waar vind ik de link? (Somtoday, afval, Google, Outlook)</summary>
+      <p><b>Somtoday (rooster):</b> log in als leerling op somtoday.nl in de browser (niet in de app). Ga naar <b>Agenda</b> of <b>Rooster</b> en open <b>Mijn instellingen</b> (soms het tandwieltje). Kies daar het koppelen met een externe agenda (<b>iCalendar</b>). Je krijgt een lange link die begint met https://api.somtoday.nl/…; kopieer die. Elke leerling heeft een eigen link; met het ouderaccount kan het niet altijd.</p>
+      <p><b>Afvalkalender Maassluis (Mijn Kliko):</b> log in met postcode en huisnummer, open <b>Afvalkalender</b> en tik op <b>ICS agenda abonnement</b>. Kopieer de lange link onder <b>"Afvalkalender in iCal-indeling abonneer url"</b> (die bevat download.php en wasteCalendarICS). Niet het adres bovenin de browser.</p>
+      <p><b>Google Agenda:</b> Instellingen › kies de agenda › <b>Geheim adres in iCal-indeling</b>. <b>Outlook:</b> Instellingen › Agenda › Gedeelde agenda's › <b>Agenda publiceren</b> › ICS-link.</p>
+      <p>Tip: houd je vinger op de link en kies Kopiëren. Loopt de link van het scherm af, sleep dan de handgreepjes tot het einde, zodat hij helemaal mee gaat.</p>
     </details>
     <label>Van wie is deze agenda?
       <select id="kLid" required></select>
