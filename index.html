@@ -245,8 +245,15 @@
   </div>
   <h3><i data-ic="users"></i>Gezinsleden &amp; toegang</h3>
   <label id="gezinsNaamWrap">Naam van het gezin (groepsnaam, staat achter "Gezinsagenda")
-    <span class="tel-row"><input id="gezinsNaamIn" maxlength="40" placeholder="bijv. Van der Meer"><button type="button" id="gezinsNaamSave" class="btn small">Opslaan</button></span>
+    <input id="gezinsNaamIn" maxlength="40" placeholder="bijv. Van der Meer">
   </label>
+  <label>Adres (straat en huisnummer)<input id="gAdres" maxlength="80" placeholder="bijv. Dorpsstraat 12" autocomplete="street-address"></label>
+  <div class="row">
+    <label>Postcode<input id="gPostcode" maxlength="7" placeholder="1234 AB" autocapitalize="characters" autocomplete="postal-code"></label>
+    <label>Plaats<input id="gPlaats" maxlength="40" placeholder="bijv. Maassluis" autocomplete="address-level2"></label>
+  </div>
+  <label>Telefoon (vast nummer van het gezin)<span class="tel-row"><input id="gTel" type="tel" maxlength="20" placeholder="010 123 45 67" autocomplete="tel"><a id="gTelBel" class="btn small hidden" aria-label="Bellen"><i data-ic="phone"></i></a></span></label>
+  <button type="button" id="gezinsNaamSave" class="btn small">Gezinsgegevens opslaan</button>
   <p class="muted small">Tik op een gezinslid om naam, foto, verjaardag, e-mail en telefoon te wijzigen, en (als beheerder) het account, het wachtwoord en de rol.</p>
   <ul id="memberList" class="list"></ul>
   <button id="addMemberBtn" class="btn"><i data-ic="plus"></i>Gezinslid toevoegen</button>
@@ -302,6 +309,18 @@
   <p class="muted small">Koppel een agenda met een iCal-link, bijvoorbeeld het rooster uit Somtoday. De afspraken worden automatisch bijgewerkt zolang de link werkt.</p>
   <ul id="kopList" class="list"></ul>
   <button id="kopAddBtn" class="btn"><i data-ic="plus"></i>Agenda koppelen…</button>
+  <h3><i data-ic="trash"></i>Afvalkalender</h3>
+  <p class="muted small">Zet de ophaaldagen van de vuilnisbakken in de agenda, op de avond ervoor als herinnering om ze buiten te zetten. Daarvoor is het adres van het gezin nodig (bij Gezinsleden &amp; toegang).</p>
+  <p id="afvalAdres" class="small"></p>
+  <ol class="afval-stappen small">
+    <li>Open de afvalkalender van je gemeente en vul je postcode en huisnummer in.</li>
+    <li>Zoek daar de knop of link voor een <b>agenda-abonnement</b> (ICS, iCal of "toevoegen aan agenda") en kopieer die link.</li>
+    <li>Tik hieronder op <b>Link plakken</b> en plak hem.</li>
+  </ol>
+  <div class="afval-knoppen">
+    <a id="afvalSite" class="btn" target="_blank" rel="noopener"><i data-ic="link"></i>Afvalkalender van de gemeente</a>
+    <button type="button" id="afvalKoppel" class="btn primary"><i data-ic="plus"></i>Link plakken</button>
+  </div>
   <h3><i data-ic="mic"></i>Stembediening</h3>
   <p class="muted small">Met een codewoord kun je afspraken verwijderen met je stem. Zeg bijvoorbeeld "verwijder tandarts morgen". De app noemt de afspraak en vraagt je codewoord. Kies een gewoon woord dat goed te verstaan is, bijv. "appelboom". Het codewoord geldt alleen op dit toestel.</p>
   <form id="codeForm" class="code-form">
@@ -351,6 +370,7 @@
       <div id="kLeden" class="chips"></div>
       <small class="hint">Alleen nodig als je hieronder Betrokkenen kiest.</small>
     </fieldset>
+    <label class="check"><input type="checkbox" id="kBuiten"> Op de avond ervoor zetten om 20:00 (vuilnisbak buitenzetten)</label>
     <label>Wie mag dit zien?
       <select id="kVis">
         <option value="alles">Hele gezin: iedereen ziet alles</option>

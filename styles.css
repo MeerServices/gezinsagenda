@@ -861,3 +861,14 @@ body.zoekend .viewbar, body.zoekend .fab { visibility: hidden; }
 .bs-totaal > summary .ic { width: 18px; height: 18px; flex: none; }
 .bs-totaal > summary .bs-tot-kort { margin-left: auto; margin-right: 6px; font-weight: 600; color: var(--muted); font-size: .85rem; white-space: nowrap; }
 .bs-totaal[open] > summary .bs-tot-kort { display: none; }
+/* afvalkalender */
+.afval-stappen { margin: 4px 0 8px; padding-left: 20px; display: grid; gap: 4px; }
+.afval-knoppen { display: flex; flex-wrap: wrap; gap: 8px; }
+.afval-knoppen .btn { display: inline-flex; align-items: center; gap: 6px; }
+#afvalAdres { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+/* nieuwere browsers zetten de inhoud van <details> in een eigen vak: ook daar onder elkaar */
+details.set-acc[open]::details-content { display: grid; gap: 10px; }
+details.set-acc > .btn, details.set-acc > button.btn, details.set-acc > a.btn { justify-self: start; }
+details.set-acc > .sub-head { display: block; margin-top: 6px; }
+/* een verborgen veld neemt zijn microfoontje mee */
+.dict-wrap:has(> input.hidden), .dict-wrap:has(> textarea.hidden) { display: none !important; }

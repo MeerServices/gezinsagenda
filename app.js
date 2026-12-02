@@ -1037,7 +1037,13 @@ $("#deleteMemberBtn").onclick = async () => {
 // --- instellingen
 $("#gezinsNaamSave").onclick = async () => {
   if (!isAdmin()) return notify(ADMIN_MSG);
-  try { await store.saveAlgemeen({ gezinsnaam: $("#gezinsNaamIn").value.trim() }); $("#gezinsNaamSave").textContent = "Opgeslagen"; setTimeout(() => $("#gezinsNaamSave").textContent = "Opslaan", 1500); }
+  const pc = $("#gPostcode").value.trim().toUpperCase().replace(/\s+/g, "");
+  if (pc && !/^\d{4}[A-Z]{2}$/.test(pc)) { $("#gPostcode").focus(); return notify("Vul de postcode in als 4 cijfers en 2 letters, bijvoorbeeld 3142 AB."); }
+  try {
+    await store.saveAlgemeen({ gezinsnaam: $("#gezinsNaamIn").value.trim(), adres: $("#gAdres").value.trim(), postcode: pc ? pc.slice(0, 4) + " " + pc.slice(4) : "",
+      plaats: cap($("#gPlaats").value.trim()), telefoon: $("#gTel").value.trim() });
+    $("#gezinsNaamSave").textContent = "Opgeslagen"; setTimeout(() => $("#gezinsNaamSave").textContent = "Gezinsgegevens opslaan", 1500);
+  }
   catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); }
 };
 function renderSettings() {
@@ -1046,6 +1052,11 @@ function renderSettings() {
   document.body.classList.toggle("super", isSuper());
   $("#gezinsNaamIn").value = state.algemeen?.gezinsnaam || "";
   $("#gezinsNaamIn").disabled = !isAdmin();
+  const al = state.algemeen || {};
+  if (document.activeElement?.closest?.("#settingsDlg label") == null) { $("#gAdres").value = al.adres || ""; $("#gPostcode").value = al.postcode || ""; $("#gPlaats").value = al.plaats || ""; $("#gTel").value = al.telefoon || ""; }
+  ["#gAdres", "#gPostcode", "#gPlaats", "#gTel"].forEach(x => $(x).disabled = !isAdmin());
+  const tel = intlPhone(al.telefoon); $("#gTelBel").classList.toggle("hidden", !al.telefoon); if (al.telefoon) $("#gTelBel").href = "tel:" + (tel ? "+" + tel : al.telefoon);
+  renderAfval();
   $("#gezinsNaamSave").classList.toggle("hidden", !isAdmin());
   $("#addMemberBtn").classList.toggle("hidden", !isAdmin());
   $("#fdForm").classList.toggle("hidden", !isAdmin());
@@ -2539,9 +2550,9 @@ renderTlUren();
 // ------------------------------------------------------------ gekoppelde agenda's (iCal-link, bijv. Somtoday)
 const KOP_TERUG = 14, KOP_VOORUIT = 400;    // dagen terug / vooruit die worden bijgehouden
 const KOP_ELKE = 30 * 60 * 1000;           // automatisch bijwerken: elk half uur
-let kopBezig = new Set(), kopEdit = null, kopChosen = new Set();
+let kopBezig = new Set(), kopEdit = null, kopChosen = new Set(), kopAfval = false;
 /** Van welk gezinslid is deze gekoppelde agenda? (oude koppelingen: het gezinslid van wie hem maakte) */
-const kopLid = k => k.lidId && lid(k.lidId) ? k.lidId
+const kopLid = k => k.lidId === "gezin" ? "" : k.lidId && lid(k.lidId) ? k.lidId
   : state.leden.find(m => m.email && store.normEmail(m.email) === store.normEmail(k.eigenaar))?.id || (k.leden || [])[0] || "";
 /** Wie mag (bij "Betrokkenen") ook meekijken, naast de eigenaar. */
 const kopDelen = k => (k.delen || k.leden || []).filter(id => id !== kopLid(k) && lid(id));
@@ -2562,7 +2573,13 @@ async function syncKoppeling(k, { melden = false } = {}) {
       throw new Error(err instanceof TypeError ? "de agenda kon niet worden opgehaald. Controleer de link en je internetverbinding." : err.message);
     }
     if (!/BEGIN:VCALENDAR/i.test(tekst)) throw new Error("dit is geen iCal-agenda. Controleer de link.");
-    const { events } = parseIcs(tekst, k.naam);
+    let { events } = parseIcs(tekst, k.naam);
+    // vuilnisbak buitenzetten: de ophaaldag wordt een herinnering op de avond ervoor
+    if (k.buitenzetten) events = events.map(e => {
+      if (!e.heleDag && e.start && e.start >= "12:00") return { ...e, titel: "Buitenzetten: " + e.titel };
+      const d = addDays(parse(e.datum), -1);
+      return { ...e, datum: key(d), einde: "", heleDag: false, start: "20:00", eind: "20:15", titel: "Buitenzetten: " + e.titel, notitie: [`Ophaaldag: ${fmt(parse(e.datum), { weekday: "long", day: "numeric", month: "long" })}`, e.notitie].filter(Boolean).join("\n") };
+    });
     const van = key(addDays(new Date(), -KOP_TERUG)), tot = key(addDays(new Date(), KOP_VOORUIT));
     const nieuw = events.filter(e => (e.einde || e.datum) >= van && e.datum <= tot || (e.herhaling !== "geen" && (!e.tot || e.tot >= van)));
     const vanLid = kopLid(k);
@@ -2607,10 +2624,10 @@ function renderKoppelingen() {
   const ul = $("#kopList"); if (!ul) return;
   const lijst = state.koppelingen || [];
   ul.innerHTML = lijst.map(k => {
-    const voor = lid(kopLid(k))?.naam || "?";
+    const voor = k.lidId === "gezin" ? "het hele gezin" : lid(kopLid(k))?.naam || "?";
     const st = kopBezig.has(k.id) ? "bezig met ophalen…" : k.fout ? "fout: " + k.fout : k.laatst ? `bijgewerkt ${fmt(new Date(k.laatst), { day: "numeric", month: "short" })} ${pad(new Date(k.laatst).getHours())}:${pad(new Date(k.laatst).getMinutes())} · ${k.aantal || 0} ${k.aantal === 1 ? "afspraak" : "afspraken"}` : "nog niet opgehaald";
     const vanAnder = store.normEmail(k.eigenaar) !== state.me;
-    return `<li class="kop-row"><button type="button" class="li-main lnk-row" data-kop="${esc(k.id)}"><b>${esc(k.naam)}</b><small class="muted ${k.fout ? "kop-fout" : ""}">van ${esc(voor)}${vanAnder ? " · van " + esc(wieNaam(k.eigenaar)) : ""} · ${esc(st)}</small></button>
+    return `<li class="kop-row"><button type="button" class="li-main lnk-row" data-kop="${esc(k.id)}"><b>${esc(k.naam)}</b><small class="muted ${k.fout ? "kop-fout" : ""}">${k.lidId === "gezin" ? "voor" : "van"} ${esc(voor)}${vanAnder ? " · van " + esc(wieNaam(k.eigenaar)) : ""} · ${esc(st)}</small></button>
       <button type="button" class="icon-btn" data-kopsync="${esc(k.id)}" aria-label="Nu bijwerken" title="Nu bijwerken" ${kopBezig.has(k.id) ? "disabled" : ""}>${ic("repeat")}</button></li>`;
   }).join("") || `<li class="muted small">Nog geen gekoppelde agenda's.</li>`;
 }
@@ -2632,8 +2649,10 @@ function openKoppeling(k) {
   $("#kNaam").value = k?.naam || ""; $("#kUrl").value = k?.url || "";
   $("#kVis").value = k?.vis || "alles";
   const ik = ikZelf();
-  $("#kLid").innerHTML = `<option value="">— kies het gezinslid —</option>` + sortedLeden().map(m => `<option value="${esc(m.id)}">${esc(m.naam)}</option>`).join("");
-  $("#kLid").value = k ? kopLid(k) : (state.tab !== "alle" ? state.tab : ik?.id || "");
+  kopAfval = !!k?.afval;
+  $("#kBuiten").checked = !!k?.buitenzetten;
+  $("#kLid").innerHTML = `<option value="">— kies het gezinslid —</option><option value="gezin">Hele gezin (bijv. afval)</option>` + sortedLeden().map(m => `<option value="${esc(m.id)}">${esc(m.naam)}</option>`).join("");
+  $("#kLid").value = k ? (k.lidId === "gezin" ? "gezin" : kopLid(k)) : (state.tab !== "alle" ? state.tab : ik?.id || "");
   kopChosen = new Set(k ? kopDelen(k) : []); renderKopChips();
   $("#kStatus").textContent = k ? (k.fout ? "Laatste keer mislukt: " + k.fout : k.laatst ? `Laatst bijgewerkt ${fmt(new Date(k.laatst), { weekday: "short", day: "numeric", month: "short" })}, ${k.aantal || 0} afspraken.` : "") : "";
   $("#kDel").classList.toggle("hidden", !k);
@@ -2650,7 +2669,8 @@ $("#kopForm").onsubmit = async e => {
   try {
     const lidId = $("#kLid").value;
     if (!lidId) { btn.disabled = false; $("#kLid").focus(); return notify("Kies van welk gezinslid deze agenda is."); }
-    const k = { ...(kopEdit || { eigenaar: state.me, gemaakt: Date.now() }), naam, url, lidId, delen: [...kopChosen].filter(id => id !== lidId), leden: [lidId], vis: $("#kVis").value, laatst: 0 };
+    const k = { ...(kopEdit || { eigenaar: state.me, gemaakt: Date.now() }), naam, url, lidId, delen: [...kopChosen].filter(id => id !== lidId), leden: lidId === "gezin" ? [] : [lidId], vis: $("#kVis").value, laatst: 0,
+      buitenzetten: $("#kBuiten").checked, afval: kopAfval || !!kopEdit?.afval };
     k.id = await store.saveKoppeling(k);
     store.log(kopEdit ? "gewijzigd" : "aangemaakt", "instelling", `gekoppelde agenda ${naam}`, [`van: ${lid(k.lidId)?.naam || "?"}`, `mag meekijken: ${k.delen.map(id => lid(id)?.naam).filter(Boolean).join(", ") || "–"}`, `wie mag zien: ${k.vis}`]);
     $("#kopDlg").close();
@@ -2781,4 +2801,36 @@ $("#zoekBody").onclick = e => {
   else if (soort === "taak") { naar("taken"); const t = state.taken.find(x => x.id === id); if (t) openTask(t); }
   else if (soort === "item") { naar("boodschappen"); const it = state.boodschappen.find(x => x.id === id); if (it) openItem(it); }
   else if (soort === "dag") naar("dag", id);
+};
+
+// ------------------------------------------------------------ afvalkalender (ophaaldagen van de vuilnisbakken)
+/** Huisnummer uit "Dorpsstraat 12a" → { nr: "12", toev: "a" } */
+function huisnummer(adres) { const m = String(adres || "").match(/(\d+)\s*([a-zA-Z]{0,3})\s*$/); return m ? { nr: m[1], toev: m[2] || "" } : { nr: "", toev: "" }; }
+/** Afvalkalender-site voor de plaats van het gezin (Maassluis: Kliko-portaal; anders Mijn Afvalwijzer of zoeken). */
+function afvalSite(al) {
+  const plaats = (al.plaats || "").toLowerCase(), pc = (al.postcode || "").replace(/\s+/g, ""), h = huisnummer(al.adres);
+  if (plaats === "maassluis") return { url: "https://cp-maassluis.klikocontainermanager.com", naam: "Afvalkalender Maassluis" };
+  if (pc && h.nr) return { url: `https://www.mijnafvalwijzer.nl/nl/${pc}/${h.nr}/${h.toev}`, naam: "Mijn Afvalwijzer" };
+  return { url: `https://www.google.com/search?q=${encodeURIComponent("afvalkalender " + (al.plaats || ""))}`, naam: "Afvalkalender zoeken" };
+}
+function renderAfval() {
+  const al = state.algemeen || {};
+  const adres = [al.adres, [al.postcode, al.plaats].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  $("#afvalAdres").innerHTML = adres ? `${ic("home", "mini-ic")} ${esc(adres)}` : `<span class="muted">Nog geen adres ingevuld.</span>`;
+  const site = afvalSite(al);
+  $("#afvalSite").href = site.url;
+  $("#afvalSite").lastChild.textContent = site.naam;
+  const k = (state.koppelingen || []).find(x => x.afval);
+  $("#afvalKoppel").lastChild.textContent = k ? "Afvalkalender aanpassen" : "Link plakken";
+}
+$("#afvalKoppel").onclick = () => {
+  const k = (state.koppelingen || []).find(x => x.afval);
+  if (k) return openKoppeling(k);
+  openKoppeling(null);
+  $("#kopTitle").textContent = "Afvalkalender koppelen";
+  $("#kNaam").value = "Afval";
+  $("#kLid").value = "gezin"; kopChosen = new Set(); renderKopChips();
+  $("#kVis").value = "alles"; $("#kBuiten").checked = true;
+  kopEdit = null; kopAfval = true;
+  setTimeout(() => $("#kUrl").focus(), 50);
 };

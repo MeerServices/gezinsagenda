@@ -63,6 +63,7 @@ export const CHAPTERS = [
     "Onder Instellingen, Feestdagen blader je met de pijltjes door de jaren om te zien op welke dag elke feestdag valt. De beheerder kan daar een feestdag verbergen, een eigen feestdag toevoegen voor elk jaar of één jaar, of een eigen feestdag verwijderen."
   ]],
   ["Gezinsleden en toegang", [
+    "Onder de naam van het gezin vult de beheerder ook het adres, de postcode, de plaats en het vaste telefoonnummer van het gezin in, en tikt op Gezinsgegevens opslaan. Met het telefoontje bel je het nummer direct.",
     "Alles over gezinsleden en hun toegang staat op één plek: Instellingen, Gezinsleden en toegang. Tik op een gezinslid om naam, pasfoto, verjaardag, e-mailadres, telefoonnummer en kleur te wijzigen. In de lijst zie je meteen of iemand een account heeft en met welke rol.",
     "Als beheerder zie je bij een gezinslid met een e-mailadres het blok Account en rechten. Heeft iemand nog geen account, kies dan een wachtwoord of tik op Bedenk er een, kies de rol en tik op Account aanmaken. Dat geldt ook als er Uitgenodigd, maar nog geen account staat. Er gaat geen e-mail uit: daarna stuur je de inloggegevens direct via WhatsApp door, in een nette tekst met de link, het e-mailadres, het wachtwoord en de stappen om in te loggen.",
     "Er zijn drie rollen. Gezinslid: mag alles toevoegen en wijzigen. Alleen lezen: mag alles bekijken, maar niets toevoegen of wijzigen. Beheerder: mag daarnaast gezinsleden, accounts en feestdagen beheren. Een rol wijzig je in hetzelfde blok; met Toegang intrekken blokkeer je iemand weer.",
@@ -84,6 +85,12 @@ export const CHAPTERS = [
     "Bovenin zoek je op een naam, titel of wijziging, en kies je een persoon, een soort, zoals afspraken of accounts, of een actie, zoals verwijderd. Onderaan laad je oudere regels. Met Exporteren download je wat je ziet als bestand voor Excel.",
     "Omdat alleen de hoofdbeheerder het logboek ziet, staat daar ook bij afgeschermde en privé-afspraken precies wat er is gewijzigd.",
     "Niemand kan een regel in het logboek aanpassen. Alleen de superbeheerder kan regels die ouder zijn dan een jaar wissen; ook dat komt dan in het logboek."
+  ]],
+  ["Afvalkalender", [
+    "Onder Instellingen, Afvalkalender zet je de ophaaldagen van de vuilnisbakken in de agenda. Vul eerst het adres van het gezin in.",
+    "Tik op Afvalkalender van de gemeente. Voor Maassluis opent het bewonersportaal; log daar in met je postcode en huisnummer en open de afvalkalender. Zoek de link voor een agenda-abonnement (ICS) en kopieer die. Voor veel andere gemeenten opent Mijn Afvalwijzer.",
+    "Tik daarna op Link plakken en plak de link. De koppeling heet Afval, is voor het hele gezin en staat standaard op de avond ervoor om 20:00, met de titel Buitenzetten en het soort afval. Zo weet je wanneer de bak aan de straat moet. Wil je liever de ophaaldag zelf zien, haal dan het vinkje Op de avond ervoor weg.",
+    "De afvalkalender wordt automatisch bijgewerkt, net als andere gekoppelde agenda's. Met Afvalkalender aanpassen wijzig of ontkoppel je hem."
   ]],
   ["Taken", [
     "Tik onderaan op Taken. Typ bovenin een taak en tik op het plusje. Tik op het rondje als een taak klaar is.",
