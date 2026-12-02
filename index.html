@@ -112,6 +112,7 @@
       <div class="photo-btns">
         <label class="btn small"><i data-ic="camera"></i>Foto maken<input type="file" id="fBdFotoCam" accept="image/*" capture="user" hidden></label>
         <label class="btn small"><i data-ic="image"></i>Uit galerij<input type="file" id="fBdFotoIn" accept="image/*" hidden></label>
+        <button type="button" id="fBdFotoEdit" class="btn small hidden"><i data-ic="pen"></i>Bewerken</button>
         <button type="button" id="fBdFotoDel" class="btn link small hidden">Foto verwijderen</button>
       </div>
     </div>
@@ -191,6 +192,7 @@
       <div class="photo-btns">
         <label class="btn small"><i data-ic="camera"></i>Foto maken<input type="file" id="mFotoCam" accept="image/*" capture="user" hidden></label>
         <label class="btn small"><i data-ic="image"></i>Uit galerij<input type="file" id="mFotoIn" accept="image/*" hidden></label>
+        <button type="button" id="mFotoEdit" class="btn small hidden"><i data-ic="pen"></i>Bewerken</button>
         <button type="button" id="mFotoDel" class="btn link small hidden">Foto verwijderen</button>
       </div>
     </div>
@@ -345,7 +347,25 @@
   </div>
 </dialog>
 
-<!-- Afdrukvel: week op A4 (alleen zichtbaar bij afdrukken) -->
+<!-- Afdrukken: kies week, maand of jaar, staand of liggend -->
+<dialog id="printDlg" class="sheet ask">
+  <div class="sheet-head"><h2>Afdrukken of PDF</h2><button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button></div>
+  <p class="muted small" id="printWat"></p>
+  <div class="print-keuze">
+    <span class="pk-soort">Week</span>
+    <button type="button" class="btn" data-print="week:staand"><span class="pk-vel staand"></span>Staand</button>
+    <button type="button" class="btn" data-print="week:liggend"><span class="pk-vel liggend"></span>Liggend</button>
+    <span class="pk-soort">Maand</span>
+    <button type="button" class="btn" data-print="maand:staand"><span class="pk-vel staand"></span>Staand</button>
+    <button type="button" class="btn" data-print="maand:liggend"><span class="pk-vel liggend"></span>Liggend</button>
+    <span class="pk-soort">Jaar</span>
+    <button type="button" class="btn" data-print="jaar:staand"><span class="pk-vel staand"></span>Staand</button>
+    <button type="button" class="btn" data-print="jaar:liggend"><span class="pk-vel liggend"></span>Liggend</button>
+  </div>
+  <p class="muted small">Altijd op één A4. Kies in het afdrukvenster een printer of Opslaan als PDF. Wat je met de vinkjes en filters hebt uitgezet, komt er niet op.</p>
+</dialog>
+
+<!-- Afdrukvel (alleen zichtbaar bij afdrukken) -->
 <div id="printVel" class="print-vel" aria-hidden="true"></div>
 
 <!-- Extra filters (>>) achter het laatste gezinslid -->
@@ -565,8 +585,13 @@
   </div>
   <canvas id="cropCanvas"></canvas>
   <div class="crop-tools">
+    <button type="button" id="cropRotL" class="btn small icoon" aria-label="Linksom draaien" title="Linksom draaien"><i data-ic="rotL"></i></button>
+    <button type="button" id="cropRotR" class="btn small icoon" aria-label="Rechtsom draaien" title="Rechtsom draaien"><i data-ic="rotR"></i></button>
     <button type="button" id="cropBgBtn" class="btn small"><i data-ic="wand"></i><span>Achtergrond weg</span></button>
-    <div id="cropBgKleuren" class="bg-kleuren hidden"></div>
+    <div id="cropBgOpties" class="bg-opties hidden">
+      <label class="bg-sterkte"><span>Minder</span><input type="range" id="cropSterkte" min="0" max="100" step="1" value="50" aria-label="Hoeveel achtergrond weghalen"><span>Meer</span></label>
+      <div id="cropBgKleuren" class="bg-kleuren"></div>
+    </div>
   </div>
   <div class="crop-zoom"><span class="zic">−</span><input type="range" id="cropZoom" min="1" max="6" step="0.01" value="1" aria-label="Zoom"><span class="zic">+</span></div>
 </dialog>

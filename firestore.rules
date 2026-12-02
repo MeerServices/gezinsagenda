@@ -110,10 +110,10 @@ service cloud.firestore {
       // Naam, pasfoto en telefoonnummer: alleen de superbeheerder en de persoon zelf.
       allow update: if (
           (admin(gezin) || (schrijven(gezin) && onveranderd('geboortedatum') && onveranderd('email')))
-          && (superBeheerder() || ikBen(resource.data.get('email', '')) || (onveranderd('naam') && onveranderd('foto') && onveranderd('telefoon')))
+          && (superBeheerder() || ikBen(resource.data.get('email', '')) || (onveranderd('naam') && onveranderd('foto') && onveranderd('fotoBron') && onveranderd('telefoon')))
         )
         || (toegang(gezin) && ikBen(resource.data.get('email', ''))
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam', 'foto', 'telefoon', 'gewijzigd']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['naam', 'foto', 'fotoBron', 'telefoon', 'gewijzigd']));
     }
 
     // Gebruikers en rechten: alleen de beheerder. Een gebruiker mag alleen

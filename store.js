@@ -145,7 +145,7 @@ const VELD = {
   klaar: "klaar", aantal: "aantal", merk: "merk", inhoud: "inhoud", barcode: "barcode", rol: "rol", volgorde: "volgorde",
   jaar: "geboortejaar", vanWie: "hoort bij", onbekendJaar: "jaar onbekend"
 };
-const STIL_VELD = new Set(["gewijzigd", "id", "eigenaar", "door", "gemaakt", "afgerond", "laatstGedaan", "lezers", "importId", "importNaam", "importDatum", "uid", "type", "_vorig", "_eigen", "_lezer", "actief", "uitgenodigd", "volgorde", "prijsCache", "prijzen"]);
+const STIL_VELD = new Set(["gewijzigd", "fotoBron", "id", "eigenaar", "door", "gemaakt", "afgerond", "laatstGedaan", "lezers", "importId", "importNaam", "importDatum", "uid", "type", "_vorig", "_eigen", "_lezer", "actief", "uitgenodigd", "volgorde", "prijsCache", "prijzen"]);
 let logStil = 0;
 const kort = (v, n = 70) => { const t = String(v ?? ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 const naamVanLid = id => data.leden.find(m => m.id === id)?.naam || id;
@@ -165,6 +165,7 @@ function verschil(oud, nieuw) {
     if (STIL_VELD.has(k) || k.startsWith("_")) continue;
     const a = oud?.[k], b = nieuw?.[k];
     if (JSON.stringify(a ?? "") === JSON.stringify(b ?? "")) continue;
+    if (k === "fotoBron") continue;
     if (k === "foto") { uit.push(b ? (a ? "foto vervangen" : "foto toegevoegd") : "foto verwijderd"); continue; }
     uit.push(`${VELD[k] || k}: ${waarde(k, a)} → ${waarde(k, b)}`);
   }

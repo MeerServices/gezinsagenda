@@ -895,30 +895,72 @@ details.set-acc > .sub-head { display: block; margin-top: 6px; }
 .bron-rij .bron-naam { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .bron-rij.uit .bron-ic, .bron-rij.uit .bron-naam { opacity: .45; }
 .bron-rij .tabvink { pointer-events: none; }
-/* ---------- afdrukken: week op A4 ---------- */
+/* ---------- afdrukken: week, maand of jaar op één A4 (staand of liggend) ---------- */
 .print-vel { display: none; }
+.print-keuze { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; align-items: center; }
+.print-keuze .pk-soort { font-weight: 700; }
+.print-keuze .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pk-vel { display: inline-block; border: 2px solid currentColor; border-radius: 2px; flex: none; }
+.pk-vel.staand { width: 12px; height: 17px; } .pk-vel.liggend { width: 17px; height: 12px; }
 @media print {
-  @page { size: A4 portrait; margin: 12mm 12mm 14mm; }
   body.afdrukken > *:not(#printVel) { display: none !important; }
-  body.afdrukken { background: #fff !important; color: #000 !important; }
-  body.afdrukken #printVel { display: block !important; font: 10.5pt/1.35 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111; }
-  .pv-kop { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 8px; }
-  .pv-kop h1 { font-size: 17pt; margin: 0; }
-  .pv-kop p { margin: 2px 0 0; color: #444; font-size: 10pt; }
-  .pv-leden { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 50%; }
-  .pv-dag { break-inside: avoid; page-break-inside: avoid; border: 1px solid #bbb; border-radius: 6px; padding: 5px 8px 6px; margin-bottom: 5px; min-height: 31mm; box-sizing: border-box; }
-  .pv-dag.weekend { background: #f4f4f4; }
-  .pv-dag h2 { font-size: 11pt; margin: 0 0 3px; }
-  .pv-dag h2::first-letter { text-transform: uppercase; }
-  .pv-dag table { width: 100%; border-collapse: collapse; }
-  .pv-dag td { padding: 2px 4px; vertical-align: top; border-top: 1px solid #e3e3e3; }
-  .pv-dag tr:first-child td { border-top: 0; }
-  .pv-tijd { width: 23mm; white-space: nowrap; color: #333; font-variant-numeric: tabular-nums; }
-  .pv-wiecol { width: 45mm; text-align: right; }
-  .pv-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .pv-loc { color: #444; }
-  .pv-not { color: #555; font-size: 9pt; margin-top: 1px; }
-  .pv-wie { display: inline-block; margin: 0 0 2px 3px; padding: 0 6px; border-radius: 9px; border: 1.2px solid var(--c); color: #111; font-size: 8.5pt; font-weight: 600; }
-  .pv-leeg { margin: 0; color: #999; }
-  .pv-voet { margin-top: 6px; color: #777; font-size: 8pt; text-align: right; }
+  body.afdrukken { background: #fff !important; color: #000 !important; margin: 0 !important; }
+  body.afdrukken #printVel { display: flex !important; flex-direction: column; box-sizing: border-box; overflow: hidden;
+    font: 9.5pt/1.3 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111; }
+  #printVel.staand { width: 190mm; height: 276mm; }
+  #printVel.liggend { width: 277mm; height: 189mm; }
+  #printVel * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+  .pv-kop { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; border-bottom: 2px solid #111; padding-bottom: 4px; margin-bottom: 5px; flex: none; }
+  .pv-kop h1 { font-size: 16pt; margin: 0; } .pv-kop h1 small { font-size: 10pt; font-weight: 500; color: #555; }
+  .pv-kop p { margin: 1px 0 0; color: #444; font-size: 9pt; }
+  .pv-leden { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; max-width: 50%; }
+  .pv-wie { display: inline-block; margin: 0 0 1px 2px; padding: 0 5px; border-radius: 8px; border: 1.2px solid var(--c); color: #111; font-size: 7.5pt; font-weight: 600; white-space: nowrap; }
+  .pv-voet { flex: none; margin-top: 3px; color: #888; font-size: 7pt; text-align: right; }
+  .pv-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+  /* week: staand 7 rijen, liggend 7 kolommen; altijd precies één vel */
+  .pv-week { flex: 1; min-height: 0; display: grid; gap: 4px; grid-template-rows: repeat(7, minmax(0, 1fr)); }
+  .liggend .pv-week { grid-template-rows: none; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .pv-dag { border: 1px solid #bbb; border-radius: 5px; padding: 3px 6px; overflow: hidden; min-height: 0; display: flex; flex-direction: column; }
+  .pv-items { flex: 1; min-height: 0; overflow: hidden; }
+  .staand .pv-dag.vol .pv-items { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; align-content: start; }
+  .staand .pv-dag.vol .pv-item:nth-child(2) { border-top: 0; }
+  .pv-dag.weekend { background: #f3f3f3; } .pv-dag.vandaag { border: 1.6px solid #2f6fb5; }
+  .pv-dag h2 { font-size: 10pt; margin: 0 0 2px; } .pv-dag h2::first-letter { text-transform: uppercase; }
+  .pv-item { display: grid; grid-template-columns: 22mm 1fr auto; gap: 4px; padding: 1px 0; border-top: 1px solid #e5e5e5; align-items: start; }
+  .pv-item:first-child { border-top: 0; }
+  .liggend .pv-item { grid-template-columns: 1fr; gap: 0; padding: 2px 0; }
+  .liggend .pv-wiecol { text-align: left; }
+  .pv-tijd { color: #333; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 8.5pt; }
+  .pv-wiecol { text-align: right; }
+  .pv-loc { color: #444; } .pv-not { display: block; color: #555; font-size: 8pt; }
+  .pv-leeg { color: #aaa; }
+  /* maand: raster van 7 kolommen, rijen vullen het vel */
+  .pv-maand { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(var(--rijen), minmax(0, 1fr)); border: 1px solid #999; }
+  .pv-mk { text-align: center; font-weight: 700; font-size: 8.5pt; padding: 2px; border-bottom: 1px solid #999; background: #eee; }
+  .pv-mc { border-right: 1px solid #ccc; border-bottom: 1px solid #ccc; padding: 2px 3px; overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
+  .pv-mc:nth-child(7n) { border-right: 0; }
+  .pv-mc.weekend { background: #f5f5f5; } .pv-mc.anders { color: #aaa; } .pv-mc.anders .pv-mi { opacity: .5; }
+  .pv-mc.vandaag .pv-mdag { background: #2f6fb5; color: #fff; border-radius: 9px; padding: 0 5px; align-self: flex-start; }
+  .pv-mdag { font-size: 9pt; }
+  .pv-mi { display: block; font-size: 7.3pt; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--c); padding-left: 3px; }
+  .pv-mi i { font-style: normal; color: #555; }
+  .pv-meer { font-size: 7pt; color: #777; }
+  /* jaar: 12 kleine maanden */
+  .pv-jaar { flex: 1; min-height: 0; display: grid; gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .pv-jaar.liggend { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .pv-jm { border: 1px solid #bbb; border-radius: 5px; padding: 3px 5px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .pv-jm h2 { font-size: 10pt; margin: 0 0 2px; } .pv-jm h2::first-letter { text-transform: uppercase; }
+  .pv-jg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; font-size: 7.5pt; text-align: center; }
+  .pv-jg i { font-style: normal; border-radius: 3px; line-height: 1.45; }
+  .pv-jg i.kop { font-weight: 700; color: #666; }
+  .pv-jg i.we { color: #888; }
+  .pv-jg i.has { box-shadow: inset 0 -2px 0 #2f6fb5; }
+  .pv-jg i.vc { background: #ffe3c2; } .pv-jg i.fd { background: #f3d1e3; } .pv-jg i.bd { background: #d6336c; color: #fff; font-weight: 700; }
+  .pv-jg i.td { outline: 1.5px solid #111; }
+  .pv-jl { margin-top: 2px; display: grid; gap: 0; font-size: 7pt; line-height: 1.25; overflow: hidden; }
+  .pv-jl span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pv-jl .bd::before { content: "🎂 "; } .pv-jl .fd::before { content: "⚑ "; color: #a8326e; }
+  .pv-legenda { flex: none; display: flex; gap: 12px; font-size: 7.5pt; color: #444; margin-top: 3px; }
+  .pv-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+  .pv-legenda i.bd { background: #d6336c; } .pv-legenda i.fd { background: #f3d1e3; } .pv-legenda i.vc { background: #ffe3c2; } .pv-legenda i.has { box-shadow: inset 0 -2px 0 #2f6fb5; border: 1px solid #ccc; }
 }

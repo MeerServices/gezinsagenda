@@ -656,20 +656,24 @@ const setVis = v => {
   $("#visHint").textContent = VIS_HINT[v];
 };
 document.querySelectorAll("#visSeg button").forEach(b => b.onclick = () => setVis(b.dataset.vis));
-let bdFoto = "";
+let bdFoto = "", bdFotoBron = "";
 function renderBdFoto() {
   const el = $("#fBdFotoPrev");
   el.style.backgroundImage = bdFoto ? `url('${bdFoto}')` : "";
   el.classList.toggle("photo", !!bdFoto);
   el.innerHTML = bdFoto ? "" : ic("cake");
   $("#fBdFotoDel").classList.toggle("hidden", !bdFoto);
+  $("#fBdFotoEdit").classList.toggle("hidden", !bdFoto);
 }
+$("#fBdFotoEdit").onclick = async () => {
+  try { const d = await openCrop(bdFotoBron || bdFoto, 256); if (d) { bdFoto = d.foto; bdFotoBron = d.bron; renderBdFoto(); } } catch (err) { notify(err.message); }
+};
 $("#fBdFotoIn").onchange = async e => {
   const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
-  try { const d = await openCrop(f, 256); if (d) { bdFoto = d; renderBdFoto(); } } catch (err) { notify(err.message); }
+  try { const d = await openCrop(f, 256); if (d) { bdFoto = d.foto; bdFotoBron = d.bron; renderBdFoto(); } } catch (err) { notify(err.message); }
 };
 $("#fBdFotoCam").onchange = e => $("#fBdFotoIn").onchange(e);
-$("#fBdFotoDel").onclick = async () => { if (await ask("Foto verwijderen?")) { bdFoto = ""; renderBdFoto(); } };
+$("#fBdFotoDel").onclick = async () => { if (await ask("Foto verwijderen?")) { bdFoto = ""; bdFotoBron = ""; renderBdFoto(); } };
 $("#fHeleDag").onchange = () => $("#timeRow").classList.toggle("hidden", $("#fHeleDag").checked);
 $("#fHerhaling").onchange = () => $("#totLabel").classList.toggle("hidden", $("#fHerhaling").value === "geen");
 
@@ -701,7 +705,7 @@ function openEvent(ev, dateKey, type) {
   $("#fNotitie").value = ev?.notitie || "";
   setVis(VIS_HINT[ev?.zichtbaarheid] ? ev.zichtbaarheid : "alles");
   bijlagen = (ev?.bijlagen || []).map(b => ({ ...b })); renderBijlagen();
-  bdFoto = ev?.type === "verjaardag" ? (ev.foto || "") : ""; renderBdFoto();
+  bdFoto = ev?.type === "verjaardag" ? (ev.foto || "") : ""; bdFotoBron = ev?.type === "verjaardag" ? (ev.fotoBron || "") : ""; renderBdFoto();
   $("#fLocatie").value = ev?.locatie || ""; updateMaps();
   chosen = new Set(ev ? ev.leden || [] : state.tab !== "alle" ? [state.tab] : []);
   renderChips();
@@ -747,6 +751,7 @@ $("#eventForm").onsubmit = async e => {
     lezers: [...chosen].map(id => lid(id)?.email).filter(Boolean),
     bijlagen: bijlagen.slice(),
     foto: evType === "verjaardag" ? bdFoto : undefined,
+    fotoBron: evType === "verjaardag" && bdFoto ? (bdFotoBron || undefined) : undefined,
     locatie: evType === "verjaardag" ? "" : $("#fLocatie").value.trim()
   };
   if (bday) {
@@ -785,7 +790,7 @@ $("#deleteEventBtn").onclick = async () => {
 };
 
 // --- gezinslid
-let editingMember = null, memberColor = KLEUREN[0], memberFoto = "";
+let editingMember = null, memberColor = KLEUREN[0], memberFoto = "", memberFotoBron = "";
 /** Naam, pasfoto en telefoonnummer: alleen de superbeheerder en de persoon zelf (een nieuw gezinslid maakt de beheerder aan). */
 const magProfiel = m => isSuper() || !m?.id || (!!m.email && store.normEmail(m.email) === state.me);
 function renderFotoPrev() {
@@ -796,6 +801,7 @@ function renderFotoPrev() {
   el.classList.toggle("photo", !!memberFoto);
   el.textContent = memberFoto ? "" : naam.charAt(0).toUpperCase();
   $("#mFotoDel").classList.toggle("hidden", !memberFoto || !magProfiel(editingMember));
+  $("#mFotoEdit").classList.toggle("hidden", !memberFoto || !magProfiel(editingMember));
 }
 /** Foto verkleinen tot een vierkante pasfoto van 192×192 (klein genoeg voor de database). */
 function resizePhoto(file) {
@@ -817,9 +823,12 @@ $("#mFotoCam").onchange = e => $("#mFotoIn").onchange(e);
 $("#mFotoIn").onchange = async e => {
   const f = e.target.files?.[0]; e.target.value = "";
   if (!f) return;
-  try { const d = await openCrop(f, 256); if (d) { memberFoto = d; renderFotoPrev(); } } catch (err) { notify(err.message); }
+  try { const d = await openCrop(f, 256); if (d) { memberFoto = d.foto; memberFotoBron = d.bron; renderFotoPrev(); } } catch (err) { notify(err.message); }
 };
-$("#mFotoDel").onclick = async () => { if (await ask("Pasfoto verwijderen?")) { memberFoto = ""; renderFotoPrev(); } };
+$("#mFotoDel").onclick = async () => { if (await ask("Pasfoto verwijderen?")) { memberFoto = ""; memberFotoBron = ""; renderFotoPrev(); } };
+$("#mFotoEdit").onclick = async () => {
+  try { const d = await openCrop(memberFotoBron || memberFoto, 256); if (d) { memberFoto = d.foto; memberFotoBron = d.bron; renderFotoPrev(); } } catch (err) { notify(err.message); }
+};
 $("#mNaam").addEventListener("input", renderFotoPrev);
 function renderColors() {
   $("#mKleuren").innerHTML = KLEUREN.map(k => `<button type="button" style="--c:${k}" class="${k === memberColor ? "on" : ""}" data-k="${k}" aria-label="kleur ${k}"></button>`).join("");
@@ -833,7 +842,7 @@ function openMember(m) {
   $("#mGeboorte").value = m?.geboortedatum || "";
   $("#mEmail").value = m?.email || "";
   $("#mTel").value = m?.telefoon || ""; updateBel();
-  memberFoto = m?.foto || "";
+  memberFoto = m?.foto || ""; memberFotoBron = m?.fotoBron || "";
   $("#mPass").value = genPassword(); // elk nieuw account een eigen voorstel
   renderInvite();
   const used = new Set(state.leden.map(x => x.kleur));
@@ -910,6 +919,7 @@ function memberFromForm() {
     telefoon: magProfiel(editingMember) ? $("#mTel").value.trim() : (editingMember?.telefoon || ""),
     kleur: memberColor,
     foto: magProfiel(editingMember) ? (memberFoto || "") : (editingMember?.foto || ""),
+    fotoBron: magProfiel(editingMember) ? (memberFoto ? memberFotoBron || "" : "") : (editingMember?.fotoBron || ""),
     volgorde: editingMember?.volgorde ?? state.leden.length
   };
 }
@@ -1905,24 +1915,40 @@ function cropZoomTo(ns, cx, cy) {
   cropClamp(); cropDraw();
   $("#cropZoom").value = String(crop.s / crop.min);
 }
-/** Opent het uitsnijscherm voor een bestand; geeft een vierkante JPEG (dataURL) of null. */
+/** Zet de foto (opnieuw) in het uitsnijscherm, gecentreerd. */
+function cropInit(img) {
+  crop.img = img;
+  const c = $("#cropCanvas"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
+  crop.L = Math.min(c.width, c.height) * 0.82;
+  crop.min = crop.L / Math.min(IW(img), IH(img)); crop.s = crop.min;
+  crop.ox = (c.width - IW(img) * crop.s) / 2;
+  crop.oy = (c.height - IH(img) * crop.s) / 2 - (IH(img) > IW(img) ? IH(img) * crop.s * 0.08 : 0);
+  cropClamp(); cropDraw(); $("#cropZoom").value = "1";
+}
+/** Een kwartslag draaien (richting 1 = rechtsom, -1 = linksom). */
+function draai(img, richting) {
+  const c = document.createElement("canvas"); c.width = IH(img); c.height = IW(img);
+  const g = c.getContext("2d");
+  g.translate(c.width / 2, c.height / 2); g.rotate(richting * Math.PI / 2);
+  g.drawImage(img, -IW(img) / 2, -IH(img) / 2);
+  return c;
+}
+/**
+ * Opent het uitsnijscherm voor een bestand of een bestaande foto (dataURL).
+ * Geeft { foto (vierkante JPEG), bron (de hele foto, verkleind, om later opnieuw te bewerken) } of null.
+ */
 function openCrop(file, size = 256) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file), img = new Image();
+    const url = typeof file === "string" ? file : URL.createObjectURL(file), img = new Image();
     img.onload = () => {
-      crop.img = img; crop.orig = img; crop.masker = null; crop.bg = null; renderBgBar(); crop.resolve = v => { URL.revokeObjectURL(url); resolve(v); }; crop.size = size;
+      crop.orig = img; crop.masker = null; crop.bg = null; crop.sterkte = 50; crop.kleur = BG_KLEUREN[0][0];
+      $("#cropSterkte").value = "50"; renderBgBar();
+      crop.resolve = v => { if (typeof file !== "string") URL.revokeObjectURL(url); resolve(v); }; crop.size = size;
       $("#cropDlg").showModal();
-      requestAnimationFrame(() => {
-        const c = $("#cropCanvas"), dpr = Math.min(2, window.devicePixelRatio || 1);
-        c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr);
-        crop.L = Math.min(c.width, c.height) * 0.82;
-        crop.min = crop.L / Math.min(IW(img), IH(img)); crop.s = crop.min;
-        crop.ox = (c.width - IW(img) * crop.s) / 2;
-        crop.oy = (c.height - IH(img) * crop.s) / 2 - (IH(img) > IW(img) ? IH(img) * crop.s * 0.08 : 0);
-        cropClamp(); cropDraw(); $("#cropZoom").value = "1";
-      });
+      requestAnimationFrame(() => cropInit(img));
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Deze afbeelding kan niet worden geopend.")); };
+    img.onerror = () => { if (typeof file !== "string") URL.revokeObjectURL(url); reject(new Error("Deze afbeelding kan niet worden geopend.")); };
     img.src = url;
   });
 }
@@ -1933,7 +1959,11 @@ function cropFinish(ok) {
     const sx = (c.width / 2 - crop.L / 2 - crop.ox) / crop.s, sy = (c.height / 2 - crop.L / 2 - crop.oy) / crop.s, sw = crop.L / crop.s;
     const g = o.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, crop.size, crop.size);
     g.drawImage(crop.img, sx, sy, sw, sw, 0, 0, crop.size, crop.size);
-    out = o.toDataURL("image/jpeg", 0.85);
+    // de hele (gedraaide) foto bewaren, verkleind, zodat hij later opnieuw te bewerken is
+    const r = Math.min(1, 800 / Math.max(IW(crop.orig), IH(crop.orig)));
+    const b = document.createElement("canvas"); b.width = Math.round(IW(crop.orig) * r); b.height = Math.round(IH(crop.orig) * r);
+    b.getContext("2d").drawImage(crop.orig, 0, 0, b.width, b.height);
+    out = { foto: o.toDataURL("image/jpeg", 0.85), bron: b.toDataURL("image/jpeg", 0.78) };
   }
   $("#cropDlg").close(); crop.img = null; crop.orig = null; crop.masker = null;
   const r = crop.resolve; crop.resolve = null; r?.(out);
@@ -1961,13 +1991,16 @@ $("#cropZoom").addEventListener("input", e => { const c = $("#cropCanvas"); crop
   c.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = pos(e); cropZoomTo(crop.s * (e.deltaY < 0 ? 1.1 : 1 / 1.1), x, y); }, { passive: false });
 }
 
-// --- achtergrond weghalen (MediaPipe, op het toestel)
-const BG_KLEUREN = [["#ffffff", "Wit"], ["#eef1f5", "Lichtgrijs"], ["#dbe8ff", "Lichtblauw"], ["#e3f4e8", "Lichtgroen"], ["#fde7ef", "Lichtroze"]];
+// --- achtergrond weghalen (MediaPipe, op het toestel), live met een schuif en een eigen kleur
+const BG_KLEUREN = [["#ffffff", "Wit"], ["#eef1f5", "Lichtgrijs"], ["#dbe8ff", "Lichtblauw"], ["#e3f4e8", "Lichtgroen"], ["#fde7ef", "Lichtroze"], ["#1b1f25", "Donker"]];
 function renderBgBar() {
   $("#cropBgBtn").classList.toggle("on", !!crop.bg);
   $("#cropBgBtn").querySelector("span").textContent = crop.bg ? "Achtergrond terug" : "Achtergrond weg";
-  $("#cropBgKleuren").classList.toggle("hidden", !crop.bg);
-  $("#cropBgKleuren").innerHTML = BG_KLEUREN.map(([k, n]) => `<button type="button" data-bgk="${k}" style="--c:${k}" class="${crop.bg === k ? "on" : ""}" aria-label="${n}" title="${n}"></button>`).join("");
+  $("#cropBgOpties").classList.toggle("hidden", !crop.bg);
+  $("#cropBgKleuren").innerHTML = BG_KLEUREN.map(([k, n]) => `<button type="button" data-bgk="${k}" style="--c:${k}" class="${crop.kleur === k ? "on" : ""}" aria-label="${n}" title="${n}"></button>`).join("") +
+    `<label class="bg-eigen ${BG_KLEUREN.some(([k]) => k === crop.kleur) ? "" : "on"}" title="Eigen kleur" style="--c:${crop.kleur || "#ffffff"}"><input type="color" id="cropKleurIn" value="${crop.kleur || "#ffffff"}" aria-label="Eigen achtergrondkleur"></label>`;
+  $("#cropKleurIn").oninput = e => { crop.kleur = e.target.value; e.target.parentElement.style.setProperty("--c", crop.kleur); cropBgLive(); };
+  $("#cropKleurIn").onchange = () => renderBgBar();
 }
 /** Vervangt de getoonde afbeelding, met behoud van wat er in de cirkel staat. */
 function cropSwap(nieuw) {
@@ -1975,7 +2008,18 @@ function cropSwap(nieuw) {
   crop.img = nieuw; crop.s *= f; crop.min *= f;
   cropClamp(); cropDraw();
 }
-async function cropBg(kleur) {
+let bgLiveRaf = 0;
+/** Opnieuw samenstellen met de huidige kleur en sterkte (tijdens het schuiven hooguit één keer per beeld). */
+function cropBgLive() {
+  if (!crop.bg || !crop.masker || bgLiveRaf) return;
+  bgLiveRaf = requestAnimationFrame(async () => {
+    bgLiveRaf = 0;
+    const { composite } = await import("./bgremove.js");
+    crop.bg = crop.kleur;
+    cropSwap(composite(crop.masker, crop.kleur, crop.sterkte));
+  });
+}
+async function cropBg() {
   const btn = $("#cropBgBtn");
   try {
     if (!crop.masker) {
@@ -1984,8 +2028,8 @@ async function cropBg(kleur) {
       crop.masker = await personMask(crop.orig);
     }
     const { composite } = await import("./bgremove.js");
-    crop.bg = kleur;
-    cropSwap(composite(crop.masker, kleur));
+    crop.bg = crop.kleur || BG_KLEUREN[0][0];
+    cropSwap(composite(crop.masker, crop.bg, crop.sterkte));
   } catch (err) {
     console.error(err);
     notify("Achtergrond weghalen lukte niet. Controleer je internetverbinding (de eerste keer wordt een klein model gedownload) en probeer het opnieuw.");
@@ -1993,9 +2037,19 @@ async function cropBg(kleur) {
 }
 $("#cropBgBtn").onclick = () => {
   if (crop.bg) { crop.bg = null; cropSwap(crop.orig); renderBgBar(); }
-  else cropBg(BG_KLEUREN[0][0]);
+  else cropBg();
 };
-$("#cropBgKleuren").onclick = e => { const b = e.target.closest("[data-bgk]"); if (b) cropBg(b.dataset.bgk); };
+$("#cropBgKleuren").onclick = e => { const b = e.target.closest("[data-bgk]"); if (b) { crop.kleur = b.dataset.bgk; renderBgBar(); cropBgLive(); } };
+$("#cropSterkte").addEventListener("input", e => { crop.sterkte = +e.target.value; cropBgLive(); });
+// draaien: de hele foto een kwartslag; een al berekend masker past dan niet meer en wordt opnieuw gemaakt
+async function cropDraai(richting) {
+  if (!crop.orig) return;
+  crop.orig = draai(crop.orig, richting); crop.masker = null;
+  cropInit(crop.orig);
+  if (crop.bg) await cropBg();
+}
+$("#cropRotL").onclick = () => cropDraai(-1);
+$("#cropRotR").onclick = () => cropDraai(1);
 // ------------------------------------------------------------ uitklapbare instellingen
 /** Maakt van elke <h3> in de instellingen een uitklapbaar blok (stand wordt onthouden). */
 function accordion(root) {
@@ -2893,36 +2947,89 @@ $("#afvalKoppel").onclick = () => {
   setTimeout(() => $("#kUrl").focus(), 50);
 };
 
-// ------------------------------------------------------------ week afdrukken / als PDF (A4)
-/** Bouwt een A4-vel van de week die nu in beeld is (met de gekozen gezinsleden en filters) en opent het afdrukvenster. */
-function printWeek() {
-  const s = startOfWeek(state.cursor), e = addDays(s, 6);
-  const map = expand(visibleEvents(), s, e);
+
+// ------------------------------------------------------------ afdrukken / PDF: week, maand of jaar, staand of liggend, op één A4
+function pvRegel(o, kort = false) {
+  const ev = o.ev, busy = isBusy(ev);
+  const tijd = ev.heleDag || o.multi ? "" : `${ev.start || ""}${!kort && ev.eind ? "–" + ev.eind : ""}`;
+  const soort = ev.type === "verjaardag" ? "🎂 " : ev.type === "feestdag" ? "⚑ " : ev.type === "vakantie" ? "☀ " : ev.type === "taak" ? "☐ " : "";
+  return { tijd, soort, titel: busy ? "Bezet" : labelOf(o), busy, ev };
+}
+const pvWie = ev => (ev.leden || []).map(lid).filter(Boolean).map(m => `<span class="pv-wie" style="--c:${m.kleur}">${esc(m.naam)}</span>`).join("");
+function pvKop(titel, sub) {
   const gezin = (state.algemeen?.gezinsnaam || "").trim();
   const filter = [state.tab !== "alle" ? "alleen " + (lid(state.tab)?.naam || "") : "",
     state.verborgen.some(id => lid(id)) ? "zonder " + state.verborgen.map(lid).filter(Boolean).map(m => m.naam).join(", ") : ""].filter(Boolean).join(" · ");
-  const regel = o => {
-    const ev = o.ev, busy = isBusy(ev);
-    const tijd = ev.heleDag || o.multi ? "hele dag" : `${ev.start || ""}${ev.eind ? "–" + ev.eind : ""}`;
-    const soort = ev.type === "verjaardag" ? "🎂 " : ev.type === "feestdag" ? "⚑ " : ev.type === "vakantie" ? "☀ " : ev.type === "taak" ? "☐ " : "";
-    const wie = ev.leden?.length ? ev.leden.map(lid).filter(Boolean).map(m => `<span class="pv-wie" style="--c:${m.kleur}">${esc(m.naam)}</span>`).join("") : "";
-    return `<tr><td class="pv-tijd">${esc(tijd)}</td><td class="pv-wat"><span class="pv-dot" style="background:${colorOf(ev)}"></span>${soort}<b>${esc(busy ? "Bezet" : labelOf(o))}</b>${!busy && ev.locatie ? `<span class="pv-loc"> · ${esc(ev.locatie)}</span>` : ""}${!busy && ev.notitie && ev.type !== "verjaardag" ? `<div class="pv-not">${esc(ev.notitie).slice(0, 160)}</div>` : ""}</td><td class="pv-wiecol">${wie}</td></tr>`;
-  };
-  let html = `<header class="pv-kop"><div><h1>Gezinsagenda${gezin ? " " + esc(gezin) : ""}</h1><p>Week ${isoWeek(s)} · ${fmt(s, { day: "numeric", month: "long" })} – ${fmt(e, { day: "numeric", month: "long", year: "numeric" })}${filter ? " · " + esc(filter) : ""}</p></div>
+  return `<header class="pv-kop"><div><h1>${esc(titel)}<small> · Gezinsagenda${gezin ? " " + esc(gezin) : ""}</small></h1><p>${esc(sub)}${filter ? " · " + esc(filter) : ""}</p></div>
     <div class="pv-leden">${sortedLeden().map(m => `<span class="pv-wie" style="--c:${m.kleur}">${esc(m.naam)}</span>`).join("")}</div></header>`;
+}
+const pvVoet = () => `<footer class="pv-voet">Afgedrukt ${fmt(new Date(), { day: "numeric", month: "long", year: "numeric" })} · ${esc(VERSION_TEXT)}</footer>`;
+function pvWeek(liggend) {
+  const s = startOfWeek(state.cursor), e = addDays(s, 6), map = expand(visibleEvents(), s, e);
+  let dagen = "";
   for (let i = 0; i < 7; i++) {
     const d = addDays(s, i), list = map.get(key(d)) || [];
-    html += `<section class="pv-dag ${i >= 5 ? "weekend" : ""}"><h2>${fmt(d, { weekday: "long", day: "numeric", month: "long" })}</h2>
-      ${list.length ? `<table>${list.map(regel).join("")}</table>` : `<p class="pv-leeg">—</p>`}</section>`;
+    dagen += `<section class="pv-dag ${i >= 5 ? "weekend" : ""} ${list.length > 4 ? "vol" : ""} ${sameDay(d, new Date()) ? "vandaag" : ""}"><h2>${fmt(d, { weekday: "long", day: "numeric", month: "long" })}</h2><div class="pv-items">` +
+      (list.length ? list.map(o => { const r = pvRegel(o); return `<div class="pv-item"><span class="pv-tijd">${esc(r.tijd || "hele dag")}</span><span class="pv-wat"><span class="pv-dot" style="background:${colorOf(r.ev)}"></span>${r.soort}<b>${esc(r.titel)}</b>${!r.busy && r.ev.locatie ? `<span class="pv-loc"> · ${esc(r.ev.locatie)}</span>` : ""}${!r.busy && r.ev.notitie && r.ev.type !== "verjaardag" ? `<span class="pv-not">${esc(r.ev.notitie.slice(0, 120))}</span>` : ""}</span><span class="pv-wiecol">${pvWie(r.ev)}</span></div>`; }).join("") : `<span class="pv-leeg">—</span>`) + `</div></section>`;
   }
-  html += `<footer class="pv-voet">Afgedrukt ${fmt(new Date(), { day: "numeric", month: "long", year: "numeric" })} · ${esc(VERSION_TEXT)}</footer>`;
-  $("#printVel").innerHTML = html;
+  return pvKop(`Week ${isoWeek(s)}`, `${fmt(s, { day: "numeric", month: "long" })} – ${fmt(e, { day: "numeric", month: "long", year: "numeric" })}`) + `<div class="pv-week">${dagen}</div>` + pvVoet();
+}
+function pvMaand(liggend) {
+  const c = state.cursor, y = c.getFullYear(), m = c.getMonth(), first = new Date(y, m, 1), gs = startOfWeek(first);
+  const weken = Math.ceil((((first.getDay() + 6) % 7) + dim(y, m)) / 7), ge = addDays(gs, weken * 7 - 1);
+  const map = expand(visibleEvents(), gs, ge);
+  const max = liggend ? (weken > 5 ? 4 : 5) : (weken > 5 ? 6 : 7);
+  let cellen = ["ma", "di", "wo", "do", "vr", "za", "zo"].map(d => `<div class="pv-mk">${d}</div>`).join("");
+  for (let i = 0; i < weken * 7; i++) {
+    const d = addDays(gs, i), list = map.get(key(d)) || [], anders = d.getMonth() !== m;
+    cellen += `<div class="pv-mc ${anders ? "anders" : ""} ${i % 7 >= 5 ? "weekend" : ""} ${sameDay(d, new Date()) ? "vandaag" : ""}"><b class="pv-mdag">${d.getDate()}</b>` +
+      list.slice(0, max).map(o => { const r = pvRegel(o, true); return `<span class="pv-mi" style="--c:${colorOf(r.ev)}">${r.tijd ? `<i>${esc(r.tijd)}</i> ` : ""}${r.soort}${esc(r.titel)}</span>`; }).join("") +
+      (list.length > max ? `<span class="pv-meer">+${list.length - max} meer</span>` : "") + `</div>`;
+  }
+  return pvKop(fmt(first, { month: "long", year: "numeric" }), `${weken} weken`) + `<div class="pv-maand" style="--rijen:${weken}">${cellen}</div>` + pvVoet();
+}
+function pvJaar(liggend) {
+  const y = state.cursor.getFullYear(), from = new Date(y, 0, 1), to = new Date(y, 11, 31);
+  const map = expand(visibleEvents(), from, to), vandaag = new Date();
+  let maanden = "";
+  for (let m = 0; m < 12; m++) {
+    const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7;
+    let cellen = ["m", "d", "w", "d", "v", "z", "z"].map(d => `<i class="kop">${d}</i>`).join("") + "<i></i>".repeat(off);
+    const bijz = [];
+    for (let d = 1; d <= dim(y, m); d++) {
+      const dt = new Date(y, m, d), list = map.get(key(dt)) || [];
+      const bd = list.find(o => o.ev.type === "verjaardag"), fd = list.find(o => o.ev.type === "feestdag"), vc = list.some(o => o.ev.type === "vakantie");
+      const ander = list.some(o => !["verjaardag", "feestdag", "vakantie"].includes(o.ev.type));
+      cellen += `<i class="${bd ? "bd" : ""} ${fd ? "fd" : ""} ${vc ? "vc" : ""} ${ander ? "has" : ""} ${(off + d - 1) % 7 >= 5 ? "we" : ""} ${sameDay(dt, vandaag) ? "td" : ""}">${d}</i>`;
+      for (const o of list) if ((o.ev.type === "verjaardag" || o.ev.type === "feestdag") && o.first !== false) bijz.push(`<span class="${o.ev.type === "verjaardag" ? "bd" : "fd"}">${d} ${esc(o.ev.type === "verjaardag" ? o.ev.titel : o.ev.titel)}</span>`);
+    }
+    maanden += `<section class="pv-jm"><h2>${fmt(first, { month: "long" })}</h2><div class="pv-jg">${cellen}</div><div class="pv-jl">${bijz.slice(0, liggend ? 4 : 6).join("")}${bijz.length > (liggend ? 4 : 6) ? `<span>+${bijz.length - (liggend ? 4 : 6)}</span>` : ""}</div></section>`;
+  }
+  const leg = `<div class="pv-legenda"><span><i class="bd"></i>verjaardag</span><span><i class="fd"></i>feestdag</span><span><i class="vc"></i>vakantie</span><span><i class="has"></i>afspraak</span></div>`;
+  return pvKop(String(y), "jaaroverzicht") + `<div class="pv-jaar ${liggend ? "liggend" : ""}">${maanden}</div>` + leg + pvVoet();
+}
+/** Zet het gekozen overzicht op het afdrukvel en opent het afdrukvenster (daar kies je ook Opslaan als PDF). */
+function afdrukken(soort, liggend) {
+  const html = soort === "maand" ? pvMaand(liggend) : soort === "jaar" ? pvJaar(liggend) : pvWeek(liggend);
+  const vel = $("#printVel");
+  vel.className = `print-vel pv-${soort} ${liggend ? "liggend" : "staand"}`;
+  vel.innerHTML = html;
+  let st = document.getElementById("pvPagina");
+  if (!st) { st = document.createElement("style"); st.id = "pvPagina"; document.head.appendChild(st); }
+  st.textContent = `@page { size: A4 ${liggend ? "landscape" : "portrait"}; margin: 10mm; }`;
   document.body.classList.add("afdrukken");
   const klaar = () => { document.body.classList.remove("afdrukken"); window.removeEventListener("afterprint", klaar); };
   window.addEventListener("afterprint", klaar);
-  setTimeout(() => { window.print(); setTimeout(klaar, 1500); }, 60);
+  setTimeout(() => { window.print(); setTimeout(klaar, 1500); }, 80);
 }
 $("#printBtn").onclick = () => {
-  if (state.view !== "week" && state.view !== "dag" && state.view !== "maand" && state.view !== "jaar") { state.view = "week"; rememberUi(); render(); }
-  printWeek();
+  const s = startOfWeek(state.cursor);
+  $("#printWat").textContent = `Week ${isoWeek(s)} · ${fmt(state.cursor, { month: "long", year: "numeric" })}`;
+  $("#printDlg").showModal();
 };
+$("#printDlg").addEventListener("click", e => {
+  const b = e.target.closest("[data-print]"); if (!b) return;
+  const [soort, stand] = b.dataset.print.split(":");
+  $("#printDlg").close();
+  afdrukken(soort, stand === "liggend");
+});

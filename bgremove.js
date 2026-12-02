@@ -44,7 +44,9 @@ export async function personMask(img, max = 1024) {
 }
 
 /** Zet de persoon op een effen achtergrondkleur. Geeft een canvas terug. */
-export function composite({ canvas, mask, w, h }, kleur = "#ffffff") {
+export function composite({ canvas, mask, w, h }, kleur = "#ffffff", sterkte = 50) {
+  // sterkte 0..100: hoe meer, hoe meer er als achtergrond wordt weggehaald (de grens schuift op)
+  const mid = 0.15 + 0.7 * (Math.max(0, Math.min(100, sterkte)) / 100), lo = mid - 0.2;
   const out = document.createElement("canvas"); out.width = w; out.height = h;
   const g = out.getContext("2d");
   // persoon met zachte rand (masker als alfa, iets aangescherpt)
@@ -53,7 +55,7 @@ export function composite({ canvas, mask, w, h }, kleur = "#ffffff") {
   pg.drawImage(canvas, 0, 0, w, h);
   const d = pg.getImageData(0, 0, w, h);
   for (let i = 0; i < mask.length; i++) {
-    let a = (mask[i] - 0.25) / 0.5; // 0.25..0.75 → 0..1
+    let a = (mask[i] - lo) / 0.4; // zachte rand rond de gekozen grens
     a = a < 0 ? 0 : a > 1 ? 1 : a;
     d.data[i * 4 + 3] = Math.round(a * 255);
   }
