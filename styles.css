@@ -848,3 +848,10 @@ body.zoekend .viewbar, body.zoekend .fab { visibility: hidden; }
 /* instellingen: knoppen voor uitklappen, inklappen en uitleg altijd bovenaan */
 .sheet-head.set-head { position: sticky; top: -16px; z-index: 5; background: var(--card); gap: 2px; margin: -16px -18px 4px; padding: 10px 10px 8px 18px; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--line); }
 .sheet-head.set-head h2 { flex: 0 1 auto; }
+/* uitleg: op een smal scherm alleen het icoontje bij voorlezen, zodat alle knopjes bovenin passen */
+@media (max-width: 460px) {
+  .help-bar { gap: 0; padding-left: 4px; padding-right: 4px; }
+  .help-bar #helpPlay span { display: none; }
+  .help-bar #helpPlay { padding: 8px 10px; }
+  .help-bar h2 { font-size: 1.05rem; }
+}
