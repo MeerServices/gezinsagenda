@@ -3027,7 +3027,7 @@ function afdrukken(soort, liggend) {
 function standaardApps() { return [
 
   { afk: "UR", naam: "Urenregistratie", url: "", iedereen: false },
-  { afk: "RC", naam: "Remote Control (X-RDP)", url: "https://meerservices.github.io/x-rdp/", iedereen: false },
+  { afk: "RC", naam: "Remote Control", url: "", iedereen: false },
   { afk: "FM", naam: "Fold Manager", url: "intent://open#Intent;scheme=foldmanager;package=com.meerservices.foldmanager;end", iedereen: false },
   { afk: "FR", naam: "Fuel Run", url: "https://meerservices.github.io/fuel-run/", iedereen: false },
   { afk: "DM", naam: "Dagelijkse mailsamenvatting", url: "https://github.com/MeerServices/F8M/blob/briefing/briefing/mail.txt", iedereen: false },
