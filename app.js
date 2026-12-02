@@ -136,7 +136,7 @@ function visibleEvents() {
   const uit = new Set(state.verborgen.filter(id => lid(id)));
   const bron = new Set(state.bronUit);
   const all = [...state.afspraken, ...virt, ...fd, ...tk]
-    .filter(e => !(e.koppelingId && bron.has("k:" + e.koppelingId)) && !(e.type === "verjaardag" && bron.has("bday")) && !(e.type === "taak" && bron.has("taak")))
+    .filter(e => !(e.koppelingId && bron.has("k:" + e.koppelingId)) && !(e.type === "verjaardag" && bron.has("bday")) && !(e.type === "taak" && bron.has("taak")) && !(e.type === "feestdag" && bron.has("fd")))
     .filter(e => !uit.size || !e.leden?.length || e.leden.some(id => !uit.has(id)));
   if (state.tab === "alle") return all;
   return all.filter(e => !e.leden?.length || e.leden.includes(state.tab));
@@ -229,20 +229,40 @@ function renderTabs() {
     (eigen ? tab(eigen, true) : "") + anderen.map(m => tab(m, false)).join("") + bronSchakelaars();
 }
 
-/** Schakelaars achter het laatste gezinslid: gekoppelde agenda's, verjaardagen en taken met een datum. */
-function bronSchakelaars() {
-  const uit = new Set(state.bronUit);
-  const knop = (sleutel, icoon, naam, kleur) => { const aan = !uit.has(sleutel);
-    return `<span class="tabcol bron ${aan ? "" : "uit"}"><button type="button" class="bronknop" style="--tabc:${kleur}" data-bron="${esc(sleutel)}" aria-label="${esc(naam)}" title="${esc(naam)}">${ic(icoon)}<small>${esc(naam)}</small></button>
-      <button type="button" class="tabvink ${aan ? "aan" : ""}" style="--tabc:${kleur}" data-bron="${esc(sleutel)}" role="switch" aria-checked="${aan}" aria-label="${esc((aan ? "Verbergen: " : "Tonen: ") + naam)}" title="${esc((aan ? "Verbergen: " : "Tonen: ") + naam)}">${aan ? ic("tick") : ""}</button></span>`; };
-  const kop = [...new Map(state.afspraken.filter(e => e.koppelingId).map(e => [e.koppelingId, e.koppelingNaam || "Gekoppeld"])).entries()];
-  return `<span class="bron-scheid" aria-hidden="true"></span>` +
-    kop.map(([id, naam]) => knop("k:" + id, /afval/i.test(naam) ? "trash" : "repeat", naam, "#64748b")).join("") +
-    knop("bday", "cake", "Verjaardagen", BDAY_KLEUR) + knop("taak", "check", "Taken", "#2f6fb5");
+/** Eén knop (>>) achter het laatste gezinslid; die klapt uit met extra filters: gekoppelde agenda's, verjaardagen, feestdagen, taken. */
+let bronOpen = false;
+function bronLijst() {
+  const kop = [...new Map(state.afspraken.filter(e => e.koppelingId).map(e => [e.koppelingId, e.koppelingNaam || "Gekoppelde agenda"])).entries()];
+  return [...kop.map(([id, naam]) => ["k:" + id, /afval/i.test(naam) ? "trash" : "repeat", naam, "#64748b"]),
+    ["bday", "cake", "Verjaardagen", BDAY_KLEUR], ["fd", "flag", "Feestdagen", FD_KLEUR], ["taak", "check", "Taken met een datum", "#2f6fb5"]];
 }
+function bronSchakelaars() {
+  const lijst = bronLijst(), uit = lijst.filter(([k]) => state.bronUit.includes(k)).length;
+  return `<span class="bron-scheid" aria-hidden="true"></span><span class="tabcol bron"><button type="button" class="bronknop ${bronOpen ? "open" : ""} ${uit ? "filtert" : ""}" data-bronmenu aria-expanded="${bronOpen}" aria-label="Meer filters" title="Meer filters">${ic("chevronsRight")}${uit ? `<b class="bron-tel">${uit}</b>` : ""}</button></span>`;
+}
+function renderBronPaneel() {
+  const p = $("#bronPaneel");
+  p.classList.toggle("hidden", !bronOpen);
+  if (!bronOpen) return;
+  const uit = new Set(state.bronUit);
+  p.innerHTML = `<div class="bron-kop"><b>Wat staat er in de agenda?</b><button type="button" class="lnk" data-bronalles>${state.bronUit.length ? "Alles aan" : "Alles uit"}</button></div>` +
+    bronLijst().map(([k, icoon, naam, kleur]) => { const aan = !uit.has(k);
+      return `<button type="button" class="bron-rij ${aan ? "" : "uit"}" data-bron="${esc(k)}" role="switch" aria-checked="${aan}" style="--tabc:${kleur}"><span class="bron-ic">${ic(icoon)}</span><span class="bron-naam">${esc(naam)}</span><span class="tabvink ${aan ? "aan" : ""}">${aan ? ic("tick") : ""}</span></button>`; }).join("");
+  const kop = document.querySelector(".topbar").getBoundingClientRect();
+  p.style.top = kop.bottom + "px";
+}
+$("#bronPaneel").addEventListener("click", e => {
+  if (e.target.closest("[data-bronalles]")) { state.bronUit = state.bronUit.length ? [] : bronLijst().map(([k]) => k); rememberUi(); return render(true); }
+  const r = e.target.closest("[data-bron]"); if (!r) return;
+  const k = r.dataset.bron; state.bronUit = state.bronUit.includes(k) ? state.bronUit.filter(x => x !== k) : [...state.bronUit, k];
+  rememberUi(); render(true);
+});
+document.addEventListener("click", e => {
+  if (!bronOpen || e.target.closest("#bronPaneel") || e.target.closest("[data-bronmenu]")) return;
+  bronOpen = false; renderTabs(); renderBronPaneel();
+}, true);
 $("#memberTabs").addEventListener("click", e => {
-  const bk = e.target.closest("[data-bron]");
-  if (bk) { const k = bk.dataset.bron; state.bronUit = state.bronUit.includes(k) ? state.bronUit.filter(x => x !== k) : [...state.bronUit, k]; rememberUi(); return render(true); }
+  if (e.target.closest("[data-bronmenu]")) { bronOpen = !bronOpen; renderTabs(); return renderBronPaneel(); }
   const v = e.target.closest("[data-vink]");
   if (v) {
     const id = v.dataset.vink;
@@ -262,7 +282,7 @@ $("#memberTabs").addEventListener("click", e => {
 let keepScroll = false;
 function render(keep = false) {
   keepScroll = keep;
-  renderTabs();
+  renderTabs(); renderBronPaneel();
   document.querySelectorAll(".viewbar button").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
   const y = $("#view").scrollTop;
   const lijst = state.view === "taken" || state.view === "boodschappen";

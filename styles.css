@@ -879,3 +879,19 @@ details.set-acc > .sub-head { display: block; margin-top: 6px; }
 .bronknop .ic { width: 20px; height: 20px; }
 .bronknop small { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font-size: .58rem; font-weight: 700; color: var(--muted); white-space: nowrap; max-width: 64px; overflow: hidden; text-overflow: ellipsis; display: none; }
 .tabcol.bron.uit .bronknop { opacity: .4; filter: grayscale(.6); }
+/* extra filters (>>) */
+.bronknop.open { transform: rotate(90deg); }
+.bronknop { transition: transform .2s ease; }
+.bronknop.filtert { border-style: dashed; }
+.bron-tel { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: var(--card); font-size: .7rem; display: grid; place-items: center; transform: rotate(0); }
+.bronknop.open .bron-tel { transform: rotate(-90deg); }
+.bron-paneel { position: fixed; right: 8px; z-index: 55; width: min(320px, calc(100vw - 16px)); background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 8px; display: grid; gap: 4px; animation: zoekIn .16s ease; }
+.bron-kop { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 6px; font-size: .9rem; }
+.bron-rij { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bron-rij:hover { background: color-mix(in srgb, var(--tabc) 8%, transparent); }
+.bron-rij .bron-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--tabc); background: color-mix(in srgb, var(--tabc) 15%, transparent); }
+.bron-rij .bron-ic .ic { width: 17px; height: 17px; }
+.bron-rij .bron-naam { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.bron-rij.uit .bron-ic, .bron-rij.uit .bron-naam { opacity: .45; }
+.bron-rij .tabvink { pointer-events: none; }
