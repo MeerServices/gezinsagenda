@@ -8,7 +8,8 @@ export const CHAPTERS = [
   ["Welkom", [
     "Welkom in de GA Gezinsagenda: één agenda voor het hele gezin, op je telefoon, tablet en computer.",
     "Alles wat je toevoegt, zien de andere gezinsleden meteen. De app werkt ook zonder internet; wijzigingen worden verstuurd zodra je weer verbinding hebt. Het bolletje rechtsboven is groen als alles is bijgewerkt.",
-    "Tik op een hoofdstuk om het uit of in te klappen; bovenaan kun je alles in één keer uit- of inklappen. Tik bij een alinea om vanaf daar te laten voorlezen. Met de knoppen bovenin start of stop je het voorlezen en spring je naar het vorige of volgende hoofdstuk."
+    "Tik op een hoofdstuk om het uit of in te klappen; bovenaan kun je alles in één keer uit- of inklappen. Tik bij een alinea om vanaf daar te laten voorlezen. Met de knoppen bovenin start of stop je het voorlezen en spring je naar het vorige of volgende hoofdstuk.",
+    "Ook bij Instellingen zijn de onderdelen uitklapbaar. Helemaal bovenaan, naast het woord Instellingen, staan vier knopjes die altijd in beeld blijven, ook als je naar beneden scrolt: alles uitklappen (pijltjes uit elkaar), alles inklappen (pijltjes naar elkaar toe), de uitleg (vraagteken) en sluiten (kruisje)."
   ]],
   ["Inloggen", [
     "Je logt in met het e-mailadres en wachtwoord die je van de beheerder hebt gekregen, meestal via WhatsApp. Vul ze in en tik op Inloggen. Heb je een Gmail-adres, dan kun je ook tikken op Inloggen met Google.",

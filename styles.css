@@ -845,3 +845,6 @@ input[type=search]::-webkit-search-cancel-button { margin-right: 2px; }
 @keyframes zoekIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 body.zoekend .viewbar, body.zoekend .fab { visibility: hidden; }
 .titlebar h1 { flex: 0 0 auto; } .titlebar h1 #gezinsNaam { max-width: 42vw; }
+/* instellingen: knoppen voor uitklappen, inklappen en uitleg altijd bovenaan */
+.sheet-head.set-head { position: sticky; top: -16px; z-index: 5; background: var(--card); gap: 2px; margin: -16px -18px 4px; padding: 10px 10px 8px 18px; border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--line); }
+.sheet-head.set-head h2 { flex: 0 1 auto; }

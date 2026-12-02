@@ -235,11 +235,14 @@
 
 <!-- Instellingen -->
 <dialog id="settingsDlg" class="sheet">
-  <div class="sheet-head">
+  <div class="sheet-head set-head">
     <h2>Instellingen</h2>
-    <button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button>
+    <span class="spacer"></span>
+    <button type="button" class="icon-btn" data-all="1" aria-label="Alles uitklappen" title="Alles uitklappen"><i data-ic="uitklap"></i></button>
+    <button type="button" class="icon-btn" data-all="0" aria-label="Alles inklappen" title="Alles inklappen"><i data-ic="inklap"></i></button>
+    <button type="button" id="helpBtn2" class="icon-btn" aria-label="Uitleg" title="Uitleg"><i data-ic="help"></i></button>
+    <button type="button" class="icon-btn" data-close aria-label="Sluiten" title="Sluiten"><i data-ic="close"></i></button>
   </div>
-  <button id="helpBtn2" class="btn"><i data-ic="help"></i>Uitleg</button>
   <h3><i data-ic="users"></i>Gezinsleden &amp; toegang</h3>
   <label id="gezinsNaamWrap">Naam van het gezin (groepsnaam, staat achter "Gezinsagenda")
     <span class="tel-row"><input id="gezinsNaamIn" maxlength="40" placeholder="bijv. Van der Meer"><button type="button" id="gezinsNaamSave" class="btn small">Opslaan</button></span>

@@ -1929,6 +1929,11 @@ function accordion(root) {
     }
     det.addEventListener("toggle", () => { saved[naam] = det.open; try { localStorage.setItem("ga-open", JSON.stringify(saved)); } catch { } });
   });
+  const kop = root.querySelector(".sheet-head");
+  if (kop?.querySelector("[data-all]")) {   // knoppen staan al bovenin (instellingen)
+    kop.addEventListener("click", e => { const b = e.target.closest("[data-all]"); if (b) root.querySelectorAll("details.set-acc").forEach(d => d.open = b.dataset.all === "1"); });
+    return;
+  }
   const tools = document.createElement("div");
   tools.className = "acc-tools";
   tools.innerHTML = `<button type="button" class="lnk" data-all="1">Alles uitklappen</button><button type="button" class="lnk" data-all="0">Alles inklappen</button>`;
