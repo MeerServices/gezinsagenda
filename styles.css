@@ -895,3 +895,30 @@ details.set-acc > .sub-head { display: block; margin-top: 6px; }
 .bron-rij .bron-naam { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .bron-rij.uit .bron-ic, .bron-rij.uit .bron-naam { opacity: .45; }
 .bron-rij .tabvink { pointer-events: none; }
+/* ---------- afdrukken: week op A4 ---------- */
+.print-vel { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 12mm 12mm 14mm; }
+  body.afdrukken > *:not(#printVel) { display: none !important; }
+  body.afdrukken { background: #fff !important; color: #000 !important; }
+  body.afdrukken #printVel { display: block !important; font: 10.5pt/1.35 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111; }
+  .pv-kop { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 8px; }
+  .pv-kop h1 { font-size: 17pt; margin: 0; }
+  .pv-kop p { margin: 2px 0 0; color: #444; font-size: 10pt; }
+  .pv-leden { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 50%; }
+  .pv-dag { break-inside: avoid; page-break-inside: avoid; border: 1px solid #bbb; border-radius: 6px; padding: 5px 8px 6px; margin-bottom: 5px; min-height: 31mm; box-sizing: border-box; }
+  .pv-dag.weekend { background: #f4f4f4; }
+  .pv-dag h2 { font-size: 11pt; margin: 0 0 3px; }
+  .pv-dag h2::first-letter { text-transform: uppercase; }
+  .pv-dag table { width: 100%; border-collapse: collapse; }
+  .pv-dag td { padding: 2px 4px; vertical-align: top; border-top: 1px solid #e3e3e3; }
+  .pv-dag tr:first-child td { border-top: 0; }
+  .pv-tijd { width: 23mm; white-space: nowrap; color: #333; font-variant-numeric: tabular-nums; }
+  .pv-wiecol { width: 45mm; text-align: right; }
+  .pv-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pv-loc { color: #444; }
+  .pv-not { color: #555; font-size: 9pt; margin-top: 1px; }
+  .pv-wie { display: inline-block; margin: 0 0 2px 3px; padding: 0 6px; border-radius: 9px; border: 1.2px solid var(--c); color: #111; font-size: 8.5pt; font-weight: 600; }
+  .pv-leeg { margin: 0; color: #999; }
+  .pv-voet { margin-top: 6px; color: #777; font-size: 8pt; text-align: right; }
+}

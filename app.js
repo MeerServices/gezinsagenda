@@ -2892,3 +2892,37 @@ $("#afvalKoppel").onclick = () => {
   kopEdit = null; kopAfval = true;
   setTimeout(() => $("#kUrl").focus(), 50);
 };
+
+// ------------------------------------------------------------ week afdrukken / als PDF (A4)
+/** Bouwt een A4-vel van de week die nu in beeld is (met de gekozen gezinsleden en filters) en opent het afdrukvenster. */
+function printWeek() {
+  const s = startOfWeek(state.cursor), e = addDays(s, 6);
+  const map = expand(visibleEvents(), s, e);
+  const gezin = (state.algemeen?.gezinsnaam || "").trim();
+  const filter = [state.tab !== "alle" ? "alleen " + (lid(state.tab)?.naam || "") : "",
+    state.verborgen.some(id => lid(id)) ? "zonder " + state.verborgen.map(lid).filter(Boolean).map(m => m.naam).join(", ") : ""].filter(Boolean).join(" · ");
+  const regel = o => {
+    const ev = o.ev, busy = isBusy(ev);
+    const tijd = ev.heleDag || o.multi ? "hele dag" : `${ev.start || ""}${ev.eind ? "–" + ev.eind : ""}`;
+    const soort = ev.type === "verjaardag" ? "🎂 " : ev.type === "feestdag" ? "⚑ " : ev.type === "vakantie" ? "☀ " : ev.type === "taak" ? "☐ " : "";
+    const wie = ev.leden?.length ? ev.leden.map(lid).filter(Boolean).map(m => `<span class="pv-wie" style="--c:${m.kleur}">${esc(m.naam)}</span>`).join("") : "";
+    return `<tr><td class="pv-tijd">${esc(tijd)}</td><td class="pv-wat"><span class="pv-dot" style="background:${colorOf(ev)}"></span>${soort}<b>${esc(busy ? "Bezet" : labelOf(o))}</b>${!busy && ev.locatie ? `<span class="pv-loc"> · ${esc(ev.locatie)}</span>` : ""}${!busy && ev.notitie && ev.type !== "verjaardag" ? `<div class="pv-not">${esc(ev.notitie).slice(0, 160)}</div>` : ""}</td><td class="pv-wiecol">${wie}</td></tr>`;
+  };
+  let html = `<header class="pv-kop"><div><h1>Gezinsagenda${gezin ? " " + esc(gezin) : ""}</h1><p>Week ${isoWeek(s)} · ${fmt(s, { day: "numeric", month: "long" })} – ${fmt(e, { day: "numeric", month: "long", year: "numeric" })}${filter ? " · " + esc(filter) : ""}</p></div>
+    <div class="pv-leden">${sortedLeden().map(m => `<span class="pv-wie" style="--c:${m.kleur}">${esc(m.naam)}</span>`).join("")}</div></header>`;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(s, i), list = map.get(key(d)) || [];
+    html += `<section class="pv-dag ${i >= 5 ? "weekend" : ""}"><h2>${fmt(d, { weekday: "long", day: "numeric", month: "long" })}</h2>
+      ${list.length ? `<table>${list.map(regel).join("")}</table>` : `<p class="pv-leeg">—</p>`}</section>`;
+  }
+  html += `<footer class="pv-voet">Afgedrukt ${fmt(new Date(), { day: "numeric", month: "long", year: "numeric" })} · ${esc(VERSION_TEXT)}</footer>`;
+  $("#printVel").innerHTML = html;
+  document.body.classList.add("afdrukken");
+  const klaar = () => { document.body.classList.remove("afdrukken"); window.removeEventListener("afterprint", klaar); };
+  window.addEventListener("afterprint", klaar);
+  setTimeout(() => { window.print(); setTimeout(klaar, 1500); }, 60);
+}
+$("#printBtn").onclick = () => {
+  if (state.view !== "week" && state.view !== "dag" && state.view !== "maand" && state.view !== "jaar") { state.view = "week"; rememberUi(); render(); }
+  printWeek();
+};

@@ -49,6 +49,7 @@
         <input id="zoekIn" type="search" placeholder="Zoeken in alles…" aria-label="Zoeken" autocomplete="off" enterkeyhint="search" tabindex="-1">
         <button id="zoekDicht" type="button" class="icon-btn zk-dicht" aria-label="Zoeken sluiten" tabindex="-1"><i data-ic="close"></i></button>
       </div>
+      <button id="printBtn" type="button" class="icon-btn" aria-label="Week afdrukken of als PDF opslaan" title="Week afdrukken (A4)"><i data-ic="printer"></i></button>
       <span class="spacer"></span>
       <span id="demoBadge" class="badge hidden">Demo</span>
       <span id="syncDot" class="sync" title="Verbinding"></span>
@@ -343,6 +344,9 @@
     <button class="btn primary" data-close>Klaar</button>
   </div>
 </dialog>
+
+<!-- Afdrukvel: week op A4 (alleen zichtbaar bij afdrukken) -->
+<div id="printVel" class="print-vel" aria-hidden="true"></div>
 
 <!-- Extra filters (>>) achter het laatste gezinslid -->
 <div id="bronPaneel" class="bron-paneel hidden" role="region" aria-label="Extra filters"></div>
