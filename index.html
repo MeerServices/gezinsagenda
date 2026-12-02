@@ -50,6 +50,7 @@
         <button id="zoekDicht" type="button" class="icon-btn zk-dicht" aria-label="Zoeken sluiten" tabindex="-1"><i data-ic="close"></i></button>
       </div>
       <button id="printBtn" type="button" class="icon-btn" aria-label="Week afdrukken of als PDF opslaan" title="Week afdrukken (A4)"><i data-ic="printer"></i></button>
+      <button id="appsBtn" type="button" class="icon-btn hidden" aria-label="Mijn apps openen" title="Mijn apps"><i data-ic="apps"></i></button>
       <span class="spacer"></span>
       <span id="demoBadge" class="badge hidden">Demo</span>
       <span id="syncDot" class="sync" title="Verbinding"></span>
@@ -332,6 +333,13 @@
     <button type="submit" class="btn">Opslaan</button>
   </form>
   <p id="codeState" class="muted small"></p>
+  <h3 class="super-only"><i data-ic="apps"></i>Mijn apps</h3>
+  <p class="muted small super-only">Je andere projecten, te openen met het appsicoon bovenaan naast de printer. Tik op een app om de naam, afkorting of link te wijzigen.</p>
+  <ul id="appsList" class="list super-only"></ul>
+  <div class="afval-knoppen super-only">
+    <button type="button" id="appAddBtn" class="btn"><i data-ic="plus"></i>App toevoegen</button>
+    <button type="button" id="appUpBtn" class="btn hidden"><i data-ic="undo"></i>Standaardlijst terugzetten</button>
+  </div>
   <h3 class="super-only"><i data-ic="clock"></i>Logboek</h3>
   <p class="muted small super-only">Alleen voor de superbeheerder: alles wat er is aangemaakt, gewijzigd en verwijderd, door wie en wanneer.</p>
   <button id="logBtn" class="btn super-only"><i data-ic="clock"></i>Logboek openen</button>
@@ -363,6 +371,33 @@
     <button type="button" class="btn" data-print="jaar:liggend"><span class="pk-vel liggend"></span>Liggend</button>
   </div>
   <p class="muted small">Altijd op één A4. Kies in het afdrukvenster een printer of Opslaan als PDF. Wat je met de vinkjes en filters hebt uitgezet, komt er niet op.</p>
+</dialog>
+
+<!-- Mijn apps: andere projecten openen -->
+<dialog id="appsDlg" class="sheet ask">
+  <div class="sheet-head"><h2>Mijn apps</h2><button type="button" class="icon-btn" data-close aria-label="Sluiten"><i data-ic="close"></i></button></div>
+  <div id="appsGrid" class="apps-grid"></div>
+  <p class="muted small" id="appsVoet"></p>
+</dialog>
+
+<!-- Eén app toevoegen of wijzigen -->
+<dialog id="appDlg" class="sheet ask">
+  <form id="appForm" method="dialog">
+    <h2 id="appTitle">App</h2>
+    <div class="row">
+      <label class="app-afk">Afkorting<input id="appAfk" maxlength="3" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label>Naam<input id="appNaam" maxlength="40" required autocomplete="off"></label>
+    </div>
+    <label>Adres (link)<input id="appUrl" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"></label>
+    <p class="muted small">Een webadres dat begint met https://. Voor een app op Android kan ook een intent-link. Leeg laten mag: dan staat de app er wel, maar opent nog niets.</p>
+    <label class="check"><input type="checkbox" id="appIedereen"> Ook zichtbaar voor de andere gezinsleden</label>
+    <div class="sheet-actions">
+      <button type="button" id="appDel" class="btn danger"><i data-ic="trash"></i>Verwijderen</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- Afdrukvel (alleen zichtbaar bij afdrukken) -->

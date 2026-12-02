@@ -282,7 +282,7 @@ $("#memberTabs").addEventListener("click", e => {
 let keepScroll = false;
 function render(keep = false) {
   keepScroll = keep;
-  renderTabs(); renderBronPaneel();
+  renderTabs(); renderBronPaneel(); renderAppsBtn();
   document.querySelectorAll(".viewbar button").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
   const y = $("#view").scrollTop;
   const lijst = state.view === "taken" || state.view === "boodschappen";
@@ -1107,7 +1107,7 @@ function renderSettings() {
   if (document.activeElement?.closest?.("#settingsDlg label") == null) { $("#gAdres").value = al.adres || ""; $("#gPostcode").value = al.postcode || ""; $("#gPlaats").value = al.plaats || ""; $("#gTel").value = al.telefoon || ""; }
   ["#gAdres", "#gPostcode", "#gPlaats", "#gTel"].forEach(x => $(x).disabled = !isAdmin());
   const tel = intlPhone(al.telefoon); $("#gTelBel").classList.toggle("hidden", !al.telefoon); if (al.telefoon) $("#gTelBel").href = "tel:" + (tel ? "+" + tel : al.telefoon);
-  renderAfval();
+  renderAfval(); renderAppsLijst();
   $("#gezinsNaamSave").classList.toggle("hidden", !isAdmin());
   $("#addMemberBtn").classList.toggle("hidden", !isAdmin());
   $("#fdForm").classList.toggle("hidden", !isAdmin());
@@ -3022,6 +3022,86 @@ function afdrukken(soort, liggend) {
   window.addEventListener("afterprint", klaar);
   setTimeout(() => { window.print(); setTimeout(klaar, 1500); }, 80);
 }
+// ------------------------------------------------------------ Mijn apps (andere projecten)
+// Functies (geen const), zodat render() ze al bij de eerste weergave kan gebruiken.
+function standaardApps() { return [
+
+  { afk: "UR", naam: "Urenregistratie", url: "", iedereen: false },
+  { afk: "RC", naam: "Remote Control (X-RDP)", url: "https://meerservices.github.io/x-rdp/", iedereen: false },
+  { afk: "FM", naam: "Fold Manager", url: "intent://open#Intent;scheme=foldmanager;package=com.meerservices.foldmanager;end", iedereen: false },
+  { afk: "FR", naam: "Fuel Run", url: "https://meerservices.github.io/fuel-run/", iedereen: false },
+  { afk: "DM", naam: "Dagelijkse mailsamenvatting", url: "https://github.com/MeerServices/F8M/blob/briefing/briefing/mail.txt", iedereen: false }
+]; }
+const APP_KLEUREN = ["#2f6fde", "#0f9d74", "#e0752b", "#9b4dca", "#d23f6c", "#2a9bb5", "#7a8a1f", "#b5532a"];
+function alleApps() { return Array.isArray(state.algemeen?.apps) ? state.algemeen.apps : standaardApps(); }
+function mijnApps() { return alleApps().filter(a => isSuper() || a.iedereen); }
+const isAndroid = /Android/i.test(navigator.userAgent);
+/** Alleen veilige links: https of een Android-intent. */
+const appUrlOk = u => /^https:\/\/[^\s]+$/i.test(u) || /^intent:\/\/[^\s]+#Intent;[^\s]*end$/i.test(u);
+function appTegel(a, i) {
+  const kleur = APP_KLEUREN[i % APP_KLEUREN.length];
+  const intent = /^intent:/i.test(a.url || "");
+  const badge = `<span class="app-badge" style="background:${kleur}">${esc(a.afk || "?")}</span><span class="app-naam">${esc(a.naam || "")}</span>`;
+  if (!a.url || !appUrlOk(a.url)) return `<button type="button" class="app-tegel uit" data-appleeg="${i}">${badge}<span class="app-sub">${isSuper() ? "Nog geen link · tik om in te stellen" : "Nog geen link"}</span></button>`;
+  if (intent && !isAndroid) return `<button type="button" class="app-tegel uit" data-appalleen="${i}">${badge}<span class="app-sub">Alleen op Android</span></button>`;
+  return `<a class="app-tegel" href="${esc(a.url)}" ${intent ? "" : 'target="_blank" rel="noopener"'} data-appgo="${i}">${badge}<span class="app-sub">${intent ? "App op deze telefoon" : esc(a.url.replace(/^https:\/\//i, "").split("/")[0])}</span></a>`;
+}
+function renderAppsBtn() { $("#appsBtn").classList.toggle("hidden", !mijnApps().length); }
+$("#appsBtn").onclick = () => {
+  const lijst = alleApps();
+  $("#appsGrid").innerHTML = lijst.map((a, i) => (isSuper() || a.iedereen) ? appTegel(a, i) : "").join("") || `<p class="muted">Er staan nog geen apps klaar.</p>`;
+  $("#appsVoet").textContent = isSuper() ? "Apps toevoegen of wijzigen doe je bij Instellingen, Mijn apps." : "";
+  $("#appsDlg").showModal();
+};
+$("#appsGrid").addEventListener("click", e => {
+  const leeg = e.target.closest("[data-appleeg]");
+  if (leeg) { if (isSuper()) { $("#appsDlg").close(); openApp(+leeg.dataset.appleeg); } return; }
+  if (e.target.closest("[data-appalleen]")) return notify("Deze app staat op de Android-telefoon. Open de Gezinsagenda daar om hem te starten.");
+  const go = e.target.closest("[data-appgo]");
+  if (go) setTimeout(() => $("#appsDlg").open && $("#appsDlg").close(), 300);
+});
+function renderAppsLijst() {
+  const eigen = Array.isArray(state.algemeen?.apps);
+  $("#appUpBtn").classList.toggle("hidden", !eigen);
+  $("#appsList").innerHTML = alleApps().map((a, i) => `<li><button type="button" data-appedit="${i}"><span class="app-badge klein" style="background:${APP_KLEUREN[i % APP_KLEUREN.length]}">${esc(a.afk)}</span><span class="grow"><b>${esc(a.naam)}</b><br><span class="muted small">${a.url ? esc(/^intent:/i.test(a.url) ? "App op Android" : a.url.replace(/^https:\/\//i, "")) : "nog geen link"}${a.iedereen ? " · voor iedereen" : ""}</span></span>${ic("pen", "mini-ic")}</button></li>`).join("");
+}
+let appIdx = -1;
+function openApp(i) {
+  appIdx = i;
+  const a = i >= 0 ? alleApps()[i] : { afk: "", naam: "", url: "", iedereen: false };
+  $("#appTitle").textContent = i >= 0 ? "App wijzigen" : "App toevoegen";
+  $("#appAfk").value = a.afk || ""; $("#appNaam").value = a.naam || ""; $("#appUrl").value = a.url || ""; $("#appIedereen").checked = !!a.iedereen;
+  $("#appDel").classList.toggle("hidden", i < 0);
+  $("#appDlg").showModal();
+}
+$("#appsList").addEventListener("click", e => { const b = e.target.closest("[data-appedit]"); if (b) openApp(+b.dataset.appedit); });
+$("#appAddBtn").onclick = () => openApp(-1);
+async function bewaarApps(lijst) {
+  try { await store.saveAlgemeen({ apps: lijst }); }
+  catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); }
+}
+$("#appForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const url = $("#appUrl").value.trim();
+  if (url && !appUrlOk(url)) return notify("Deze link werkt niet. Gebruik een adres dat begint met https://, of een intent-link voor een Android-app.");
+  const a = { afk: $("#appAfk").value.trim().toUpperCase(), naam: $("#appNaam").value.trim(), url, iedereen: $("#appIedereen").checked };
+  if (!a.afk || !a.naam) return notify("Vul een afkorting en een naam in.");
+  const lijst = alleApps().map(x => ({ ...x }));
+  if (appIdx >= 0) lijst[appIdx] = a; else lijst.push(a);
+  $("#appDlg").close();
+  await bewaarApps(lijst);
+});
+$("#appDel").onclick = async () => {
+  const a = alleApps()[appIdx]; if (!a) return;
+  if (!await ask(`${a.naam} weghalen uit Mijn apps?`)) return;
+  $("#appDlg").close();
+  await bewaarApps(alleApps().filter((_, i) => i !== appIdx));
+};
+$("#appUpBtn").onclick = async () => {
+  if (!await ask("De standaardlijst terugzetten (UR, RC, FM, FR en DM)? Je eigen wijzigingen aan de lijst vervallen.", { ok: "Terugzetten" })) return;
+  await bewaarApps(standaardApps());
+};
+
 $("#printBtn").onclick = () => {
   const s = startOfWeek(state.cursor);
   $("#printWat").textContent = `Week ${isoWeek(s)} · ${fmt(state.cursor, { month: "long", year: "numeric" })}`;

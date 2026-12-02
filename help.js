@@ -92,6 +92,11 @@ export const CHAPTERS = [
     "Omdat alleen de hoofdbeheerder het logboek ziet, staat daar ook bij afgeschermde en privé-afspraken precies wat er is gewijzigd.",
     "Niemand kan een regel in het logboek aanpassen. Alleen de superbeheerder kan regels die ouder zijn dan een jaar wissen; ook dat komt dan in het logboek."
   ]],
+  ["Mijn apps", [
+    "Bovenaan, naast de printer, staat het appsicoon: vier vierkantjes. Daarmee open je je andere projecten, zoals UR Urenregistratie, RC Remote Control, FM Fold Manager, FR Fuel Run en DM de dagelijkse mailsamenvatting. Tik op een tegel en de app opent in een nieuw venster.",
+    "Fold Manager is een app op de Android-telefoon. Die start alleen vanaf die telefoon, en pas als daar Fold Manager versie 6.7 of nieuwer op staat. Op een iPhone staat bij FM: alleen op Android.",
+    "De superbeheerder beheert de lijst onder Instellingen, Mijn apps. Tik op een app om de afkorting, naam of link te wijzigen, of om hem te verwijderen. Met App toevoegen zet je er een nieuwe bij. Een app zonder link staat er wel, maar opent nog niets. Zet het vinkje Ook zichtbaar voor de andere gezinsleden aan als het hele gezin de app mag zien; anders ziet alleen de superbeheerder hem."
+  ]],
   ["Afvalkalender", [
     "Onder Instellingen, Afvalkalender zet je de ophaaldagen van de vuilnisbakken in de agenda. Vul eerst het adres van het gezin in.",
     "Waar vind je de afval-link? Tik op Afvalkalender van de gemeente. Voor Maassluis opent Mijn Kliko: log in met je postcode en huisnummer, open Afvalkalender en tik op ICS agenda abonnement. Houd je vinger op de lange link onder Afvalkalender in iCal-indeling abonneer url en kies Kopiëren. Let op: dat is niet het adres bovenin de browser. De goede link is lang en bevat download.php en wasteCalendarICS. Voor veel andere gemeenten opent Mijn Afvalwijzer; zoek daar naar agenda-abonnement, iCal of toevoegen aan agenda.",
