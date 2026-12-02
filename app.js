@@ -98,7 +98,8 @@ const state = {
   dagModus: saved.dagModus || "tijdlijn",
   modi: { week: "uitgebreid", maand: "uitgebreid", jaar: "uitgebreid", ...(saved.modi || {}) },
   tab: saved.tab || "alle",
-  verborgen: Array.isArray(saved.verborgen) ? saved.verborgen : [],   // gezinsleden waarvan de agenda even uit staat
+  verborgen: Array.isArray(saved.verborgen) ? saved.verborgen : [],
+  bronUit: Array.isArray(saved.bronUit) ? saved.bronUit : [],   // gekoppelde agenda's ("k:<id>"), "bday" en "taak" die even uit staan   // gezinsleden waarvan de agenda even uit staat
   tlVan: Number.isInteger(saved.tlVan) ? saved.tlVan : 7,   // tijdlijn: eerste uur
   tlTot: Number.isInteger(saved.tlTot) ? saved.tlTot : 22,  // tijdlijn: laatste uur (24 = middernacht)
   cursor: new Date(),
@@ -111,7 +112,7 @@ const state = {
   feestdagen: null,
   me: ""
 };
-const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi, tlVan: state.tlVan, tlTot: state.tlTot, verborgen: state.verborgen })); } catch { } };
+const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi, tlVan: state.tlVan, tlTot: state.tlTot, verborgen: state.verborgen, bronUit: state.bronUit })); } catch { } };
 
 const lid = id => state.leden.find(m => m.id === id);
 const sortedLeden = () => [...state.leden].sort((a, b) => (a.volgorde ?? 99) - (b.volgorde ?? 99) || a.naam.localeCompare(b.naam));
@@ -129,8 +130,14 @@ function visibleEvents() {
   }
   // agenda's die met het vinkje onder de naam even uit staan: een afspraak verdwijnt pas
   // als iedereen voor wie hij is, uit staat; afspraken voor het hele gezin blijven staan
+  // taken met een datum staan als hele-dag-item in de agenda
+  const tk = state.taken.filter(t => t.datum && !t.klaar).map(t => ({ id: "taak-" + t.id, taakId: t.id, virtual: true, type: "taak", titel: t.titel,
+    datum: t.datum, heleDag: true, herhaling: "geen", leden: t.leden || [] }));
   const uit = new Set(state.verborgen.filter(id => lid(id)));
-  const all = [...state.afspraken, ...virt, ...fd].filter(e => !uit.size || !e.leden?.length || e.leden.some(id => !uit.has(id)));
+  const bron = new Set(state.bronUit);
+  const all = [...state.afspraken, ...virt, ...fd, ...tk]
+    .filter(e => !(e.koppelingId && bron.has("k:" + e.koppelingId)) && !(e.type === "verjaardag" && bron.has("bday")) && !(e.type === "taak" && bron.has("taak")))
+    .filter(e => !uit.size || !e.leden?.length || e.leden.some(id => !uit.has(id)));
   if (state.tab === "alle") return all;
   return all.filter(e => !e.leden?.length || e.leden.includes(state.tab));
 }
@@ -190,7 +197,7 @@ function itemHtml(o) {
   const { ev } = o;
   return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ev.type === "feestdag" ? "hol" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)};${stripeOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
-    <span class="body"><span class="t">${ev.type === "verjaardag" ? (ev.foto ? `<span class="av photo xs bdav" style="--c:#d6336c;background-image:url('${ev.foto}')"></span>` : ic("cake", "bd-ic")) : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? visIc(ev, "lock-ic") : ""}${esc(labelOf(o))}</span>
+    <span class="body"><span class="t">${ev.type === "taak" ? ic("check", "bd-ic") : ev.type === "verjaardag" ? (ev.foto ? `<span class="av photo xs bdav" style="--c:#d6336c;background-image:url('${ev.foto}')"></span>` : ic("cake", "bd-ic")) : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? visIc(ev, "lock-ic") : ""}${esc(labelOf(o))}</span>
     <span class="who">${whoHtml(ev)}${ev.notitie ? `<span class="note">${esc(ev.notitie)}</span>` : ""}${ev.locatie && !isBusy(ev) ? `<span class="loc" data-maps="${esc(ev.locatie)}">${ic("pin")}${esc(ev.locatie)}</span>` : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? ic("repeat", "mini-ic") : ""}</span>${ev.bijlagen?.length && !isBusy(ev) ? `<span class="atts">${ev.bijlagen.slice(0, 4).map((b, i) => `<span class="att-thumb" data-att="${esc(ev.id)}" data-i="${i}" style="background-image:url('${b.data}')"></span>`).join("")}</span>` : ""}</span>
   </button>`;
 }
@@ -219,10 +226,23 @@ function renderTabs() {
   const allesAan = !state.verborgen.some(id => lid(id));
   $("#memberTabs").innerHTML =
     `<span class="tabcol"><button class="tab mini alle ${state.tab === "alle" ? "on" : ""}" data-tab="alle" role="tab" aria-label="Iedereen" title="Iedereen">${ic("users")}</button>${vink("alle", allesAan, allesAan ? "Alle agenda's verbergen (gezinsafspraken blijven staan)" : "Alle agenda's weer tonen", "var(--accent)")}</span>` +
-    (eigen ? tab(eigen, true) : "") + anderen.map(m => tab(m, false)).join("");
+    (eigen ? tab(eigen, true) : "") + anderen.map(m => tab(m, false)).join("") + bronSchakelaars();
 }
 
+/** Schakelaars achter het laatste gezinslid: gekoppelde agenda's, verjaardagen en taken met een datum. */
+function bronSchakelaars() {
+  const uit = new Set(state.bronUit);
+  const knop = (sleutel, icoon, naam, kleur) => { const aan = !uit.has(sleutel);
+    return `<span class="tabcol bron ${aan ? "" : "uit"}"><button type="button" class="bronknop" style="--tabc:${kleur}" data-bron="${esc(sleutel)}" aria-label="${esc(naam)}" title="${esc(naam)}">${ic(icoon)}<small>${esc(naam)}</small></button>
+      <button type="button" class="tabvink ${aan ? "aan" : ""}" style="--tabc:${kleur}" data-bron="${esc(sleutel)}" role="switch" aria-checked="${aan}" aria-label="${esc((aan ? "Verbergen: " : "Tonen: ") + naam)}" title="${esc((aan ? "Verbergen: " : "Tonen: ") + naam)}">${aan ? ic("tick") : ""}</button></span>`; };
+  const kop = [...new Map(state.afspraken.filter(e => e.koppelingId).map(e => [e.koppelingId, e.koppelingNaam || "Gekoppeld"])).entries()];
+  return `<span class="bron-scheid" aria-hidden="true"></span>` +
+    kop.map(([id, naam]) => knop("k:" + id, /afval/i.test(naam) ? "trash" : "repeat", naam, "#64748b")).join("") +
+    knop("bday", "cake", "Verjaardagen", BDAY_KLEUR) + knop("taak", "check", "Taken", "#2f6fb5");
+}
 $("#memberTabs").addEventListener("click", e => {
+  const bk = e.target.closest("[data-bron]");
+  if (bk) { const k = bk.dataset.bron; state.bronUit = state.bronUit.includes(k) ? state.bronUit.filter(x => x !== k) : [...state.bronUit, k]; rememberUi(); return render(true); }
   const v = e.target.closest("[data-vink]");
   if (v) {
     const id = v.dataset.vink;
@@ -297,7 +317,7 @@ function thumbsHtml(ev, max = 3, size = 0) {
 function compactHtml(o) {
   const { ev } = o, l = ledenOf(ev);
   const t = timeOf(o) === "hele dag" ? "hele dag" : `${esc(timeOf(o))}${!ev.heleDag && ev.eind && !(o.multi && !o.first) ? `–${esc(ev.eind)}` : ""}`;
-  const icn = ev.type === "verjaardag" ? ic("cake", "mini-ic") : ev.type === "vakantie" ? ic("sun", "mini-ic") : ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(ev) ? visIc(ev, "mini-ic") : "";
+  const icn = ev.type === "taak" ? ic("check", "mini-ic") : ev.type === "verjaardag" ? ic("cake", "mini-ic") : ev.type === "vakantie" ? ic("sun", "mini-ic") : ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(ev) ? visIc(ev, "mini-ic") : "";
   return `<button class="crow ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="ct">${t}</span><span class="cdot"></span><span class="cti">${icn}${esc(labelOf(o))}</span>
     ${ev.locatie && !isBusy(ev) ? `<span class="cloc" data-maps="${esc(ev.locatie)}">${ic("pin")}<span>${esc(ev.locatie)}</span></span>` : ""}${thumbsHtml(ev, 2)}<span class="cav">${l.map(m => avHtml(m, "xs")).join("")}</span></button>`;
@@ -407,7 +427,7 @@ function renderMonth() {
     const d = addDays(gridStart, i), list = map.get(key(d)) || [];
     html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${sameDay(d, today) ? "today" : ""}" data-day="${key(d)}">
       <span class="n">${d.getDate()}</span>
-      ${mCompact ? `<span class="mdots">${list.slice(0, 6).map(o => `<i style="background:${colorOf(o.ev)}"></i>`).join("")}${list.length > 6 ? "<b>+</b>" : ""}</span>` : list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${ledenOf(o.ev).length > 1 ? `<span class="bdots">${ledenOf(o.ev).map(m => `<i style="background:${m.kleur}"></i>`).join("")}</span>` : ""}${o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : o.ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
+      ${mCompact ? `<span class="mdots">${list.slice(0, 6).map(o => `<i style="background:${colorOf(o.ev)}"></i>`).join("")}${list.length > 6 ? "<b>+</b>" : ""}</span>` : list.slice(0, max).map(o => `<span class="bar" style="--c:${colorOf(o.ev)}">${ledenOf(o.ev).length > 1 ? `<span class="bdots">${ledenOf(o.ev).map(m => `<i style="background:${m.kleur}"></i>`).join("")}</span>` : ""}${o.ev.type === "taak" ? ic("check", "mini-ic") : o.ev.type === "verjaardag" ? ic("cake", "mini-ic") : o.ev.type === "vakantie" ? ic("sun", "mini-ic") : o.ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(o.ev) ? ic("lock", "mini-ic lk") : ""}${esc(o.ev.type === "verjaardag" ? o.ev.titel : (o.ev.heleDag || o.multi || max < 4 ? "" : (o.ev.start || "") + " ") + labelOf(o))}</span>`).join("")}
       ${!mCompact && list.length > max ? `<span class="more">+${list.length - max} meer</span>` : ""}
     </button>`;
   }
@@ -567,6 +587,7 @@ $("#view").addEventListener("click", e => {
     const id = ev.dataset.ev;
     if (id.startsWith("lid-")) return openMember(lid(id.slice(4)));
     if (id.startsWith("fd-")) return;
+    if (id.startsWith("taak-")) { const t = state.taken.find(x => x.id === id.slice(5)); return t ? openTask(t) : undefined; }
     const found = state.afspraken.find(x => x.id === id);
     if (found && isBusy(found)) return notify(`${found.zichtbaarheid === "betrokkenen" ? "Afspraak alleen voor de betrokkenen" : "Privé-afspraak"} van ${ownerName(found.eigenaar)}.\nJe ziet alleen dat ${whoOf(found) === "Hele gezin" ? "het gezin" : whoOf(found)} dan bezet is.`);
     return openEvent(found);

@@ -872,3 +872,10 @@ details.set-acc > .btn, details.set-acc > button.btn, details.set-acc > a.btn { 
 details.set-acc > .sub-head { display: block; margin-top: 6px; }
 /* een verborgen veld neemt zijn microfoontje mee */
 .dict-wrap:has(> input.hidden), .dict-wrap:has(> textarea.hidden) { display: none !important; }
+/* schakelaars voor gekoppelde agenda's, verjaardagen en taken */
+.bron-scheid { width: 1px; align-self: stretch; margin: 6px 4px 6px 2px; background: var(--line); flex: none; }
+.bronknop { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--tabc); background: color-mix(in srgb, var(--tabc) 14%, var(--card)); color: var(--tabc);
+  display: grid; place-items: center; padding: 0; position: relative; cursor: pointer; }
+.bronknop .ic { width: 20px; height: 20px; }
+.bronknop small { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font-size: .58rem; font-weight: 700; color: var(--muted); white-space: nowrap; max-width: 64px; overflow: hidden; text-overflow: ellipsis; display: none; }
+.tabcol.bron.uit .bronknop { opacity: .4; filter: grayscale(.6); }
