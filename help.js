@@ -17,7 +17,7 @@ export const CHAPTERS = [
     "Je eigen wachtwoord wijzig je via Instellingen, Account, Wachtwoord instellen. Firebase vraagt dan je huidige wachtwoord ter bevestiging."
   ]],
   ["Zoeken", [
-    "Bovenaan het scherm staat de zoekbalk. Tik erop en typ een paar letters, of tik op het microfoontje en zeg wat je zoekt. Dat microfoontje staat in elk zoekveld. De app zoekt dan overal tegelijk: in de titels, notities en locaties van afspraken, in verjaardagen, taken en hun memo's, boodschappen, gezinsleden en feestdagen.",
+    "Bovenaan, direct achter Gezinsagenda, staat een klein vergrootglas. Tik erop: het klapt uit tot een zoekveld over de hele breedte. Typ een paar letters, of tik op het microfoontje en zeg wat je zoekt; dat microfoontje staat in elk zoekveld. Met het kruisje maak je het veld leeg, en nog een keer tikken sluit het zoeken weer. De app zoekt dan overal tegelijk: in de titels, notities en locaties van afspraken, in verjaardagen, taken en hun memo's, boodschappen, gezinsleden en feestdagen.",
     "De resultaten staan per soort onder elkaar, met de gevonden letters geel gemarkeerd. Afspraken die nog komen staan bovenaan, oude afspraken lichter eronder. Verjaardagen staan op wie het eerst jarig is.",
     "Tik op een resultaat om het te openen: een afspraak opent op de juiste dag, een taak in de takenlijst, een boodschap in de boodschappenlijst. Afgeschermde afspraken van anderen worden niet doorzocht."
   ]],

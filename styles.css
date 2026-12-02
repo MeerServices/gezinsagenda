@@ -804,9 +804,6 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
 .seg.seg4 button.on::after { border-color: var(--card); background: var(--card) radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px); }
 .lijst-zoek { width: 100%; margin: 4px 0 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; }
 /* zoeken in alles */
-.zoekbalk { display: flex; align-items: center; gap: 8px; width: calc(100% - 24px); margin: 6px 12px 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font: inherit; font-size: .9rem; text-align: left; cursor: text; }
-.zoekbalk .ic { width: 18px; height: 18px; flex: none; }
-.zoekbalk span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .zoek-bar { gap: 6px; }
 .zoek-bar input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: inherit; }
 .zoek-body { flex: 1; overflow: auto; padding: 6px 12px 24px; -webkit-overflow-scrolling: touch; }
@@ -826,9 +823,25 @@ input[type=checkbox] { flex: none; min-width: 22px; font-size: inherit !importan
 .zr-ic.bd { color: #d6336c; background: color-mix(in srgb, #d6336c 14%, transparent); }
 .zr-ic.fd { color: #b7791f; background: color-mix(in srgb, #b7791f 14%, transparent); }
 /* microfoon in zoekvelden */
-.zoek-bar .dict-wrap { flex: 1 1 auto; }
 .dict-wrap > input[type=search] { padding-right: 44px; }
 input[type=search]::-webkit-search-cancel-button { margin-right: 2px; }
-.zoekbalk span:not(.zb-mic) { flex: 1; }
-.zoekbalk .zb-mic { margin-left: auto; width: 30px; height: 30px; margin-right: -6px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
-.zoekbalk .zb-mic .ic { width: 18px; height: 18px; }
+/* zoeken: klein vergrootglas achter de titel dat uitklapt */
+.titlebar { position: relative; }
+.titlebar h1 { flex: 0 1 auto; min-width: 0; }
+.titlebar .spacer { flex: 1; }
+.zoekkop { display: flex; align-items: center; gap: 2px; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 999px; overflow: hidden;
+  transition: flex-basis .28s ease, width .28s ease, background .2s, box-shadow .2s; }
+.zoekkop input, .zoekkop .zk-dicht, .zoekkop .dict-wrap { display: none; }
+.zoekkop.open { flex: 1 1 100%; width: 100%; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--accent); padding-right: 2px; }
+.zoekkop.open input, .zoekkop.open .zk-dicht { display: block; }
+.zoekkop.open .dict-wrap { display: block; flex: 1 1 auto; min-width: 0; }
+.zoekkop input { border: 0; background: none; color: inherit; padding: 8px 40px 8px 2px; min-width: 0; width: 100%; outline: none; }
+.zoekkop input::-webkit-search-cancel-button { display: none; }
+.zoekkop .zk-open { flex: none; }
+.zoekkop .zk-dicht { flex: none; width: 34px; height: 34px; }
+.titlebar.zoekt > :not(.zoekkop) { display: none; }
+.zoek-paneel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--bg); overflow: auto; -webkit-overflow-scrolling: touch;
+  animation: zoekIn .18s ease; }
+@keyframes zoekIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+body.zoekend .viewbar, body.zoekend .fab { visibility: hidden; }
+.titlebar h1 { flex: 0 0 auto; } .titlebar h1 #gezinsNaam { max-width: 42vw; }

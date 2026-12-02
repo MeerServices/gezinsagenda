@@ -2695,22 +2695,37 @@ function renderZoek() {
     ${rijen.map(r => `<button type="button" class="zoek-rij ${r.oud ? "oud" : ""}" data-zr="${esc(r.k)}">${r.icoon}<span class="zr-tekst"><b>${r.titel}</b>${r.sub ? `<small>${r.sub}</small>` : ""}</span></button>`).join("")}</section>`).join("")
     : `<p class="zoek-leeg">Niets gevonden voor "${esc($("#zoekIn").value.trim())}".</p>`;
 }
+/** Zoeken: het vergrootglas achter "Gezinsagenda" klapt uit tot een zoekveld; de resultaten komen eronder. */
+function zetPaneel() {
+  const kop = document.querySelector(".topbar").getBoundingClientRect();
+  $("#zoekPaneel").style.top = Math.max(0, kop.bottom) + "px";
+}
 function openZoek() {
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
-  $("#zoekDlg").showModal(); renderZoek();
-  setTimeout(() => { $("#zoekIn").focus(); $("#zoekIn").select(); }, 50);
+  const kop = $("#zoekKop");
+  if (kop.classList.contains("open")) { $("#zoekIn").focus(); return; }
+  kop.classList.add("open"); kop.closest(".titlebar").classList.add("zoekt");
+  $("#zoekIn").tabIndex = 0; $("#zoekDicht").tabIndex = 0;
+  zetPaneel(); $("#zoekPaneel").classList.remove("hidden"); document.body.classList.add("zoekend");
+  renderZoek();
+  $("#zoekIn").focus();
 }
-$("#zoekBalk").onclick = e => {
-  const mic = e.target.closest("[data-mic]");
-  openZoek();
-  // microfoontje: meteen inspreken (in dezelfde tik, anders weigert de iPhone de microfoon)
-  if (mic) { $("#zoekIn").value = ""; $("#zoekDlg .dict-btn")?.click(); }
-};
+function sluitZoek() {
+  const kop = $("#zoekKop");
+  kop.classList.remove("open"); kop.closest(".titlebar").classList.remove("zoekt");
+  $("#zoekIn").tabIndex = -1; $("#zoekDicht").tabIndex = -1; $("#zoekIn").blur();
+  $("#zoekPaneel").classList.add("hidden"); document.body.classList.remove("zoekend");
+}
+$("#zoekOpen").onclick = openZoek;
+$("#zoekDicht").onclick = () => { if ($("#zoekIn").value) { $("#zoekIn").value = ""; renderZoek(); $("#zoekIn").focus(); } else sluitZoek(); };
+$("#zoekIn").addEventListener("focus", () => { if (!$("#zoekKop").classList.contains("open")) openZoek(); });
+$("#zoekIn").addEventListener("keydown", e => { if (e.key === "Escape") sluitZoek(); });
+window.addEventListener("resize", () => { if (!$("#zoekPaneel").classList.contains("hidden")) zetPaneel(); });
 $("#zoekIn").addEventListener("input", renderZoek);
 $("#zoekBody").onclick = e => {
   const b = e.target.closest("[data-zr]"); if (!b) return;
   const [soort, id] = [b.dataset.zr.slice(0, b.dataset.zr.indexOf(":")), b.dataset.zr.slice(b.dataset.zr.indexOf(":") + 1)];
-  $("#zoekDlg").close();
+  sluitZoek();
   const naar = (view, datum) => { state.view = view; if (datum) state.cursor = parse(datum); rememberUi(); render(); };
   if (soort === "ev") {
     const ev = state.afspraken.find(x => x.id === id); if (!ev) return;

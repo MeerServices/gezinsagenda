@@ -44,6 +44,12 @@
   <header class="topbar">
     <div class="titlebar">
       <h1>Gezinsagenda <span id="gezinsNaam"></span></h1>
+      <div id="zoekKop" class="zoekkop">
+        <button id="zoekOpen" type="button" class="icon-btn zk-open" aria-label="Zoeken in alles" title="Zoeken"><i data-ic="search"></i></button>
+        <input id="zoekIn" type="search" placeholder="Zoeken in alles…" aria-label="Zoeken" autocomplete="off" enterkeyhint="search" tabindex="-1">
+        <button id="zoekDicht" type="button" class="icon-btn zk-dicht" aria-label="Zoeken sluiten" tabindex="-1"><i data-ic="close"></i></button>
+      </div>
+      <span class="spacer"></span>
       <span id="demoBadge" class="badge hidden">Demo</span>
       <span id="syncDot" class="sync" title="Verbinding"></span>
       <button id="micBtn" class="icon-btn" aria-label="Stembesturing"><i data-ic="mic"></i></button>
@@ -51,7 +57,6 @@
       <button id="settingsBtn" class="icon-btn" aria-label="Instellingen"><i data-ic="settings"></i></button>
     </div>
     <nav id="memberTabs" class="tabs" role="tablist"></nav>
-    <button id="zoekBalk" class="zoekbalk" type="button" aria-label="Zoeken in alles"><i data-ic="search"></i><span>Zoeken in afspraken, verjaardagen, taken…</span><span class="zb-mic" data-mic role="button" aria-label="Zoeken met je stem" title="Zoeken met je stem"><i data-ic="mic"></i></span></button>
   </header>
 
   <div class="navbar">
@@ -316,14 +321,8 @@
   </div>
 </dialog>
 
-<!-- Zoeken in alles -->
-<dialog id="zoekDlg" class="sheet full">
-  <div class="help-bar zoek-bar">
-    <button type="button" class="icon-btn" data-close aria-label="Terug"><i data-ic="prev"></i></button>
-    <input id="zoekIn" type="search" placeholder="Zoek naar letters of woorden…" aria-label="Zoeken" autocomplete="off" enterkeyhint="search">
-  </div>
-  <div id="zoekBody" class="zoek-body"></div>
-</dialog>
+<!-- Zoeken in alles: resultaten onder de kopbalk -->
+<div id="zoekPaneel" class="zoek-paneel hidden" role="region" aria-label="Zoekresultaten"><div id="zoekBody" class="zoek-body"></div></div>
 
 <!-- Agenda koppelen (iCal-link) -->
 <dialog id="kopDlg" class="sheet">
