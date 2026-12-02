@@ -2680,6 +2680,7 @@ $("#kopForm").onsubmit = async e => {
   const naam = $("#kNaam").value.trim(), url = kopUrl($("#kUrl").value);
   if (!naam) return $("#kNaam").focus();
   if (!/^https:\/\/\S+$/i.test(url) && !/^http:\/\/localhost[:/]/.test(url)) return notify("Plak een geldige link die begint met https:// of webcal://.");
+  if (/\/#\//.test(url)) return notify("Dit is het adres van de webpagina, niet de link van het agenda-abonnement. Kopieer de lange link die onder 'abonneer url' (ICS-feed) staat; die bevat meestal 'ICS' of 'download'.");
   const btn = $("#kopForm button[type=submit]"); btn.disabled = true;
   try {
     const lidId = $("#kLid").value;
