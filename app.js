@@ -6,7 +6,7 @@ import { VERSION_TEXT, BUILD } from "./version.js";
 import * as prijs from "./prices.js";
 import { openHelp, stopReading } from "./help.js";
 import { canListen, listen, stopListening, speak, stopSpeaking, parseWhen } from "./voice.js";
-import { key, parse, addDays, dim, sameDay, startOfWeek, toMin, pad, expand, ageOn } from "./dates.js";
+import { key, parse, addDays, dayDiff, dim, sameDay, startOfWeek, toMin, pad, expand, ageOn } from "./dates.js";
 import { readCalendarFile, parseIcs } from "./import.js";
 
 // ------------------------------------------------------------ hulpjes
@@ -109,10 +109,11 @@ const state = {
   taken: [],
   boodschappen: [],
   koppelingen: [],
+  uren: { periode: "maand", labels: [], lid: "alle", groep: "label", ...(saved.uren || {}) },  // overzicht Uren
   feestdagen: null,
   me: ""
 };
-const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi, tlVan: state.tlVan, tlTot: state.tlTot, verborgen: state.verborgen, bronUit: state.bronUit })); } catch { } };
+const rememberUi = () => { try { localStorage.setItem("ga-ui", JSON.stringify({ view: state.view, tab: state.tab, dagModus: state.dagModus, modi: state.modi, tlVan: state.tlVan, tlTot: state.tlTot, verborgen: state.verborgen, bronUit: state.bronUit, uren: { periode: state.uren.periode, labels: state.uren.labels, lid: state.uren.lid, groep: state.uren.groep } })); } catch { } };
 
 const lid = id => state.leden.find(m => m.id === id);
 const sortedLeden = () => [...state.leden].sort((a, b) => (a.volgorde ?? 99) - (b.volgorde ?? 99) || a.naam.localeCompare(b.naam));
@@ -197,7 +198,7 @@ function itemHtml(o) {
   const { ev } = o;
   return `<button class="item ${ev.type === "verjaardag" ? "bday" : ev.type === "vakantie" ? "vac" : ev.type === "feestdag" ? "hol" : ""} ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)};${stripeOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
     <span class="time">${esc(timeOf(o))}${!ev.heleDag && ev.eind && ev.type !== "verjaardag" && !(o.multi && !o.first) ? `<br>${esc(ev.eind)}` : ""}</span>
-    <span class="body"><span class="t">${ev.type === "taak" ? ic("check", "bd-ic") : ev.type === "verjaardag" ? (ev.foto ? `<span class="av photo xs bdav" style="--c:#d6336c;background-image:url('${ev.foto}')"></span>` : ic("cake", "bd-ic")) : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? visIc(ev, "lock-ic") : ""}${esc(labelOf(o))}</span>
+    <span class="body"><span class="t">${ev.type === "taak" ? ic("check", "bd-ic") : ev.type === "verjaardag" ? (ev.foto ? `<span class="av photo xs bdav" style="--c:#d6336c;background-image:url('${ev.foto}')"></span>` : ic("cake", "bd-ic")) : ev.type === "vakantie" ? ic("sun", "vac-ic") : ev.type === "feestdag" ? ic("flag", "fd-ic") : isPrivate(ev) ? visIc(ev, "lock-ic") : ""}${esc(labelOf(o))}${lbTag(ev)}</span>
     <span class="who">${whoHtml(ev)}${ev.notitie ? `<span class="note">${esc(ev.notitie)}</span>` : ""}${ev.locatie && !isBusy(ev) ? `<span class="loc" data-maps="${esc(ev.locatie)}">${ic("pin")}${esc(ev.locatie)}</span>` : ""}${ev.herhaling && ev.herhaling !== "geen" && ev.type !== "verjaardag" ? ic("repeat", "mini-ic") : ""}</span>${ev.bijlagen?.length && !isBusy(ev) ? `<span class="atts">${ev.bijlagen.slice(0, 4).map((b, i) => `<span class="att-thumb" data-att="${esc(ev.id)}" data-i="${i}" style="background-image:url('${b.data}')"></span>`).join("")}</span>` : ""}</span>
   </button>`;
 }
@@ -285,11 +286,11 @@ function render(keep = false) {
   renderTabs(); renderBronPaneel(); renderAppsBtn();
   document.querySelectorAll(".viewbar button").forEach(b => b.classList.toggle("on", b.dataset.view === state.view));
   const y = $("#view").scrollTop;
-  const lijst = state.view === "taken" || state.view === "boodschappen";
+  const lijst = state.view === "taken" || state.view === "boodschappen" || state.view === "uren";
   document.body.classList.toggle("lijst-view", lijst);
   document.body.classList.toggle("alleen-lezen", alleenLezen());
   $("#modeBar").innerHTML = state.view === "dag" ? dagSeg() : ["week", "maand", "jaar"].includes(state.view) ? modusSeg(state.view) : "";
-  ({ dag: renderDay, week: renderWeek, maand: renderMonth, jaar: renderYear, taken: renderTaken, boodschappen: renderBoodschappen })[state.view]();
+  ({ dag: renderDay, week: renderWeek, maand: renderMonth, jaar: renderYear, taken: renderTaken, boodschappen: renderBoodschappen, uren: renderUren })[state.view]();
   if (keep) $("#view").scrollTop = y;
 }
 
@@ -339,7 +340,7 @@ function compactHtml(o) {
   const t = timeOf(o) === "hele dag" ? "hele dag" : `${esc(timeOf(o))}${!ev.heleDag && ev.eind && !(o.multi && !o.first) ? `–${esc(ev.eind)}` : ""}`;
   const icn = ev.type === "taak" ? ic("check", "mini-ic") : ev.type === "verjaardag" ? ic("cake", "mini-ic") : ev.type === "vakantie" ? ic("sun", "mini-ic") : ev.type === "feestdag" ? ic("flag", "mini-ic") : isPrivate(ev) ? visIc(ev, "mini-ic") : "";
   return `<button class="crow ${isBusy(ev) ? "busy" : ""}" style="--c:${colorOf(ev)}" data-ev="${esc(ev.id)}" data-occ="${key(o.start)}">
-    <span class="ct">${t}</span><span class="cdot"></span><span class="cti">${icn}${esc(labelOf(o))}</span>
+    <span class="ct">${t}</span><span class="cdot"></span><span class="cti">${icn}${esc(labelOf(o))}${lbTag(ev)}</span>
     ${ev.locatie && !isBusy(ev) ? `<span class="cloc" data-maps="${esc(ev.locatie)}">${ic("pin")}<span>${esc(ev.locatie)}</span></span>` : ""}${thumbsHtml(ev, 2)}<span class="cav">${l.map(m => avHtml(m, "xs")).join("")}</span></button>`;
 }
 
@@ -396,7 +397,7 @@ function renderDay() {
     const thN = th ? Math.min(b.o.ev.bijlagen.length, b.cols > 1 ? 1 : 3) : 0;
     html += `<button class="block ${th ? "has-th" : ""} ${isBusy(b.o.ev) ? "busy" : ""} ${canDrag(b.o.ev) ? "drag" : ""} ${ledenOf(b.o.ev).length > 1 ? "multi" : ""}" data-h0="${h0}" data-dur="${b.e - b.s}" data-ev="${esc(b.o.ev.id)}" data-occ="${key(b.o.start)}"
       style="--c:${colorOf(b.o.ev)};${stripeOf(b.o.ev)}${thN ? `padding-right:${thN * (tsz + 3) + 8}px;` : ""}top:${top}px;height:${height}px;left:calc(${b.col * w}% + 3px);width:calc(${w}% - 6px)">
-      <b>${isPrivate(b.o.ev) ? visIc(b.o.ev, "mini-ic") + " " : ""}${esc(labelOf(b.o))}</b><span class="btime">${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}</span>${b.o.ev.locatie && !isBusy(b.o.ev) ? `<span class="bloc" data-maps="${esc(b.o.ev.locatie)}">${ic("pin")}${esc(b.o.ev.locatie)}</span>` : ""}<span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span>${th}</button>`;
+      <b>${isPrivate(b.o.ev) ? visIc(b.o.ev, "mini-ic") + " " : ""}${esc(labelOf(b.o))}${lbTag(b.o.ev)}</b><span class="btime">${esc(b.o.ev.start)}–${esc(b.o.ev.eind || "")}</span>${b.o.ev.locatie && !isBusy(b.o.ev) ? `<span class="bloc" data-maps="${esc(b.o.ev.locatie)}">${ic("pin")}${esc(b.o.ev.locatie)}</span>` : ""}<span class="bavs">${ledenOf(b.o.ev).length ? ledenOf(b.o.ev).map(m => avHtml(m, "xs")).join("") : "Hele gezin"}</span>${th}</button>`;
   }
   const now = new Date();
   if (sameDay(now, d)) {
@@ -511,7 +512,7 @@ $("#modeBar").addEventListener("click", e => {
 
 // ------------------------------------------------------------ navigatie
 function move(dir) {
-  if (state.view === "taken" || state.view === "boodschappen") return;
+  if (state.view === "taken" || state.view === "boodschappen" || state.view === "uren") return;
   const c = state.cursor;
   state.cursor = {
     dag: () => addDays(c, dir),
@@ -688,6 +689,18 @@ $("#fLeden").onclick = e => {
   renderChips();
 };
 
+let chosenLabel = "";
+function renderLabelChips() {
+  $("#fLabels").innerHTML = alleLabels().map(l =>
+    `<button type="button" class="chip lb-chip ${chosenLabel === l.id ? "on" : ""}" style="--c:${esc(l.kleur)}" data-label="${esc(l.id)}">${ic("tag", "mini-ic")}${esc(l.naam)}</button>`).join("")
+    || `<span class="muted">Nog geen labels. De beheerder maakt ze aan bij Instellingen, Labels.</span>`;
+}
+$("#fLabels").onclick = e => {
+  const b = e.target.closest("[data-label]"); if (!b) return;
+  chosenLabel = chosenLabel === b.dataset.label ? "" : b.dataset.label;
+  renderLabelChips();
+};
+
 function openEvent(ev, dateKey, type) {
   editing = ev || null;
   const d = dateKey || key(state.view === "dag" || state.view === "week" ? state.cursor : new Date());
@@ -709,6 +722,7 @@ function openEvent(ev, dateKey, type) {
   $("#fLocatie").value = ev?.locatie || ""; updateMaps();
   chosen = new Set(ev ? ev.leden || [] : state.tab !== "alle" ? [state.tab] : []);
   renderChips();
+  chosenLabel = ev?.label || ""; renderLabelChips();
   $("#fHeleDag").onchange(); $("#fHerhaling").onchange();
   const gekoppeld = !!ev?.koppelingId;
   $("#deleteEventBtn").classList.toggle("hidden", !ev || !canEdit(ev) || gekoppeld);
@@ -752,7 +766,8 @@ $("#eventForm").onsubmit = async e => {
     bijlagen: bijlagen.slice(),
     foto: evType === "verjaardag" ? bdFoto : undefined,
     fotoBron: evType === "verjaardag" && bdFoto ? (bdFotoBron || undefined) : undefined,
-    locatie: evType === "verjaardag" ? "" : $("#fLocatie").value.trim()
+    locatie: evType === "verjaardag" ? "" : $("#fLocatie").value.trim(),
+    label: evType === "verjaardag" ? "" : chosenLabel
   };
   if (bday) {
     Object.assign(ev, { herhaling: "jaarlijks", heleDag: true, jaarOnbekend: $("#fJaarOnbekend").checked });
@@ -1107,7 +1122,7 @@ function renderSettings() {
   if (document.activeElement?.closest?.("#settingsDlg label") == null) { $("#gAdres").value = al.adres || ""; $("#gPostcode").value = al.postcode || ""; $("#gPlaats").value = al.plaats || ""; $("#gTel").value = al.telefoon || ""; }
   ["#gAdres", "#gPostcode", "#gPlaats", "#gTel"].forEach(x => $(x).disabled = !isAdmin());
   const tel = intlPhone(al.telefoon); $("#gTelBel").classList.toggle("hidden", !al.telefoon); if (al.telefoon) $("#gTelBel").href = "tel:" + (tel ? "+" + tel : al.telefoon);
-  renderAfval(); renderAppsLijst();
+  renderAfval(); renderAppsLijst(); renderLabelLijst();
   $("#gezinsNaamSave").classList.toggle("hidden", !isAdmin());
   $("#addMemberBtn").classList.toggle("hidden", !isAdmin());
   $("#fdForm").classList.toggle("hidden", !isAdmin());
@@ -2758,6 +2773,8 @@ function openKoppeling(k) {
   $("#kopTitle").textContent = k ? k.naam : "Agenda koppelen";
   $("#kNaam").value = k?.naam || ""; $("#kUrl").value = k?.url || "";
   $("#kVis").value = k?.vis || "alles";
+  $("#kLabel").innerHTML = `<option value="">Geen label</option>` + alleLabels().map(l => `<option value="${esc(l.id)}">${esc(l.naam)}</option>`).join("");
+  $("#kLabel").value = k?.label && labelById(k.label) ? k.label : "";
   const ik = ikZelf();
   kopAfval = !!k?.afval;
   $("#kBuiten").checked = !!k?.buitenzetten;
@@ -2782,7 +2799,7 @@ $("#kopForm").onsubmit = async e => {
     const lidId = $("#kLid").value;
     if (!lidId) { btn.disabled = false; $("#kLid").focus(); return notify("Kies van welk gezinslid deze agenda is."); }
     const k = { ...(kopEdit || { eigenaar: state.me, gemaakt: Date.now() }), naam, url, lidId, delen: [...kopChosen].filter(id => id !== lidId), leden: lidId === "gezin" ? [] : [lidId], vis: $("#kVis").value, laatst: 0,
-      buitenzetten: $("#kBuiten").checked, afval: kopAfval || !!kopEdit?.afval };
+      buitenzetten: $("#kBuiten").checked, afval: kopAfval || !!kopEdit?.afval, label: $("#kLabel").value };
     k.id = await store.saveKoppeling(k);
     store.log(kopEdit ? "gewijzigd" : "aangemaakt", "instelling", `gekoppelde agenda ${naam}`, [`van: ${lid(k.lidId)?.naam || "?"}`, `mag meekijken: ${k.delen.map(id => lid(id)?.naam).filter(Boolean).join(", ") || "–"}`, `wie mag zien: ${k.vis}`]);
     $("#kopDlg").close();
@@ -3010,7 +3027,7 @@ function pvJaar(liggend) {
 }
 /** Zet het gekozen overzicht op het afdrukvel en opent het afdrukvenster (daar kies je ook Opslaan als PDF). */
 function afdrukken(soort, liggend) {
-  const html = soort === "maand" ? pvMaand(liggend) : soort === "jaar" ? pvJaar(liggend) : pvWeek(liggend);
+  const html = soort === "uren" ? pvUren() : soort === "maand" ? pvMaand(liggend) : soort === "jaar" ? pvJaar(liggend) : pvWeek(liggend);
   const vel = $("#printVel");
   vel.className = `print-vel pv-${soort} ${liggend ? "liggend" : "staand"}`;
   vel.innerHTML = html;
@@ -3022,6 +3039,168 @@ function afdrukken(soort, liggend) {
   window.addEventListener("afterprint", klaar);
   setTimeout(() => { window.print(); setTimeout(klaar, 1500); }, 80);
 }
+// ------------------------------------------------------------ Labels
+// Functies (geen const), zodat render() ze al bij de eerste weergave kan gebruiken.
+function standaardLabels() { return [
+  { id: "school", naam: "School", kleur: "#2f6fde", tarief: 0 },
+  { id: "werk", naam: "Werk", kleur: "#0f9d74", tarief: 0 },
+  { id: "sport", naam: "Sport", kleur: "#e0752b", tarief: 0 },
+  { id: "relax", naam: "Relax", kleur: "#9b4dca", tarief: 0 },
+  { id: "vakantie", naam: "Vakantie", kleur: "#e07b00", tarief: 0 }
+]; }
+function alleLabels() { return Array.isArray(state.algemeen?.labels) ? state.algemeen.labels : standaardLabels(); }
+function labelById(id) { return id ? alleLabels().find(l => l.id === id) : undefined; }
+/** Het label van een afspraak: eigen label, anders dat van de gekoppelde agenda, anders Vakantie bij een vakantie. */
+function labelVan(ev) {
+  if (!ev || ev.type === "verjaardag" || ev.type === "feestdag" || ev.type === "taak") return undefined;
+  const id = ev.label || (ev.koppelingId && state.koppelingen.find(k => k.id === ev.koppelingId)?.label) || (ev.type === "vakantie" ? "vakantie" : "");
+  return labelById(id);
+}
+function lbTag(ev) {
+  if (isBusy(ev)) return "";
+  const l = labelVan(ev);
+  return l && !(ev.type === "vakantie" && !ev.label) ? `<span class="lb-tag" style="--lc:${esc(l.kleur)}">${esc(l.naam)}</span>` : "";
+}
+function urenTxt(min) { const h = Math.floor(min / 60), m = Math.round(min % 60); return `${h}:${pad(m)}`; }
+function euroTxt(n) { return "€ " + n.toFixed(2).replace(".", ","); }
+function renderLabelLijst() {
+  const admin = isAdmin();
+  $("#labelList").innerHTML = alleLabels().map(l => `<li><button type="button" data-lbedit="${esc(l.id)}" ${admin ? "" : "disabled"}><span class="lb-bol" style="background:${esc(l.kleur)}">${ic("tag")}</span><span class="grow"><b>${esc(l.naam)}</b>${l.tarief ? `<br><span class="muted small">${euroTxt(l.tarief)} per uur</span>` : ""}</span>${admin ? ic("pen", "mini-ic") : ""}</button></li>`).join("");
+}
+let lbEdit = null;
+function openLabel(l) {
+  lbEdit = l || null;
+  $("#labelTitle").textContent = l ? "Label wijzigen" : "Label toevoegen";
+  $("#lbNaam").value = l?.naam || "";
+  $("#lbKleur").value = l?.kleur || APP_KLEUREN[alleLabels().length % APP_KLEUREN.length];
+  $("#lbTarief").value = l?.tarief ? String(l.tarief).replace(".", ",") : "";
+  $("#lbDel").classList.toggle("hidden", !l);
+  $("#labelDlg").showModal();
+}
+$("#labelList").addEventListener("click", e => { const b = e.target.closest("[data-lbedit]"); if (b && isAdmin()) openLabel(labelById(b.dataset.lbedit)); });
+$("#labelAddBtn").onclick = () => openLabel(null);
+async function bewaarLabels(lijst) {
+  try { await store.saveAlgemeen({ labels: lijst }); } catch (err) { notify("Opslaan mislukt: " + (err.code || err.message)); }
+}
+$("#labelForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const naam = $("#lbNaam").value.trim(); if (!naam) return;
+  const t = $("#lbTarief").value.trim().replace(/\./g, "").replace(",", ".");
+  const tarief = t ? Number(t) : 0;
+  if (!Number.isFinite(tarief) || tarief < 0) return notify("Vul het uurtarief in als bedrag, bijvoorbeeld 25,00.");
+  const lijst = alleLabels().map(x => ({ ...x }));
+  const kleur = /^#[0-9a-f]{6}$/i.test($("#lbKleur").value) ? $("#lbKleur").value : "#2f6fde";
+  if (lbEdit) Object.assign(lijst.find(x => x.id === lbEdit.id), { naam, kleur, tarief: Math.round(tarief * 100) / 100 });
+  else {
+    let id = naam.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "label";
+    while (lijst.some(x => x.id === id)) id += "-2";
+    lijst.push({ id, naam, kleur, tarief: Math.round(tarief * 100) / 100 });
+  }
+  $("#labelDlg").close();
+  await bewaarLabels(lijst);
+});
+$("#lbDel").onclick = async () => {
+  if (!lbEdit) return;
+  if (!await ask(`Label ${lbEdit.naam} verwijderen? Afspraken met dit label houden hun afspraak, alleen het label verdwijnt.`)) return;
+  $("#labelDlg").close();
+  await bewaarLabels(alleLabels().filter(x => x.id !== lbEdit.id));
+};
+
+// ------------------------------------------------------------ Urenoverzicht per label
+/** Begin en eind van de gekozen periode rond state.cursor. */
+function urenPeriode() {
+  const c = state.cursor, p = state.uren.periode;
+  if (p === "week") { const s = startOfWeek(c); return { van: s, tot: addDays(s, 6), titel: `Week ${isoWeek(s)}`, sub: `${fmt(s, { day: "numeric", month: "long" })} – ${fmt(addDays(s, 6), { day: "numeric", month: "long", year: "numeric" })}` }; }
+  if (p === "jaar") { const y = c.getFullYear(); return { van: new Date(y, 0, 1), tot: new Date(y, 11, 31), titel: String(y), sub: "heel het jaar" }; }
+  const y = c.getFullYear(), m = c.getMonth();
+  return { van: new Date(y, m, 1), tot: new Date(y, m, dim(y, m)), titel: fmt(c, { month: "long", year: "numeric" }), sub: "" };
+}
+/** Alle regels (één per afspraak per dag) met een label in de periode. */
+function urenRegels() {
+  const { van, tot } = urenPeriode(), u = state.uren;
+  const kies = new Set(u.labels);
+  const evs = state.afspraken.filter(e => e.type !== "verjaardag" && !isBusy(e))
+    .filter(e => { const l = labelVan(e); return l && (!kies.size || kies.has(l.id)); })
+    .filter(e => u.lid === "alle" || (e.leden || []).includes(u.lid));
+  const map = expand(evs, van, tot), out = [];
+  for (const [dk, list] of map) for (const o of list) {
+    const ev = o.ev, l = labelVan(ev);
+    if (ev.heleDag || ev.type === "vakantie") { out.push({ dk, ev, l, min: 0, dag: 1, tijd: "hele dag" }); continue; }
+    if (o.multi && !o.first) continue;
+    let min = toMin(ev.eind) - toMin(ev.start);
+    if (ev.einde && ev.einde > ev.datum) min += dayDiff(parse(ev.datum), parse(ev.einde)) * 1440;
+    if (!(min > 0)) min = 0;
+    out.push({ dk, ev, l, min, dag: 0, tijd: `${ev.start || ""}–${ev.eind || ""}` });
+  }
+  return out.sort((a, b) => a.dk.localeCompare(b.dk) || (a.ev.start || "").localeCompare(b.ev.start || ""));
+}
+/** Groepen: per label of per gezinslid, met subtotalen. */
+function urenGroepen() {
+  const regels = urenRegels(), groep = state.uren.groep, g = new Map();
+  const add = (k, naam, kleur, r) => { if (!g.has(k)) g.set(k, { naam, kleur, regels: [], min: 0, dagen: 0, bedrag: 0 }); const x = g.get(k); x.regels.push(r); x.min += r.min; x.dagen += r.dag; x.bedrag += r.min / 60 * (r.l.tarief || 0); };
+  for (const r of regels) {
+    if (groep === "lid") {
+      const ids = (r.ev.leden || []).filter(id => lid(id));
+      if (!ids.length) add("gezin", "Hele gezin", GEZIN_KLEUR, r);
+      for (const id of ids) if (state.uren.lid === "alle" || id === state.uren.lid) add(id, lid(id).naam, lid(id).kleur, r);
+    } else add(r.l.id, r.l.naam, r.l.kleur, r);
+  }
+  const lijst = [...g.values()];
+  if (groep === "label") lijst.sort((a, b) => alleLabels().findIndex(l => l.naam === a.naam) - alleLabels().findIndex(l => l.naam === b.naam));
+  else lijst.sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
+  return lijst;
+}
+function urenSom(gs) { return gs.reduce((t, x) => ({ min: t.min + x.min, dagen: t.dagen + x.dagen, bedrag: t.bedrag + x.bedrag }), { min: 0, dagen: 0, bedrag: 0 }); }
+function urenTot(x) { return `${x.min ? urenTxt(x.min) + " uur" : ""}${x.min && x.dagen ? " + " : ""}${x.dagen ? x.dagen + (x.dagen === 1 ? " dag" : " dagen") : ""}${!x.min && !x.dagen ? "0:00 uur" : ""}`; }
+function renderUren() {
+  const u = state.uren, per = urenPeriode();
+  $("#periodTitle").textContent = "Uren";
+  const groepen = urenGroepen(), som = urenSom(groepen), kies = new Set(u.labels);
+  const regel = r => `<div class="uren-regel"><span class="ur-dag">${esc(fmt(parse(r.dk), { weekday: "short", day: "numeric", month: "short" }))}</span><span class="ur-tijd">${esc(r.tijd)}</span><span class="ur-wat">${esc(r.ev.titel)}${state.uren.groep === "lid" ? `<span class="lb-tag" style="--lc:${esc(r.l.kleur)}">${esc(r.l.naam)}</span>` : ""}<small>${esc(whoOf(r.ev))}</small></span><span class="ur-duur">${r.dag ? "1 dag" : urenTxt(r.min)}</span></div>`;
+  $("#view").innerHTML = `<div class="uren">
+    <div class="uren-nav"><button type="button" class="icon-btn" data-urnav="-1" aria-label="Vorige periode">${ic("prev")}</button>
+      <div class="uren-per"><b>${esc(per.titel)}</b>${per.sub ? `<small>${esc(per.sub)}</small>` : ""}</div>
+      <button type="button" class="icon-btn" data-urnav="1" aria-label="Volgende periode">${ic("next")}</button></div>
+    <div class="seg seg3 uren-seg">${[["week", "Week"], ["maand", "Maand"], ["jaar", "Jaar"]].map(([k, t]) => `<button type="button" data-urper="${k}" class="${u.periode === k ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="uren-kies"><b>Labels</b><div class="chips">${`<button type="button" class="chip ${kies.size ? "" : "on"}" style="--c:var(--accent)" data-urlb="">Alle labels</button>` + alleLabels().map(l => `<button type="button" class="chip lb-chip ${kies.has(l.id) ? "on" : ""}" style="--c:${esc(l.kleur)}" data-urlb="${esc(l.id)}">${ic("tag", "mini-ic")}${esc(l.naam)}</button>`).join("")}</div></div>
+    <div class="uren-rij"><label>Wie<select id="urLid"><option value="alle">Iedereen</option>${sortedLeden().map(m => `<option value="${esc(m.id)}" ${u.lid === m.id ? "selected" : ""}>${esc(m.naam)}</option>`).join("")}</select></label>
+      <label>Groeperen per<select id="urGroep"><option value="label" ${u.groep === "label" ? "selected" : ""}>Label</option><option value="lid" ${u.groep === "lid" ? "selected" : ""}>Gezinslid</option></select></label>
+      <button type="button" id="urPrint" class="btn">${ic("printer")}Afdrukken</button></div>
+    <div class="uren-totaal"><span>Totaal</span><b>${urenTot(som)}</b>${som.bedrag ? `<b class="ur-euro">${euroTxt(som.bedrag)}</b>` : ""}</div>
+    ${groepen.length ? groepen.map(x => `<details class="uren-groep" open style="--lc:${esc(x.kleur)}"><summary><span class="lb-bol" style="background:${esc(x.kleur)}">${state.uren.groep === "lid" ? ic("user") : ic("tag")}</span><b class="grow">${esc(x.naam)}</b><span class="ur-sub">${urenTot(x)}${x.bedrag ? ` · ${euroTxt(x.bedrag)}` : ""}</span></summary>${x.regels.map(regel).join("")}</details>`).join("")
+      : `<p class="empty">${ic("tag", "empty-ic")}Geen afspraken met ${kies.size ? "dit label" : "een label"} in deze periode${u.lid !== "alle" ? ` voor ${esc(lid(u.lid)?.naam || "")}` : ""}.<br><small>Plak een label op een afspraak via het label-veld onderaan de afspraak.</small></p>`}
+  </div>`;
+}
+$("#view").addEventListener("click", e => {
+  if (state.view !== "uren") return;
+  const nav = e.target.closest("[data-urnav]");
+  if (nav) { const d = +nav.dataset.urnav, c = state.cursor, p = state.uren.periode;
+    state.cursor = p === "week" ? addDays(c, 7 * d) : p === "jaar" ? new Date(c.getFullYear() + d, c.getMonth(), 1) : new Date(c.getFullYear(), c.getMonth() + d, 1); return render(); }
+  const per = e.target.closest("[data-urper]");
+  if (per) { state.uren.periode = per.dataset.urper; rememberUi(); return render(); }
+  const lb = e.target.closest("[data-urlb]");
+  if (lb) { const id = lb.dataset.urlb, s = new Set(state.uren.labels);
+    if (!id) s.clear(); else s.has(id) ? s.delete(id) : s.add(id);
+    state.uren.labels = [...s]; rememberUi(); return render(true); }
+  if (e.target.closest("#urPrint")) afdrukken("uren", false);
+});
+$("#view").addEventListener("change", e => {
+  if (state.view !== "uren") return;
+  if (e.target.id === "urLid") { state.uren.lid = e.target.value; rememberUi(); render(true); }
+  if (e.target.id === "urGroep") { state.uren.groep = e.target.value; rememberUi(); render(true); }
+});
+function pvUren() {
+  const per = urenPeriode(), groepen = urenGroepen(), som = urenSom(groepen), u = state.uren;
+  const kies = u.labels.map(labelById).filter(Boolean).map(l => l.naam);
+  const sub = [per.sub, kies.length ? "labels: " + kies.join(", ") : "alle labels", u.lid !== "alle" ? "voor " + (lid(u.lid)?.naam || "") : ""].filter(Boolean).join(" · ");
+  const rij = r => `<tr><td>${esc(fmt(parse(r.dk), { weekday: "short", day: "numeric", month: "short" }))}</td><td>${esc(r.tijd)}</td><td>${esc(r.ev.titel)}${u.groep === "lid" ? ` <span class="pvu-lb">${esc(r.l.naam)}</span>` : ""}</td><td>${esc(whoOf(r.ev))}</td><td class="r">${r.dag ? "1 dag" : urenTxt(r.min)}</td>${som.bedrag ? `<td class="r">${r.min && r.l.tarief ? euroTxt(r.min / 60 * r.l.tarief) : ""}</td>` : ""}</tr>`;
+  const kol = som.bedrag ? 6 : 5;
+  return pvKop(`Uren ${per.titel}`, sub) + `<table class="pvu"><thead><tr><th>Datum</th><th>Tijd</th><th>Wat</th><th>Wie</th><th class="r">Uren</th>${som.bedrag ? `<th class="r">Bedrag</th>` : ""}</tr></thead>` +
+    groepen.map(x => `<tbody><tr class="pvu-groep"><td colspan="${kol - (som.bedrag ? 2 : 1)}"><span class="pv-dot" style="background:${esc(x.kleur)}"></span>${esc(x.naam)}</td><td class="r">${urenTot(x)}</td>${som.bedrag ? `<td class="r">${x.bedrag ? euroTxt(x.bedrag) : ""}</td>` : ""}</tr>${x.regels.map(rij).join("")}</tbody>`).join("") +
+    `<tfoot><tr><td colspan="${kol - (som.bedrag ? 2 : 1)}">Totaal</td><td class="r">${urenTot(som)}</td>${som.bedrag ? `<td class="r">${euroTxt(som.bedrag)}</td>` : ""}</tr></tfoot></table>` +
+    (groepen.length ? "" : `<p>Geen afspraken met een label in deze periode.</p>`) + pvVoet();
+}
+
 // ------------------------------------------------------------ Mijn apps (andere projecten)
 // Functies (geen const), zodat render() ze al bij de eerste weergave kan gebruiken.
 function standaardApps() { return [

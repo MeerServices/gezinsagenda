@@ -92,6 +92,13 @@ export const CHAPTERS = [
     "Omdat alleen de hoofdbeheerder het logboek ziet, staat daar ook bij afgeschermde en privé-afspraken precies wat er is gewijzigd.",
     "Niemand kan een regel in het logboek aanpassen. Alleen de superbeheerder kan regels die ouder zijn dan een jaar wissen; ook dat komt dan in het logboek."
   ]],
+  ["Labels en uren", [
+    "Op een afspraak plak je een label, zoals School, Werk, Sport, Relax of Vakantie. Open de afspraak en tik onderaan bij Label op het juiste label. Nog eens tikken haalt het label er weer af. In de agenda staat het label als gekleurd woordje achter de titel.",
+    "Een gekoppelde agenda, zoals het schoolrooster, kan in één keer een label krijgen. Open bij Instellingen, Agenda koppelen de koppeling en kies het label. Alle afspraken uit die agenda tellen dan mee onder dat label. Vakanties tellen vanzelf mee onder het label Vakantie.",
+    "Onderin staat de knop Uren, met het euroteken. Daar zie je alle uren van afspraken met een label, gegroepeerd per label of per gezinslid, met een totaal per groep en voor alles samen. Kies bovenaan week, maand of jaar en blader met de pijltjes. Tik op labels om alleen die mee te tellen; met Alle labels tel je alles. Bij Wie kies je één gezinslid. Afspraken voor de hele dag tellen als dagen, niet als uren.",
+    "Met Afdrukken maak je van het overzicht een A4, of sla je het op als PDF. Is het overzicht lang, dan loopt het door op een volgend vel.",
+    "De beheerder beheert de labels bij Instellingen, Labels: een naam, een kleur en eventueel een uurtarief. Met een uurtarief rekent het overzicht Uren ook het bedrag uit, per afspraak, per groep en in totaal."
+  ]],
   ["Mijn apps", [
     "Bovenaan, naast de printer, staat het appsicoon: vier vierkantjes. Daarmee open je je andere projecten, zoals UR Urenregistratie, RC Remote Control, FM Fold Manager, FR Fuel Run, DM de dagelijkse mailsamenvatting, BB Bonnenbak en VV Video Viewer. Tik op een tegel en de app opent in een nieuw venster.",
     "Fold Manager is een app op de Android-telefoon. Die start alleen vanaf die telefoon, en pas als daar Fold Manager versie 6.7 of nieuwer op staat. Op een iPhone staat bij FM: alleen op Android.",

@@ -83,6 +83,7 @@
     <button data-view="week"><i data-ic="vWeek"></i>Week</button>
     <button data-view="maand"><i data-ic="vMaand"></i>Maand</button>
     <button data-view="jaar"><i data-ic="vJaar"></i>Jaar</button>
+    <button data-view="uren" aria-label="Urenoverzicht per label"><i data-ic="euro"></i>Uren</button>
     <button data-view="taken"><i data-ic="check"></i>Taken</button>
     <button data-view="boodschappen" aria-label="Boodschappen"><i data-ic="cart"></i>Winkel</button>
   </footer>
@@ -160,6 +161,11 @@
       <legend id="ledenLegend">Voor wie?</legend>
       <div id="fLeden" class="chips"></div>
       <small class="hint" id="ledenHint">Niemand gekozen = hele gezin</small>
+    </fieldset>
+    <fieldset class="no-bday">
+      <legend>Label</legend>
+      <div id="fLabels" class="chips"></div>
+      <small class="hint">Tik op een label om het op deze afspraak te plakken; nog eens tikken haalt het eraf. Met labels tel je de uren op in het overzicht Uren.</small>
     </fieldset>
 
     <label>Notitie<textarea id="fNotitie" rows="2" maxlength="500"></textarea></label>
@@ -299,6 +305,12 @@
   <div class="vac-wrap"><table class="vac-table" id="vacTable"></table></div>
   <label class="check small-check"><input type="checkbox" id="vacPast"> Ook afgelopen vakanties tonen</label>
   <button id="addVacBtn" class="btn"><i data-ic="plus"></i>Vakantie toevoegen</button>
+  <h3><i data-ic="tag"></i>Labels</h3>
+  <p class="muted small">Labels plak je op afspraken, bijvoorbeeld School of Werk. In het overzicht Uren tel je per label de uren op. Met een uurtarief rekent dat overzicht ook het bedrag uit.</p>
+  <ul id="labelList" class="list"></ul>
+  <div class="afval-knoppen admin-only">
+    <button type="button" id="labelAddBtn" class="btn"><i data-ic="plus"></i>Label toevoegen</button>
+  </div>
   <h3><i data-ic="clock"></i>Tijdlijn</h3>
   <p class="muted small">Welke uren de tijdlijn in het dagoverzicht laat zien. Afspraken buiten deze uren worden er altijd bij gezet. Geldt op dit toestel.</p>
   <label class="check"><input type="checkbox" id="tl24"> Hele dag tonen (24 uur, 00:00 tot 24:00)</label>
@@ -400,6 +412,24 @@
   </form>
 </dialog>
 
+<!-- Eén label toevoegen of wijzigen -->
+<dialog id="labelDlg" class="sheet ask">
+  <form id="labelForm" method="dialog">
+    <h2 id="labelTitle">Label</h2>
+    <label>Naam<input id="lbNaam" maxlength="30" required autocomplete="off"></label>
+    <div class="row">
+      <label class="lb-kleur">Kleur<input id="lbKleur" type="color" value="#2f6fde"></label>
+      <label>Uurtarief in euro (optioneel)<input id="lbTarief" type="text" inputmode="decimal" autocomplete="off" placeholder="bijv. 25,00"></label>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" id="lbDel" class="btn danger"><i data-ic="trash"></i>Verwijderen</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Annuleren</button>
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Afdrukvel (alleen zichtbaar bij afdrukken) -->
 <div id="printVel" class="print-vel" aria-hidden="true"></div>
 
@@ -435,6 +465,9 @@
       <small class="hint">Alleen nodig als je hieronder Betrokkenen kiest.</small>
     </fieldset>
     <label class="check"><input type="checkbox" id="kBuiten"> Op de avond ervoor zetten om 20:00 (vuilnisbak buitenzetten)</label>
+    <label>Label voor alle afspraken uit deze agenda
+      <select id="kLabel"></select>
+    </label>
     <label>Wie mag dit zien?
       <select id="kVis">
         <option value="alles">Hele gezin: iedereen ziet alles</option>

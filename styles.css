@@ -564,7 +564,7 @@ details.set-acc > summary.fd-head { display: flex !important; }
 .fold-tools .fd-nav { margin: 0; }
 
 /* ---------- Taken & boodschappen ---------- */
-.viewbar { grid-template-columns: repeat(6, 1fr) !important; }
+.viewbar { grid-template-columns: repeat(7, 1fr) !important; }
 .viewbar button { font-size: .78rem; padding: 10px 0 9px !important; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .viewbar button .ic { width: 18px; height: 18px; }
 
@@ -987,3 +987,40 @@ details.set-acc > .sub-head { display: block; margin-top: 6px; }
   .titlebar .sync { margin: 0 4px; }
 }
 @media (max-width: 400px) { .titlebar h1 { font-size: .95rem; } .titlebar .icon-btn { width: 36px; flex-basis: 36px; } .titlebar .zoekkop:not(.open) { flex-basis: 36px; width: 36px; } }
+
+/* ---------- Labels en urenoverzicht ---------- */
+.lb-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 11px; font-weight: 700; line-height: 16px; vertical-align: 1px;
+  color: var(--lc); background: color-mix(in srgb, var(--lc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--lc) 45%, transparent); white-space: nowrap; }
+.lb-chip .mini-ic { width: 14px; height: 14px; }
+.lb-bol { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #fff; flex: 0 0 auto; }
+.lb-bol svg { width: 17px; height: 17px; }
+#labelDlg .lb-kleur { flex: 0 0 90px; } #labelDlg .lb-kleur input { height: 42px; padding: 2px; }
+.uren { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 90px; max-width: 760px; margin: 0 auto; }
+.uren-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.uren-per { text-align: center; display: flex; flex-direction: column; } .uren-per b { font-size: 1.15rem; text-transform: capitalize; } .uren-per small { color: var(--muted, #888); }
+.uren-kies .chips { margin-top: 4px; }
+.uren-rij { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; } .uren-rij label { flex: 1 1 130px; } .uren-rij .btn { flex: 0 0 auto; display: inline-flex; gap: 6px; align-items: center; }
+.uren-totaal { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft, #eef3fb); }
+.uren-totaal span { flex: 1; font-weight: 700; } .uren-totaal b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.uren-groep { border: 1px solid var(--line); border-left: 4px solid var(--lc); border-radius: 12px; overflow: hidden; }
+.uren-groep > summary { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; list-style: none; }
+.uren-groep > summary::-webkit-details-marker { display: none; }
+.uren-groep .grow { flex: 1; min-width: 0; } .ur-sub { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.uren-regel { display: grid; grid-template-columns: 74px 84px 1fr auto; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--line); align-items: baseline; font-size: 14px; }
+.uren-regel .ur-wat small { display: block; color: var(--muted, #888); font-size: 12px; }
+.ur-dag, .ur-tijd, .ur-duur { font-variant-numeric: tabular-nums; white-space: nowrap; } .ur-dag::first-letter { text-transform: uppercase; } .ur-duur { font-weight: 700; }
+@media (max-width: 480px) { .uren-regel { grid-template-columns: 64px 1fr auto; } .uren-regel .ur-tijd { grid-column: 2; grid-row: 2; color: var(--muted, #888); font-size: 12px; } .uren-regel .ur-wat { grid-column: 2; grid-row: 1; } }
+@media print {
+  body.afdrukken #printVel.pv-uren { height: auto !important; overflow: visible !important; display: block !important; }
+  .pvu { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  .pvu th { text-align: left; border-bottom: 1.5px solid #111; padding: 2px 4px; }
+  .pvu td { padding: 2px 4px; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
+  .pvu .r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pvu-groep td { font-weight: 700; background: #f1f1f1; border-top: 6px solid #fff; }
+  .pvu tfoot td { font-weight: 800; border-top: 2px solid #111; border-bottom: 0; padding-top: 4px; }
+  .pvu tr { break-inside: avoid; }
+  .pvu-lb { color: #555; font-size: 8pt; }
+}
+.block .lb-tag { color: #fff; background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.55); }
+.block .lb-tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--lc); margin-right: 4px; box-shadow: 0 0 0 1px #fff; }
+@media print { html:has(body.afdrukken), body.afdrukken { height: auto !important; min-height: 0 !important; overflow: visible !important; position: static !important; } }
