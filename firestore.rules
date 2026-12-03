@@ -50,9 +50,16 @@ service cloud.firestore {
     // Overige gegevens (taken, boodschappen, ...).
     match /gezinnen/{gezin}/{col}/{id} {
       allow read: if toegang(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen', 'boodschappen']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen', 'boodschappen', 'labeltarieven']);
       allow write: if schrijven(gezin)
-        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen', 'boodschappen']);
+        && !(col in ['afspraken', 'prive', 'leden', 'toegang', 'instellingen', 'logboek', 'taken', 'koppelingen', 'boodschappen', 'labeltarieven']);
+    }
+
+    // Uurtarief van een privélabel: alleen te lezen door de eigenaar van het label (lezers)
+    // en de beheerders; alleen een beheerder mag het instellen of weghalen.
+    match /gezinnen/{gezin}/labeltarieven/{id} {
+      allow read: if toegang(gezin) && (admin(gezin) || superBeheerder() || mijnEmail() in resource.data.get('lezers', []));
+      allow write: if admin(gezin) || superBeheerder();
     }
 
     // Taken: van degene die ze aanmaakt (eigenaar). Zichtbaar voor de eigenaar, de gekoppelde

@@ -306,7 +306,7 @@
   <label class="check small-check"><input type="checkbox" id="vacPast"> Ook afgelopen vakanties tonen</label>
   <button id="addVacBtn" class="btn"><i data-ic="plus"></i>Vakantie toevoegen</button>
   <h3><i data-ic="tag"></i>Labels</h3>
-  <p class="muted small">Labels plak je op afspraken, bijvoorbeeld School of Werk. In het overzicht Uren tel je per label de uren op. Met een uurtarief rekent dat overzicht ook het bedrag uit.</p>
+  <p class="muted small">Labels plak je op afspraken, bijvoorbeeld School of Werk. In het overzicht Uren tel je per label de uren op. Met een uurtarief rekent dat overzicht ook het bedrag uit. Een privélabel is van één gezinslid: alleen die en de beheerder zien het uurtarief en het bedrag.</p>
   <ul id="labelList" class="list"></ul>
   <div class="afval-knoppen admin-only">
     <button type="button" id="labelAddBtn" class="btn"><i data-ic="plus"></i>Label toevoegen</button>
@@ -421,6 +421,10 @@
       <label class="lb-kleur">Kleur<input id="lbKleur" type="color" value="#2f6fde"></label>
       <label>Uurtarief in euro (optioneel)<input id="lbTarief" type="text" inputmode="decimal" autocomplete="off" placeholder="bijv. 25,00"></label>
     </div>
+    <label>Privélabel van
+      <select id="lbEigenaar"></select>
+    </label>
+    <p class="muted small">Kies je een gezinslid, dan is het een privélabel: alleen dat gezinslid en de beheerder zien het uurtarief en het bedrag. Iedereen kan het label wel gebruiken en ziet de uren, maar zonder bedrag. Handig voor bijvoorbeeld een label Werk Jack, van Jack.</p>
     <div class="sheet-actions">
       <button type="button" id="lbDel" class="btn danger"><i data-ic="trash"></i>Verwijderen</button>
       <span class="spacer"></span>

@@ -1024,3 +1024,5 @@ details.set-acc > .sub-head { display: block; margin-top: 6px; }
 .block .lb-tag { color: #fff; background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.55); }
 .block .lb-tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--lc); margin-right: 4px; box-shadow: 0 0 0 1px #fff; }
 @media print { html:has(body.afdrukken), body.afdrukken { height: auto !important; min-height: 0 !important; overflow: visible !important; position: static !important; } }
+
+.lb-prive { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--muted, #888); } .lb-prive .mini-ic { width: 13px; height: 13px; }

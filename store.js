@@ -6,7 +6,7 @@ export const isDemo = !firebaseConfig.apiKey || firebaseConfig.apiKey === "VUL-I
 const APP_URL = () => location.origin + location.pathname;
 const LINK_MAIL = "ga-link-email";
 
-let data = { leden: [], afspraken: [], toegang: [], taken: [], boodschappen: [], koppelingen: [] };
+let data = { leden: [], afspraken: [], toegang: [], taken: [], boodschappen: [], koppelingen: [], labeltarieven: [] };
 let raw = { afspraken: [], prive: [], gedeeld: [] };   // Firestore-ruwe data; afspraken worden samengevoegd met afgeschermde details
 let me = "";
 const PRIV_FIELDS = ["titel", "notitie"];
@@ -47,7 +47,7 @@ export const isSuper = () => isDemo || (BEHEERDERS || []).map(normEmail).include
 const LS = "ga-gezinsagenda-demo";
 function demoLoad() {
   try { data = { ...data, ...JSON.parse(localStorage.getItem(LS)) }; } catch { /* leeg */ }
-  data.toegang ||= []; data.taken ||= []; data.boodschappen ||= []; data.koppelingen ||= [];
+  data.toegang ||= []; data.taken ||= []; data.boodschappen ||= []; data.koppelingen ||= []; data.labeltarieven ||= [];
   if (!data.leden.length) {
     data.leden = [
       { id: uid(), naam: "Papa", kleur: "#2f6fb5", geboortedatum: "" },
@@ -102,6 +102,8 @@ function fbSubscribe(onStatus) {
       ["bsAllen", fb.fs.query(col("boodschappen"), fb.fs.where("iedereen", "==", true))]]),
     // gekoppelde agenda's (iCal-link): de link is geheim, dus alleen de eigenaar (en de hoofdbeheerder)
     ["koppelingen", isSuper() ? col("koppelingen") : fb.fs.query(col("koppelingen"), fb.fs.where("eigenaar", "==", me))],
+    // uurtarief van een privélabel: alleen voor de eigenaar van het label en de beheerders (lezers)
+    ["labeltarieven", isSuper() ? col("labeltarieven") : fb.fs.query(col("labeltarieven"), fb.fs.where("lezers", "array-contains", me))],
     ["prive", fb.fs.query(col("prive"), fb.fs.where("eigenaar", "==", me))],
     ["gedeeld", isSuper() ? col("prive") : fb.fs.query(col("prive"), fb.fs.where("lezers", "array-contains", me))]
   ];
@@ -250,7 +252,7 @@ export async function start(onAuth, onStatus) {
   }
   fb.au.onAuthStateChanged(fb.auth, user => {
     if (user) fbSubscribe(onStatus);
-    else { unsubs.forEach(u => u()); unsubs = []; raw = { afspraken: [], prive: [], gedeeld: [] }; data = { leden: [], afspraken: [], toegang: [], taken: [], boodschappen: [] }; emit(); }
+    else { unsubs.forEach(u => u()); unsubs = []; raw = { afspraken: [], prive: [], gedeeld: [] }; data = { leden: [], afspraken: [], toegang: [], taken: [], boodschappen: [], koppelingen: [], labeltarieven: [] }; emit(); }
     onAuth(user, { viaLink });
     viaLink = false;
   });
@@ -576,6 +578,9 @@ export async function migrateBoodschappen() {
   return n;
 }
 /** Gekoppelde agenda (iCal-link, bijv. Somtoday). */
+/** Uurtarief van een privélabel bewaren buiten de instellingen, zodat alleen de lezers het zien. */
+export const saveLabelTarief = t => save("labeltarieven", { ...t, lezers: [...new Set((t.lezers || []).map(normEmail).filter(Boolean))] }, { zonderLog: true });
+export const deleteLabelTarief = id => remove("labeltarieven", id, { zonderLog: true });
 export const saveKoppeling = k => save("koppelingen", { ...k, eigenaar: normEmail(k.eigenaar || me) }, { zonderLog: true });
 export const deleteKoppeling = id => remove("koppelingen", id, { zonderLog: true });
 /** Alleen de stand van het ophalen bijwerken (zonder logregel). */

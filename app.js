@@ -109,6 +109,7 @@ const state = {
   taken: [],
   boodschappen: [],
   koppelingen: [],
+  labeltarieven: [],
   uren: { periode: "maand", labels: [], lid: "alle", groep: "label", ...(saved.uren || {}) },  // overzicht Uren
   feestdagen: null,
   me: ""
@@ -2395,7 +2396,7 @@ $("#pwForm").onsubmit = async e => {
   }
 };
 
-store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.algemeen = d.algemeen || {}; state.taken = d.taken || []; state.boodschappen = d.boodschappen || []; state.feestdagen = d.feestdagen || null; state.koppelingen = d.koppelingen || []; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
+store.onData(d => { state.leden = d.leden; state.afspraken = d.afspraken; state.toegang = d.toegang || []; state.algemeen = d.algemeen || {}; state.taken = d.taken || []; state.boodschappen = d.boodschappen || []; state.feestdagen = d.feestdagen || null; state.koppelingen = d.koppelingen || []; state.labeltarieven = d.labeltarieven || []; if ($("#memberDlg").open) renderInvite(); if (!$("#app").classList.contains("hidden")) render(true); if ($("#settingsDlg").open) renderSettings(); });
 
 const setSync = (s, msg) => {
   $("#syncDot").className = "sync " + (s || "");
@@ -3050,6 +3051,19 @@ function standaardLabels() { return [
 ]; }
 function alleLabels() { return Array.isArray(state.algemeen?.labels) ? state.algemeen.labels : standaardLabels(); }
 function labelById(id) { return id ? alleLabels().find(l => l.id === id) : undefined; }
+/** Uurtarief: bij een privélabel alleen bekend voor de eigenaar en de beheerders (anders 0). */
+function tariefVan(l) {
+  if (!l) return 0;
+  if (l.eigenaar) return state.labeltarieven.find(t => t.id === l.id)?.tarief || 0;
+  return l.tarief || 0;
+}
+const lbEigenaarNaam = l => l?.eigenaar ? (lid(l.eigenaar)?.naam || "onbekend") : "";
+/** E-mailadressen die het tarief van een privélabel mogen zien: de eigenaar en alle beheerders. */
+function tariefLezers(lidId) {
+  const m = lid(lidId);
+  const beh = state.toegang.filter(t => (t.rol || "lid") === "beheerder").map(t => t.email || t.id);
+  return [m?.email, state.me, ...beh].filter(Boolean);
+}
 /** Het label van een afspraak: eigen label, anders dat van de gekoppelde agenda, anders Vakantie bij een vakantie. */
 function labelVan(ev) {
   if (!ev || ev.type === "verjaardag" || ev.type === "feestdag" || ev.type === "taak") return undefined;
@@ -3065,7 +3079,7 @@ function urenTxt(min) { const h = Math.floor(min / 60), m = Math.round(min % 60)
 function euroTxt(n) { return "€ " + n.toFixed(2).replace(".", ","); }
 function renderLabelLijst() {
   const admin = isAdmin();
-  $("#labelList").innerHTML = alleLabels().map(l => `<li><button type="button" data-lbedit="${esc(l.id)}" ${admin ? "" : "disabled"}><span class="lb-bol" style="background:${esc(l.kleur)}">${ic("tag")}</span><span class="grow"><b>${esc(l.naam)}</b>${l.tarief ? `<br><span class="muted small">${euroTxt(l.tarief)} per uur</span>` : ""}</span>${admin ? ic("pen", "mini-ic") : ""}</button></li>`).join("");
+  $("#labelList").innerHTML = alleLabels().map(l => `<li><button type="button" data-lbedit="${esc(l.id)}" ${admin ? "" : "disabled"}><span class="lb-bol" style="background:${esc(l.kleur)}">${ic("tag")}</span><span class="grow"><b>${esc(l.naam)}</b>${l.eigenaar ? ` <span class="lb-prive">${ic("lock", "mini-ic")}privé · ${esc(lbEigenaarNaam(l))}</span>` : ""}${tariefVan(l) ? `<br><span class="muted small">${euroTxt(tariefVan(l))} per uur</span>` : l.eigenaar ? `<br><span class="muted small">uurtarief alleen zichtbaar voor ${esc(lbEigenaarNaam(l))} en de beheerder</span>` : ""}</span>${admin ? ic("pen", "mini-ic") : ""}</button></li>`).join("");
 }
 let lbEdit = null;
 function openLabel(l) {
@@ -3073,7 +3087,9 @@ function openLabel(l) {
   $("#labelTitle").textContent = l ? "Label wijzigen" : "Label toevoegen";
   $("#lbNaam").value = l?.naam || "";
   $("#lbKleur").value = l?.kleur || APP_KLEUREN[alleLabels().length % APP_KLEUREN.length];
-  $("#lbTarief").value = l?.tarief ? String(l.tarief).replace(".", ",") : "";
+  $("#lbTarief").value = tariefVan(l) ? String(tariefVan(l)).replace(".", ",") : "";
+  $("#lbEigenaar").innerHTML = `<option value="">Niemand: openbaar label</option>` + sortedLeden().map(m => `<option value="${esc(m.id)}">${esc(m.naam)}</option>`).join("");
+  $("#lbEigenaar").value = l?.eigenaar && lid(l.eigenaar) ? l.eigenaar : "";
   $("#lbDel").classList.toggle("hidden", !l);
   $("#labelDlg").showModal();
 }
@@ -3090,19 +3106,31 @@ $("#labelForm").addEventListener("submit", async e => {
   if (!Number.isFinite(tarief) || tarief < 0) return notify("Vul het uurtarief in als bedrag, bijvoorbeeld 25,00.");
   const lijst = alleLabels().map(x => ({ ...x }));
   const kleur = /^#[0-9a-f]{6}$/i.test($("#lbKleur").value) ? $("#lbKleur").value : "#2f6fde";
-  if (lbEdit) Object.assign(lijst.find(x => x.id === lbEdit.id), { naam, kleur, tarief: Math.round(tarief * 100) / 100 });
+  const eigenaar = $("#lbEigenaar").value, bedrag = Math.round(tarief * 100) / 100;
+  if (eigenaar && !lid(eigenaar)?.email) {
+    if (!await ask(`${lid(eigenaar)?.naam || "Dit gezinslid"} heeft nog geen account. Dan ziet alleen de beheerder het uurtarief, totdat er een account aan gekoppeld is en je het label opnieuw opslaat. Toch opslaan?`, { ok: "Opslaan" })) return;
+  }
+  // bij een privélabel staat het tarief niet in de (voor iedereen leesbare) instellingen
+  const velden = { naam, kleur, tarief: eigenaar ? 0 : bedrag, eigenaar };
+  let id = lbEdit?.id;
+  if (lbEdit) Object.assign(lijst.find(x => x.id === lbEdit.id), velden);
   else {
-    let id = naam.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "label";
+    id = naam.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "label";
     while (lijst.some(x => x.id === id)) id += "-2";
-    lijst.push({ id, naam, kleur, tarief: Math.round(tarief * 100) / 100 });
+    lijst.push({ id, ...velden });
   }
   $("#labelDlg").close();
+  try {
+    if (eigenaar) await store.saveLabelTarief({ id, tarief: bedrag, lidId: eigenaar, lezers: tariefLezers(eigenaar) });
+    else if (state.labeltarieven.some(t => t.id === id)) await store.deleteLabelTarief(id);
+  } catch (err) { return notify("Opslaan mislukt: " + (err.code || err.message)); }
   await bewaarLabels(lijst);
 });
 $("#lbDel").onclick = async () => {
   if (!lbEdit) return;
   if (!await ask(`Label ${lbEdit.naam} verwijderen? Afspraken met dit label houden hun afspraak, alleen het label verdwijnt.`)) return;
   $("#labelDlg").close();
+  if (state.labeltarieven.some(t => t.id === lbEdit.id)) await store.deleteLabelTarief(lbEdit.id).catch(() => { });
   await bewaarLabels(alleLabels().filter(x => x.id !== lbEdit.id));
 };
 
@@ -3137,7 +3165,7 @@ function urenRegels() {
 /** Groepen: per label of per gezinslid, met subtotalen. */
 function urenGroepen() {
   const regels = urenRegels(), groep = state.uren.groep, g = new Map();
-  const add = (k, naam, kleur, r) => { if (!g.has(k)) g.set(k, { naam, kleur, regels: [], min: 0, dagen: 0, bedrag: 0 }); const x = g.get(k); x.regels.push(r); x.min += r.min; x.dagen += r.dag; x.bedrag += r.min / 60 * (r.l.tarief || 0); };
+  const add = (k, naam, kleur, r) => { if (!g.has(k)) g.set(k, { naam, kleur, regels: [], min: 0, dagen: 0, bedrag: 0 }); const x = g.get(k); x.regels.push(r); x.min += r.min; x.dagen += r.dag; x.bedrag += r.min / 60 * tariefVan(r.l); };
   for (const r of regels) {
     if (groep === "lid") {
       const ids = (r.ev.leden || []).filter(id => lid(id));
@@ -3193,7 +3221,7 @@ function pvUren() {
   const per = urenPeriode(), groepen = urenGroepen(), som = urenSom(groepen), u = state.uren;
   const kies = u.labels.map(labelById).filter(Boolean).map(l => l.naam);
   const sub = [per.sub, kies.length ? "labels: " + kies.join(", ") : "alle labels", u.lid !== "alle" ? "voor " + (lid(u.lid)?.naam || "") : ""].filter(Boolean).join(" · ");
-  const rij = r => `<tr><td>${esc(fmt(parse(r.dk), { weekday: "short", day: "numeric", month: "short" }))}</td><td>${esc(r.tijd)}</td><td>${esc(r.ev.titel)}${u.groep === "lid" ? ` <span class="pvu-lb">${esc(r.l.naam)}</span>` : ""}</td><td>${esc(whoOf(r.ev))}</td><td class="r">${r.dag ? "1 dag" : urenTxt(r.min)}</td>${som.bedrag ? `<td class="r">${r.min && r.l.tarief ? euroTxt(r.min / 60 * r.l.tarief) : ""}</td>` : ""}</tr>`;
+  const rij = r => `<tr><td>${esc(fmt(parse(r.dk), { weekday: "short", day: "numeric", month: "short" }))}</td><td>${esc(r.tijd)}</td><td>${esc(r.ev.titel)}${u.groep === "lid" ? ` <span class="pvu-lb">${esc(r.l.naam)}</span>` : ""}</td><td>${esc(whoOf(r.ev))}</td><td class="r">${r.dag ? "1 dag" : urenTxt(r.min)}</td>${som.bedrag ? `<td class="r">${r.min && tariefVan(r.l) ? euroTxt(r.min / 60 * tariefVan(r.l)) : ""}</td>` : ""}</tr>`;
   const kol = som.bedrag ? 6 : 5;
   return pvKop(`Uren ${per.titel}`, sub) + `<table class="pvu"><thead><tr><th>Datum</th><th>Tijd</th><th>Wat</th><th>Wie</th><th class="r">Uren</th>${som.bedrag ? `<th class="r">Bedrag</th>` : ""}</tr></thead>` +
     groepen.map(x => `<tbody><tr class="pvu-groep"><td colspan="${kol - (som.bedrag ? 2 : 1)}"><span class="pv-dot" style="background:${esc(x.kleur)}"></span>${esc(x.naam)}</td><td class="r">${urenTot(x)}</td>${som.bedrag ? `<td class="r">${x.bedrag ? euroTxt(x.bedrag) : ""}</td>` : ""}</tr>${x.regels.map(rij).join("")}</tbody>`).join("") +
