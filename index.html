@@ -321,6 +321,17 @@
   <h3><i data-ic="calendar"></i>Agenda importeren</h3>
   <p class="muted small">Haal afspraken over uit Google Agenda (Gmail), Outlook, Apple Agenda of een ander agendaprogramma.</p>
   <button id="importBtn" class="btn"><i data-ic="calendar"></i>Importeren…</button>
+  <div id="grijsWrap" class="grijs-wrap hidden">
+    <b class="grijs-kop"><i data-ic="users"></i>Grijze afspraken koppelen</b>
+    <p id="grijsTekst" class="muted small"></p>
+    <div id="grijsLeden" class="chips"></div>
+    <button type="button" id="grijsGo" class="btn primary wide" disabled><i data-ic="check"></i>Koppelen</button>
+    <div id="grijsProgress" class="imp-progress hidden"><span></span></div>
+  </div>
+  <div id="grijsUndoWrap" class="grijs-wrap hidden">
+    <p id="grijsUndoTekst" class="small"></p>
+    <button type="button" id="grijsUndo" class="btn wide"><i data-ic="undo"></i>Ongedaan maken</button>
+  </div>
   <h3><i data-ic="repeat"></i>Agenda koppelen</h3>
   <p class="muted small">Koppel een agenda met een iCal-link, bijvoorbeeld het rooster uit Somtoday. De afspraken worden automatisch bijgewerkt zolang de link werkt.</p>
   <ul id="kopList" class="list"></ul>
@@ -528,17 +539,6 @@
     <p id="impNote" class="muted small"></p>
     <button type="button" id="impGo" class="btn primary wide"><i data-ic="check"></i>Importeren</button>
     <div id="impProgress" class="imp-progress hidden"><span></span></div>
-  </div>
-  <div id="grijsWrap" class="grijs-wrap hidden">
-    <h3><i data-ic="users"></i>Grijze imports koppelen</h3>
-    <p id="grijsTekst" class="muted small"></p>
-    <div id="grijsLeden" class="chips"></div>
-    <button type="button" id="grijsGo" class="btn primary wide" disabled><i data-ic="check"></i>Koppelen</button>
-    <div id="grijsProgress" class="imp-progress hidden"><span></span></div>
-  </div>
-  <div id="grijsUndoWrap" class="grijs-wrap hidden">
-    <p id="grijsUndoTekst" class="small"></p>
-    <button type="button" id="grijsUndo" class="btn wide"><i data-ic="undo"></i>Ongedaan maken</button>
   </div>
   <div id="impHistWrap" class="hidden">
     <h3>Eerdere imports</h3>

@@ -1030,3 +1030,4 @@ details.set-acc > .sub-head { display: block; margin-top: 6px; }
 /* Grijze imports koppelen */
 .grijs-wrap { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 8px; }
 .grijs-wrap h3 { margin: 0; display: flex; align-items: center; gap: 6px; }
+.grijs-kop { display: flex; align-items: center; gap: 6px; }
