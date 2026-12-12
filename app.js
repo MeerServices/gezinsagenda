@@ -2501,7 +2501,7 @@ function renderImport() {
   $("#impGo").disabled = !nieuw.length || imp.busy;
   $("#impGo").lastChild.textContent = nieuw.length ? `${nieuw.length} afspraken importeren` : "Niets nieuws om te importeren";
 }
-$("#importBtn").onclick = () => { imp = { events: [], niet: {}, naam: "", chosen: new Set(), vis: "alles", busy: false }; $("#impProgress").classList.add("hidden"); renderImport(); $("#importDlg").showModal(); };
+$("#importBtn").onclick = () => { imp = { events: [], niet: {}, naam: "", chosen: new Set(), vis: "alles", busy: false }; $("#impProgress").classList.add("hidden"); renderImport(); grijsKeuze = ""; renderGrijs(); $("#importDlg").showModal(); };
 $("#impPick").onclick = () => $("#impFile").click();
 $("#impFile").onchange = async () => {
   const f = $("#impFile").files[0]; $("#impFile").value = "";
@@ -2559,7 +2559,60 @@ $("#impHist").onclick = async e => {
   await store.stil(async () => { for (let i = 0; i < ids.length; i += 10) await Promise.all(ids.slice(i, i + 10).map(id => store.deleteEvent(id).catch(() => { }))); });
   store.log("import verwijderd", "afspraak", `${ids.length} afspraken uit ${naam}`);
 };
-store.onData(() => { if ($("#importDlg").open && !imp.busy) renderImport(); });
+// ---- grijze imports (zonder gezinslid) in één keer aan iemand koppelen, met ongedaan maken
+const GRIJS_UNDO = "ga-grijs-undo";
+let grijsKeuze = "", grijsBezig = false;
+const grijzeImports = () => state.afspraken.filter(e => e.importId && !e.koppelingId && !(e.leden || []).length && e.type !== "verjaardag" && canEdit(e) && !isBusy(e));
+function grijsUndoData() { try { return JSON.parse(localStorage.getItem(GRIJS_UNDO)) || null; } catch { return null; } }
+function renderGrijs() {
+  const n = grijzeImports().length;
+  $("#grijsWrap").classList.toggle("hidden", !n && !grijsBezig);
+  $("#grijsTekst").textContent = `${n} geïmporteerde ${n === 1 ? "afspraak staat" : "afspraken staan"} grijs: ze zijn nog van niemand. Kies één gezinslid en koppel ze allemaal tegelijk.`;
+  $("#grijsLeden").innerHTML = sortedLeden().map(m => `<button type="button" class="chip ${grijsKeuze === m.id ? "on" : ""}" style="--c:${m.kleur}" data-id="${esc(m.id)}">${avHtml(m, "xs")}${esc(m.naam)}</button>`).join("");
+  const m = lid(grijsKeuze);
+  $("#grijsGo").disabled = !m || !n || grijsBezig;
+  $("#grijsGo").lastChild.textContent = m ? `${n} afspraken koppelen aan ${m.naam}` : "Kies eerst een gezinslid";
+  const u = grijsUndoData();
+  const nog = u ? state.afspraken.filter(e => u.ids.includes(e.id)).length : 0;
+  $("#grijsUndoWrap").classList.toggle("hidden", !nog || grijsBezig);
+  if (nog) $("#grijsUndoTekst").textContent = `Laatst gekoppeld: ${nog} afspraken aan ${u.naam} (${fmt(new Date(u.wanneer), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}).`;
+}
+$("#grijsLeden").onclick = e => { const b = e.target.closest("[data-id]"); if (!b) return; grijsKeuze = grijsKeuze === b.dataset.id ? "" : b.dataset.id; renderGrijs(); };
+/** Zet bij een lijst afspraken de gezinsleden (en wie bij 'betrokkenen' mag meekijken). */
+async function zetLeden(evs, leden) {
+  const lezers = leden.map(id => lid(id)?.email).filter(Boolean);
+  const bar = $("#grijsProgress span"); $("#grijsProgress").classList.remove("hidden"); bar.style.width = "0%";
+  let ok = 0;
+  await store.stil(async () => { for (let i = 0; i < evs.length; i += 10) {
+    await Promise.all(evs.slice(i, i + 10).map(ev => store.saveEvent({ ...ev, leden, lezers, _vorig: ev.zichtbaarheid }).then(() => ok++, () => { })));
+    bar.style.width = Math.round(Math.min(i + 10, evs.length) / evs.length * 100) + "%";
+  } });
+  $("#grijsProgress").classList.add("hidden");
+  return ok;
+}
+$("#grijsGo").onclick = async () => {
+  const m = lid(grijsKeuze), evs = grijzeImports();
+  if (!m || !evs.length) return;
+  if (!await ask(`Alle ${evs.length} grijze geïmporteerde afspraken koppelen aan ${m.naam}? Je kunt dit daarna ongedaan maken.`, { ok: "Koppelen", danger: false })) return;
+  grijsBezig = true; renderGrijs();
+  const ok = await zetLeden(evs, [m.id]);
+  try { localStorage.setItem(GRIJS_UNDO, JSON.stringify({ ids: evs.map(e => e.id), naam: m.naam, wanneer: Date.now() })); } catch { }
+  store.log("gekoppeld", "afspraak", `${ok} geïmporteerde afspraken`, [`aan: ${m.naam}`]);
+  grijsBezig = false; grijsKeuze = ""; renderGrijs();
+  notify(`${ok} afspraken gekoppeld aan ${m.naam}.` + (ok < evs.length ? ` ${evs.length - ok} lukten niet.` : "") + " Met Ongedaan maken zet je ze terug.");
+};
+$("#grijsUndo").onclick = async () => {
+  const u = grijsUndoData(); if (!u) return;
+  const evs = state.afspraken.filter(e => u.ids.includes(e.id) && canEdit(e));
+  if (!await ask(`De koppeling aan ${u.naam} ongedaan maken? ${evs.length} afspraken worden weer van niemand (grijs).`, { ok: "Ongedaan maken", danger: false })) return;
+  grijsBezig = true; renderGrijs();
+  const ok = await zetLeden(evs, []);
+  try { localStorage.removeItem(GRIJS_UNDO); } catch { }
+  store.log("koppeling ongedaan", "afspraak", `${ok} geïmporteerde afspraken`, [`eerst gekoppeld aan: ${u.naam}`]);
+  grijsBezig = false; renderGrijs();
+  notify(`${ok} afspraken staan weer op niemand.`);
+};
+store.onData(() => { if ($("#importDlg").open && !imp.busy) { renderImport(); if (!grijsBezig) renderGrijs(); } });
 
 // ------------------------------------------------------------ logboek (superbeheerder)
 const LOG_IC = { aangemaakt: ["plus", "#1f9d55"], "account aangemaakt": ["user", "#1f9d55"], "toegang gegeven": ["key", "#1f9d55"], uitgenodigd: ["mail", "#1f9d55"],

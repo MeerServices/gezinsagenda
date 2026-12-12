@@ -1026,3 +1026,7 @@ details.set-acc > .sub-head { display: block; margin-top: 6px; }
 @media print { html:has(body.afdrukken), body.afdrukken { height: auto !important; min-height: 0 !important; overflow: visible !important; position: static !important; } }
 
 .lb-prive { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--muted, #888); } .lb-prive .mini-ic { width: 13px; height: 13px; }
+
+/* Grijze imports koppelen */
+.grijs-wrap { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 8px; }
+.grijs-wrap h3 { margin: 0; display: flex; align-items: center; gap: 6px; }

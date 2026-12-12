@@ -529,6 +529,17 @@
     <button type="button" id="impGo" class="btn primary wide"><i data-ic="check"></i>Importeren</button>
     <div id="impProgress" class="imp-progress hidden"><span></span></div>
   </div>
+  <div id="grijsWrap" class="grijs-wrap hidden">
+    <h3><i data-ic="users"></i>Grijze imports koppelen</h3>
+    <p id="grijsTekst" class="muted small"></p>
+    <div id="grijsLeden" class="chips"></div>
+    <button type="button" id="grijsGo" class="btn primary wide" disabled><i data-ic="check"></i>Koppelen</button>
+    <div id="grijsProgress" class="imp-progress hidden"><span></span></div>
+  </div>
+  <div id="grijsUndoWrap" class="grijs-wrap hidden">
+    <p id="grijsUndoTekst" class="small"></p>
+    <button type="button" id="grijsUndo" class="btn wide"><i data-ic="undo"></i>Ongedaan maken</button>
+  </div>
   <div id="impHistWrap" class="hidden">
     <h3>Eerdere imports</h3>
     <ul id="impHist" class="imp-hist"></ul>
